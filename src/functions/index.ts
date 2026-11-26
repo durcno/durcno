@@ -481,7 +481,7 @@ export function appendOperand(
       "json";
     query.sql += `'${stringifyJsonValue(expr).replace(/'/g, "''")}'::${jsonKind}`;
   } else {
-    query.sql += toSqlValue(expr as never);
+    query.sql += toSqlValue(expr);
   }
 }
 

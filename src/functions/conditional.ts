@@ -101,7 +101,7 @@ export class CoalesceFn<
     return value;
   }
   toSQLValue(value: TTsType | null): string {
-    return toSqlValue(value as never);
+    return toSqlValue(value);
   }
   fromDriverValue(value: unknown): TTsType | null {
     if (value === null) return null;
@@ -190,7 +190,7 @@ export class NullIfFn<
     return value;
   }
   toSQLValue(value: TTsType | null): string {
-    return toSqlValue(value as never);
+    return toSqlValue(value);
   }
   fromDriverValue(value: unknown): TTsType | null {
     if (value === null) return null;
@@ -257,7 +257,7 @@ export class GreatestFn<
     return value;
   }
   toSQLValue(value: TTsType | null): string {
-    return toSqlValue(value as never);
+    return toSqlValue(value);
   }
   fromDriverValue(value: unknown): TTsType | null {
     if (value === null) return null;
@@ -332,7 +332,7 @@ export class LeastFn<
     return value;
   }
   toSQLValue(value: TTsType | null): string {
-    return toSqlValue(value as never);
+    return toSqlValue(value);
   }
   fromDriverValue(value: unknown): TTsType | null {
     if (value === null) return null;

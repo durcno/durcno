@@ -61,6 +61,9 @@ export abstract class Filter<
 /** Convenience alias for a `Filter` with all type parameters widened to `any`. */
 export type AnyFilter = Filter<AnyColumn, boolean>;
 
+/** Widened return type for comparison overload implementation signatures. */
+type AnyComparisonFilter = Filter<AnyColumn, boolean, boolean>;
+
 /**
  * Constrains a filter expression to columns allowed in the current query scope.
  * Accepts a `Filter` whose `$.Columns` is assignable to `TScopeColumns`, a raw
@@ -202,7 +205,7 @@ export class ComparisonLeftIsSqlFn<
     if (this.right instanceof SqlFn) {
       this.right.toQuery(query, ctx);
     } else {
-      query.sql += toSqlValue(this.right as never);
+      query.sql += toSqlValue(this.right);
     }
   }
 }
@@ -258,22 +261,21 @@ export function eq(
     | AnyColumn
     | AnySqlFn
     | ScalarQueryLike,
-): never {
+): AnyComparisonFilter {
   const leftExpr = normalizeScalar(left);
   const rightExpr = normalizeScalar(right);
   if (isTCol(leftExpr)) {
     return new ComparisonLeftIsColumn(
-      leftExpr as never,
+      leftExpr,
       "=",
-      rightExpr as never,
-    ) as never;
-  } else {
-    return new ComparisonLeftIsSqlFn(
-      leftExpr as AnySqlFn,
-      "=",
-      rightExpr as never,
-    ) as never;
+      rightExpr as ColumnComparisonRight<AnyColumn>,
+    );
   }
+  return new ComparisonLeftIsSqlFn(
+    leftExpr as AnySqlFn,
+    "=",
+    rightExpr as SqlFnComparisonRight,
+  );
 }
 
 export function ne<TLeft extends AnyColumn, TRight extends TLeft["ValType"]>(
@@ -327,22 +329,21 @@ export function ne(
     | AnyColumn
     | AnySqlFn
     | ScalarQueryLike,
-): never {
+): AnyComparisonFilter {
   const leftExpr = normalizeScalar(left);
   const rightExpr = normalizeScalar(right);
   if (isTCol(leftExpr)) {
     return new ComparisonLeftIsColumn(
-      leftExpr as never,
+      leftExpr,
       "!=",
-      rightExpr as never,
-    ) as never;
-  } else {
-    return new ComparisonLeftIsSqlFn(
-      leftExpr as AnySqlFn,
-      "!=",
-      rightExpr as never,
-    ) as never;
+      rightExpr as ColumnComparisonRight<AnyColumn>,
+    );
   }
+  return new ComparisonLeftIsSqlFn(
+    leftExpr as AnySqlFn,
+    "!=",
+    rightExpr as SqlFnComparisonRight,
+  );
 }
 
 export function gt<TLeft extends AnyColumn, TRight extends TLeft["ValType"]>(
@@ -396,22 +397,21 @@ export function gt(
     | AnyColumn
     | AnySqlFn
     | ScalarQueryLike,
-): never {
+): AnyComparisonFilter {
   const leftExpr = normalizeScalar(left);
   const rightExpr = normalizeScalar(right);
   if (isTCol(leftExpr)) {
     return new ComparisonLeftIsColumn(
-      leftExpr as never,
+      leftExpr,
       ">",
-      rightExpr as never,
-    ) as never;
-  } else {
-    return new ComparisonLeftIsSqlFn(
-      leftExpr as AnySqlFn,
-      ">",
-      rightExpr as never,
-    ) as never;
+      rightExpr as ColumnComparisonRight<AnyColumn>,
+    );
   }
+  return new ComparisonLeftIsSqlFn(
+    leftExpr as AnySqlFn,
+    ">",
+    rightExpr as SqlFnComparisonRight,
+  );
 }
 
 export function gte<TLeft extends AnyColumn, TRight extends TLeft["ValType"]>(
@@ -468,22 +468,21 @@ export function gte(
     | AnyColumn
     | AnySqlFn
     | ScalarQueryLike,
-): never {
+): AnyComparisonFilter {
   const leftExpr = normalizeScalar(left);
   const rightExpr = normalizeScalar(right);
   if (isTCol(leftExpr)) {
     return new ComparisonLeftIsColumn(
-      leftExpr as never,
+      leftExpr,
       ">=",
-      rightExpr as never,
-    ) as never;
-  } else {
-    return new ComparisonLeftIsSqlFn(
-      leftExpr as AnySqlFn,
-      ">=",
-      rightExpr as never,
-    ) as never;
+      rightExpr as ColumnComparisonRight<AnyColumn>,
+    );
   }
+  return new ComparisonLeftIsSqlFn(
+    leftExpr as AnySqlFn,
+    ">=",
+    rightExpr as SqlFnComparisonRight,
+  );
 }
 
 export function lt<TLeft extends AnyColumn, TRight extends TLeft["ValType"]>(
@@ -537,22 +536,21 @@ export function lt(
     | AnyColumn
     | AnySqlFn
     | ScalarQueryLike,
-): never {
+): AnyComparisonFilter {
   const leftExpr = normalizeScalar(left);
   const rightExpr = normalizeScalar(right);
   if (isTCol(leftExpr)) {
     return new ComparisonLeftIsColumn(
-      leftExpr as never,
+      leftExpr,
       "<",
-      rightExpr as never,
-    ) as never;
-  } else {
-    return new ComparisonLeftIsSqlFn(
-      leftExpr as AnySqlFn,
-      "<",
-      rightExpr as never,
-    ) as never;
+      rightExpr as ColumnComparisonRight<AnyColumn>,
+    );
   }
+  return new ComparisonLeftIsSqlFn(
+    leftExpr as AnySqlFn,
+    "<",
+    rightExpr as SqlFnComparisonRight,
+  );
 }
 
 export function lte<TLeft extends AnyColumn, TRight extends TLeft["ValType"]>(
@@ -609,22 +607,21 @@ export function lte(
     | AnyColumn
     | AnySqlFn
     | ScalarQueryLike,
-): never {
+): AnyComparisonFilter {
   const leftExpr = normalizeScalar(left);
   const rightExpr = normalizeScalar(right);
   if (isTCol(leftExpr)) {
     return new ComparisonLeftIsColumn(
-      leftExpr as never,
+      leftExpr,
       "<=",
-      rightExpr as never,
-    ) as never;
-  } else {
-    return new ComparisonLeftIsSqlFn(
-      leftExpr as AnySqlFn,
-      "<=",
-      rightExpr as never,
-    ) as never;
+      rightExpr as ColumnComparisonRight<AnyColumn>,
+    );
   }
+  return new ComparisonLeftIsSqlFn(
+    leftExpr as AnySqlFn,
+    "<=",
+    rightExpr as SqlFnComparisonRight,
+  );
 }
 
 export class IsNullCondition<TCol extends AnyColumn> extends Filter<

@@ -130,18 +130,7 @@ export function escLiteral(value: string): string {
   return value.indexOf("'") === -1 ? value : value.replace(/'/g, "''");
 }
 
-export function toSqlValue(
-  value:
-    | string
-    | number
-    | bigint
-    | boolean
-    | null
-    | undefined
-    | TableAnyColumn
-    | Sql
-    | AnySqlFn,
-): string {
+export function toSqlValue(value: unknown): string {
   if (value === null || value === undefined) {
     return "NULL";
   } else if (value instanceof Sql) {

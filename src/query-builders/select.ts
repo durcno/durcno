@@ -424,17 +424,17 @@ export type InferSelectRow<TSelects> = {
  * @typeParam TResult - The `SelectBuilder` the join commits into.
  */
 export class JoinBuilder<TView, TScopeColumns extends AnyColumn, TResult> {
-  readonly #view: TView;
+  readonly #view: ColumnsViewRecord;
   readonly #commit: (on: StdCondition) => TResult;
 
-  constructor(view: TView, commit: (on: StdCondition) => TResult) {
+  constructor(view: ColumnsViewRecord, commit: (on: StdCondition) => TResult) {
     this.#view = view;
     this.#commit = commit;
   }
 
   /** Supplies the `ON` condition and commits the join. */
   on(on: (view: TView) => FilterExpression<TScopeColumns>): TResult {
-    return this.#commit(on(this.#view));
+    return this.#commit(on(this.#view as unknown as TView));
   }
 }
 
@@ -476,8 +476,8 @@ export class SelectBuilder<
     this.#cachedView = cachedView;
   }
 
-  /** Returns the memoized columns view for this builder instance. */
-  #getView(): ColumnsViewRecord {
+  /** Returns the memoized runtime columns view for this builder instance. */
+  #getViewRecord(): ColumnsViewRecord {
     if (!this.#cachedView) {
       this.#cachedView = buildColumnsView(
         this.#table as unknown as StdTableWithColumns,
@@ -487,20 +487,40 @@ export class SelectBuilder<
     return this.#cachedView;
   }
 
+  /** Columns view typed for the clause callbacks of this builder. */
+  #getView(): ColumnsView<TTSchema, TTName, TColumns, TJoins> {
+    return this.#getViewRecord() as unknown as ColumnsView<
+      TTSchema,
+      TTName,
+      TColumns,
+      TJoins
+    >;
+  }
+
   /** Appends a committed join and invalidates the cached columns view. */
-  #appendJoin(
-    entry: JoinEntry,
+  #appendJoin<TType extends JoinType, TTable extends AnyTableWithColumns>(
+    entry: JoinEntryOf<TType, TTable>,
   ): SelectBuilder<
     TTSchema,
     TTName,
     TColumns,
     TPrepare,
-    null | [JoinEntry, ...JoinEntry[]]
+    AppendJoin<TJoins, TType, TTable>
   > {
     const joins = this.#$joins;
-    return new SelectBuilder(
+    return new SelectBuilder<
+      TTSchema,
+      TTName,
+      TColumns,
+      TPrepare,
+      AppendJoin<TJoins, TType, TTable>
+    >(
       this.#table,
-      (joins ? [...joins, entry] : [entry]) as never,
+      (joins ? [...joins, entry] : [entry]) as unknown as AppendJoin<
+        TJoins,
+        TType,
+        TTable
+      >,
       // DISTINCT ON was resolved against the previous projection.
       undefined,
       this.#executor,
@@ -512,18 +532,22 @@ export class SelectBuilder<
   }
 
   /** Commits a join whose condition has already been resolved. */
-  #join(
-    type: OnJoinType,
-    table: AnyTableWithColumns,
+  #join<TType extends OnJoinType, TTable extends AnyTableWithColumns>(
+    type: TType,
+    table: TTable,
     on: StdCondition,
   ): SelectBuilder<
     TTSchema,
     TTName,
     TColumns,
     TPrepare,
-    null | [JoinEntry, ...JoinEntry[]]
+    AppendJoin<TJoins, TType, TTable>
   > {
-    return this.#appendJoin({ type, table, on });
+    return this.#appendJoin<TType, TTable>({
+      type,
+      table,
+      on,
+    } as JoinEntryOf<TType, TTable>);
   }
 
   innerJoin<
@@ -556,14 +580,14 @@ export class SelectBuilder<
       >
     >
   > {
-    const view = { ...this.#getView() };
+    const view = { ...this.#getViewRecord() };
     // The joining table is reachable in its own `on`, and not nullable there —
     // a row that satisfies `ON` always has every column of the joined table.
-    view[table._.name] = table._.columns as never;
-    return new JoinBuilder(
-      view as never,
-      (on) => this.#join("inner", table, on) as never,
-    );
+    view[table._.name] = table._.columns as unknown as Record<
+      string,
+      StdTableColumn
+    >;
+    return new JoinBuilder(view, (on) => this.#join("inner", table, on));
   }
 
   leftJoin<
@@ -596,14 +620,14 @@ export class SelectBuilder<
       >
     >
   > {
-    const view = { ...this.#getView() };
+    const view = { ...this.#getViewRecord() };
     // The joining table is reachable in its own `on`, and not nullable there —
     // a row that satisfies `ON` always has every column of the joined table.
-    view[table._.name] = table._.columns as never;
-    return new JoinBuilder(
-      view as never,
-      (on) => this.#join("left", table, on) as never,
-    );
+    view[table._.name] = table._.columns as unknown as Record<
+      string,
+      StdTableColumn
+    >;
+    return new JoinBuilder(view, (on) => this.#join("left", table, on));
   }
 
   crossJoin<
@@ -623,7 +647,7 @@ export class SelectBuilder<
       TableWithColumns<TJoinTSchema, TJoinTName, TJoinColumns>
     >
   > {
-    return this.#appendJoin({ type: "cross", table }) as never;
+    return this.#appendJoin({ type: "cross", table });
   }
 
   distinctOn(
@@ -634,7 +658,7 @@ export class SelectBuilder<
     SelectBuilder<TTSchema, TTName, TColumns, TPrepare, TJoins>,
     "distinctOn" | "innerJoin" | "leftJoin" | "crossJoin"
   > {
-    const columns = callback(this.#getView() as never);
+    const columns = callback(this.#getView());
     return new SelectBuilder(
       this.#table,
       this.#$joins,
@@ -699,12 +723,14 @@ export class SelectBuilder<
   ) {
     const selects =
       typeof starOrCallback === "function"
-        ? starOrCallback(this.#getView() as never)
+        ? starOrCallback(this.#getView())
         : undefined;
     return new SelectQuery(
       this.#table,
       this.#$joins,
-      (selects === undefined ? undefined : normalizeSelects(selects)) as never,
+      (selects === undefined ? undefined : normalizeSelects(selects)) as
+        | NormalizeSelects<TSelects>
+        | undefined,
       this.#$distinctOn,
       undefined,
       undefined,
@@ -946,19 +972,24 @@ export class SelectQuery<
     this.#cachedView = cachedView;
   }
 
-  /** Returns the memoized columns view for this query instance. */
-  #getView(): ColumnsViewRecord {
+  /** Columns view typed for the clause callbacks of this query. */
+  #getView(): ColumnsView<TTSchema, TTName, TColumns, TJoins> {
     if (!this.#cachedView) {
       this.#cachedView = buildColumnsView(
         this.#table as unknown as StdTableWithColumns,
         this.#$joins,
       );
     }
-    return this.#cachedView;
+    return this.#cachedView as unknown as ColumnsView<
+      TTSchema,
+      TTName,
+      TColumns,
+      TJoins
+    >;
   }
 
-  /** Returns the memoized select aliases view for this query instance. */
-  #getSelectAliases(): Record<string, string> {
+  /** Alias view typed for the clause callbacks of this query. */
+  #getSelectAliases(): SelectAliasesView<TSelects> {
     if (!this.#cachedSelectAliases) {
       const select = this.#$select;
       const aliases: Record<string, string> = {};
@@ -969,7 +1000,7 @@ export class SelectQuery<
       }
       this.#cachedSelectAliases = aliases;
     }
-    return this.#cachedSelectAliases;
+    return this.#cachedSelectAliases as unknown as SelectAliasesView<TSelects>;
   }
 
   where(
@@ -980,7 +1011,7 @@ export class SelectQuery<
       TPrepare
     >,
   ) {
-    const filter = callback(this.#getView() as never);
+    const filter = callback(this.#getView());
     return new SelectQuery(
       this.#table,
       this.#$joins,
@@ -1014,10 +1045,7 @@ export class SelectQuery<
       selects: SelectAliasesView<TSelects>,
     ) => TOrderBys,
   ) {
-    const orderBy = callback(
-      this.#getView() as never,
-      this.#getSelectAliases() as never,
-    );
+    const orderBy = callback(this.#getView(), this.#getSelectAliases());
     return new SelectQuery(
       this.#table,
       this.#$joins,
@@ -1059,10 +1087,7 @@ export class SelectQuery<
       selects: SelectAliasesView<TSelects>,
     ) => TItems,
   ): Omit<this, "groupBy" | LockMethods> {
-    const result = callback(
-      this.#getView() as never,
-      this.#getSelectAliases() as never,
-    );
+    const result = callback(this.#getView(), this.#getSelectAliases());
     const items = Array.isArray(result) ? result : [result];
     return new SelectQuery(
       this.#table,
@@ -1100,7 +1125,7 @@ export class SelectQuery<
   >(
     callback: (view: ColumnsView<TTSchema, TTName, TColumns, TJoins>) => TH,
   ): Omit<this, "having" | LockMethods> {
-    const having = callback(this.#getView() as never);
+    const having = callback(this.#getView());
     return new SelectQuery(
       this.#table,
       this.#$joins,
@@ -1267,7 +1292,7 @@ export class SelectQuery<
           item.toQuery(query);
           query.sql += ` AS "${escIdentifier(key)}"`;
         } else {
-          query.sql += `${toSqlValue(item as never)} AS "${escIdentifier(key)}"`;
+          query.sql += `${toSqlValue(item)} AS "${escIdentifier(key)}"`;
         }
       }
     } else {

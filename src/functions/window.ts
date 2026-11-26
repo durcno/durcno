@@ -407,8 +407,8 @@ abstract class WindowExprFn<
   }
 
   toSQLValue(value: TExpr["$"]["TsType"] | null): string {
-    if (isCol(this.expr)) return this.expr.toSQLScalar(value as never);
-    return this.expr.toSQLValue(value as never) as string;
+    if (isCol(this.expr)) return this.expr.toSQLScalar(value);
+    return this.expr.toSQLValue(value) as string;
   }
 
   fromDriverValue(value: unknown): TExpr["$"]["TsType"] | null {

@@ -490,8 +490,8 @@ export class MinFn<TExpr extends AggregateInput> extends AggregateSqlFn<
     return value;
   }
   toSQLValue(value: TExpr["$"]["TsType"] | null): string {
-    if (isCol(this.expr)) return this.expr.toSQLScalar(value as never);
-    return this.expr.toSQLValue(value as never) as string;
+    if (isCol(this.expr)) return this.expr.toSQLScalar(value);
+    return this.expr.toSQLValue(value) as string;
   }
   /**
    * Delegates to the inner expression's own conversion so that the result
@@ -558,8 +558,8 @@ export class MaxFn<TExpr extends AggregateInput> extends AggregateSqlFn<
     return value;
   }
   toSQLValue(value: TExpr["$"]["TsType"] | null): string {
-    if (isCol(this.expr)) return this.expr.toSQLScalar(value as never);
-    return this.expr.toSQLValue(value as never) as string;
+    if (isCol(this.expr)) return this.expr.toSQLScalar(value);
+    return this.expr.toSQLValue(value) as string;
   }
   /**
    * Delegates to the inner expression's own conversion so that the result

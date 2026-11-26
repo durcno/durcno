@@ -179,7 +179,7 @@ function appendValuesSource(
       if (value === undefined || value === null) {
         query.sql += `NULL::${casts[j]}`;
       } else {
-        query.sql += cols[j].toSQL(value as never, { cast: true });
+        query.sql += cols[j].toSQL(value, { cast: true });
       }
     }
     query.sql += ")";

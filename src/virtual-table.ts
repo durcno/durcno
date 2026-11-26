@@ -204,27 +204,24 @@ export class VirtualColumn<TColumn extends AnyColumn> extends Column<
 
   toDriverScalar(value: TColumn["$"]["TsType"] | Sql | null) {
     if (isCol(this.#source)) {
-      return this.#source.toDriverScalar(value as never);
+      return this.#source.toDriverScalar(value);
     }
     if (this.#source instanceof SqlFn) {
-      return this.#source.toDriverValue(value as never) as
-        | string
-        | number
-        | null;
+      return this.#source.toDriverValue(value) as string | number | null;
     }
-    return value as never;
+    return value as unknown as string | number | null;
   }
 
   toSQLScalar(value: TColumn["$"]["TsType"] | Sql | null): string {
     if (isCol(this.#source)) {
-      return this.#source.toSQLScalar(value as never);
+      return this.#source.toSQLScalar(value);
     }
     if (this.#source instanceof SqlFn) {
-      return this.#source.toSQLValue(value as never);
+      return this.#source.toSQLValue(value);
     }
     if (value === null) return "NULL";
     if (value instanceof Sql) return value.toSQL();
-    return toSqlValue(value as never);
+    return toSqlValue(value);
   }
 
   fromDriverScalar(value: unknown): TColumn["$"]["TsType"] | null {
@@ -275,7 +272,7 @@ function createVirtualColumns(
   return Object.fromEntries(
     Object.entries(sources).map(([name, source]) => [
       name,
-      new VirtualColumn(source as never),
+      new VirtualColumn(source),
     ]),
   ) as Record<string, AnyColumn>;
 }

@@ -63,7 +63,7 @@ export class DistinctQuery<
 
   handleRows(rows: RawRow[]): TReturn {
     return rows.map((row) => {
-      return this.#$column.fromDriver(row.value as never);
+      return this.#$column.fromDriver(row.value);
     }) as TReturn;
   }
 }

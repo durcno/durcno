@@ -143,7 +143,7 @@ export class CaseFn<
   }
 
   toSQLValue(value: TResult | null): string {
-    return toSqlValue(value as never);
+    return toSqlValue(value);
   }
 
   fromDriverValue(value: unknown): TResult | null {

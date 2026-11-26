@@ -227,7 +227,10 @@ export class InFn<
 export function exists<TSubquery extends SubqueryInput>(
   subquery: TSubquery,
 ): ExistsFn<SubqueryHasArg<TSubquery>> {
-  return new ExistsFn<SubqueryHasArg<TSubquery>>(subquery as never, false);
+  return new ExistsFn<SubqueryHasArg<TSubquery>>(
+    subquery as SubqueryInput<SubqueryHasArg<TSubquery>>,
+    false,
+  );
 }
 
 /**
@@ -255,7 +258,10 @@ export function exists<TSubquery extends SubqueryInput>(
 export function notExists<TSubquery extends SubqueryInput>(
   subquery: TSubquery,
 ): ExistsFn<SubqueryHasArg<TSubquery>> {
-  return new ExistsFn<SubqueryHasArg<TSubquery>>(subquery as never, true);
+  return new ExistsFn<SubqueryHasArg<TSubquery>>(
+    subquery as SubqueryInput<SubqueryHasArg<TSubquery>>,
+    true,
+  );
 }
 
 /**
@@ -302,7 +308,7 @@ export function isIn<TCol extends AnyColumn>(
   field: TCol,
   values: InValues<TCol, boolean>,
 ): InFn<TCol, boolean> {
-  return new InFn(field, values as never, false);
+  return new InFn(field, values, false);
 }
 
 /**
@@ -349,7 +355,7 @@ export function notIn<TCol extends AnyColumn>(
   field: TCol,
   values: InValues<TCol, boolean>,
 ): InFn<TCol, boolean> {
-  return new InFn(field, values as never, true);
+  return new InFn(field, values, true);
 }
 
 // ============================================================================
@@ -543,7 +549,7 @@ export class ScalarSubqueryFn<
   }
 
   toSQLValue(value: TValue | null): string {
-    return toSqlValue(value as never);
+    return toSqlValue(value);
   }
 
   fromDriverValue(value: unknown): TValue | null {
