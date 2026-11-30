@@ -6,10 +6,10 @@ import { pg } from "durcno/connectors/pg";
 import { snapshot } from "durcno/migration";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  cleanTables,
   startPostgresContainer,
   stopPostgresContainer,
   type TestContainerInfo,
-  truncateTables,
 } from "../../docker-utils";
 import { runDurcno } from "../../helpers";
 import * as schema from "./schema";
@@ -66,7 +66,7 @@ describe("check constraints — insert acceptance and rejection", () => {
   }, 120_000);
 
   beforeEach(async () => {
-    await truncateTables(client);
+    await cleanTables(client);
   });
 
   afterAll(async () => {

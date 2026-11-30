@@ -88,8 +88,6 @@ export async function setup() {
   // Clean previous migrations if any (optional, but good for fresh start)
   rmSync(migrationsDir);
 
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-
   try {
     runDurcno(["push", "--config", configPath], {
       ...process.env,

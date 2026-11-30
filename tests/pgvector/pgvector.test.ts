@@ -15,10 +15,10 @@ import { pg as pgConnector } from "durcno/connectors/pg";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  cleanTables,
   startPostgresContainer,
   stopPostgresContainer,
   type TestContainerInfo,
-  truncateTables,
 } from "../docker-utils";
 import * as schema from "./schema";
 
@@ -216,7 +216,7 @@ describe("pgvector", () => {
 
   describe("distance functions", () => {
     beforeEach(async () => {
-      await truncateTables(client);
+      await cleanTables(client);
     });
 
     it("l2Distance orderBy", async () => {

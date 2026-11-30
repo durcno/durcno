@@ -16,6 +16,7 @@ import { pg } from "durcno/connectors/pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "./schema";
 import {
+  cleanTables,
   createTestComment,
   createTestPost,
   createTestUser,
@@ -24,60 +25,60 @@ import {
   startPostgresContainer,
   stopPostgresContainer,
   type TestContainerInfo,
-  truncateTables,
 } from "./setup";
 
-describe("SELECT with INNER JOIN", () => {
-  let containerInfo: TestContainerInfo;
-  let container: Docker.Container;
-  let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
-  const migrationsDirName = generateMigrationsDirPath("joins");
+const migrationsDirName = generateMigrationsDirPath("joins");
 
-  beforeAll(async () => {
-    containerInfo = await startPostgresContainer({
-      image: "postgres:16-alpine",
-    });
-    container = containerInfo.container;
+let containerInfo: TestContainerInfo;
+let container: Docker.Container;
+let db: ReturnType<typeof database<typeof schema>>;
+let client: $Client;
 
-    const configPath = path.resolve(__dirname, "durcno.config.ts");
-    const migrationsDir = path.resolve(__dirname, migrationsDirName);
+beforeAll(async () => {
+  containerInfo = await startPostgresContainer({
+    image: "postgres:16-alpine",
+  });
+  container = containerInfo.container;
 
-    if (fs.existsSync(migrationsDir)) {
-      fs.rmSync(migrationsDir, { recursive: true, force: true });
-    }
+  const configPath = path.resolve(__dirname, "durcno.config.ts");
+  const migrationsDir = path.resolve(__dirname, migrationsDirName);
 
-    runDurcnoCli("push", configPath, containerInfo, migrationsDirName);
-    db = database(
-      schema,
-      defineConfig({
-        schema: "./schema.ts",
-        connector: pg({
-          pool: { max: 1 },
-          dbCredentials: {
-            host: "localhost",
-            port: containerInfo.port,
-            user: "testuser",
-            password: "testpassword",
-            database: containerInfo.dbName,
-          },
-        }),
+  if (fs.existsSync(migrationsDir)) {
+    fs.rmSync(migrationsDir, { recursive: true, force: true });
+  }
+
+  runDurcnoCli("push", configPath, containerInfo, migrationsDirName);
+  db = database(
+    schema,
+    defineConfig({
+      schema: "./schema.ts",
+      connector: pg({
+        pool: { max: 1 },
+        dbCredentials: {
+          host: "localhost",
+          port: containerInfo.port,
+          user: "testuser",
+          password: "testpassword",
+          database: containerInfo.dbName,
+        },
       }),
-    );
-    client = db._.config.connector.getClient();
-    await client.connect();
-  }, 120000);
+    }),
+  );
+  client = db._.config.connector.getClient();
+  await client.connect();
+}, 120000);
 
-  beforeEach(async () => {
-    await truncateTables(client);
-  });
+beforeEach(async () => {
+  await cleanTables(client);
+});
 
-  afterAll(async () => {
-    if (client) await client.close();
-    if (db) await db.close();
-    if (container) await stopPostgresContainer(container);
-  });
+afterAll(async () => {
+  if (client) await client.close();
+  if (db) await db.close();
+  if (container) await stopPostgresContainer(container);
+});
 
+describe("SELECT with INNER JOIN", () => {
   it("should select with inner join between Users and Posts", async () => {
     // Insert test user
     const [user] = await db
@@ -614,56 +615,6 @@ describe("SELECT with INNER JOIN", () => {
 });
 
 describe("SELECT with LEFT JOIN", () => {
-  let containerInfo: TestContainerInfo;
-  let container: Docker.Container;
-  let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
-  const migrationsDirName = generateMigrationsDirPath("left_joins");
-
-  beforeAll(async () => {
-    containerInfo = await startPostgresContainer({
-      image: "postgres:16-alpine",
-    });
-    container = containerInfo.container;
-
-    const configPath = path.resolve(__dirname, "durcno.config.ts");
-    const migrationsDir = path.resolve(__dirname, migrationsDirName);
-
-    if (fs.existsSync(migrationsDir)) {
-      fs.rmSync(migrationsDir, { recursive: true, force: true });
-    }
-
-    runDurcnoCli("push", configPath, containerInfo, migrationsDirName);
-    db = database(
-      schema,
-      defineConfig({
-        schema: "./schema.ts",
-        connector: pg({
-          pool: { max: 1 },
-          dbCredentials: {
-            host: "localhost",
-            port: containerInfo.port,
-            user: "testuser",
-            password: "testpassword",
-            database: containerInfo.dbName,
-          },
-        }),
-      }),
-    );
-    client = db._.config.connector.getClient();
-    await client.connect();
-  }, 120000);
-
-  beforeEach(async () => {
-    await truncateTables(client);
-  });
-
-  afterAll(async () => {
-    if (client) await client.close();
-    if (db) await db.close();
-    if (container) await stopPostgresContainer(container);
-  });
-
   it("should select with left join and return null for unmatched rows", async () => {
     // Insert two test users
     const [user1] = await db
@@ -977,56 +928,6 @@ describe("SELECT with LEFT JOIN", () => {
 });
 
 describe("SELECT with CROSS JOIN", () => {
-  let containerInfo: TestContainerInfo;
-  let container: Docker.Container;
-  let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
-  const migrationsDirName = generateMigrationsDirPath("cross_joins");
-
-  beforeAll(async () => {
-    containerInfo = await startPostgresContainer({
-      image: "postgres:16-alpine",
-    });
-    container = containerInfo.container;
-
-    const configPath = path.resolve(__dirname, "durcno.config.ts");
-    const migrationsDir = path.resolve(__dirname, migrationsDirName);
-
-    if (fs.existsSync(migrationsDir)) {
-      fs.rmSync(migrationsDir, { recursive: true, force: true });
-    }
-
-    runDurcnoCli("push", configPath, containerInfo, migrationsDirName);
-    db = database(
-      schema,
-      defineConfig({
-        schema: "./schema.ts",
-        connector: pg({
-          pool: { max: 1 },
-          dbCredentials: {
-            host: "localhost",
-            port: containerInfo.port,
-            user: "testuser",
-            password: "testpassword",
-            database: containerInfo.dbName,
-          },
-        }),
-      }),
-    );
-    client = db._.config.connector.getClient();
-    await client.connect();
-  }, 120000);
-
-  beforeEach(async () => {
-    await truncateTables(client);
-  });
-
-  afterAll(async () => {
-    if (client) await client.close();
-    if (db) await db.close();
-    if (container) await stopPostgresContainer(container);
-  });
-
   it("should return the Cartesian product without an ON condition", async () => {
     await db
       .insertInto(schema.Users)

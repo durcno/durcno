@@ -20,13 +20,13 @@ import { pg } from "durcno/connectors/pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "./schema";
 import {
+  cleanTables,
   createTestUser,
   generateMigrationsDirPath,
   runDurcnoCli,
   startPostgresContainer,
   stopPostgresContainer,
   type TestContainerInfo,
-  truncateTables,
 } from "./setup";
 
 describe("UPDATE queries", () => {
@@ -72,7 +72,7 @@ describe("UPDATE queries", () => {
   }, 120000);
 
   beforeEach(async () => {
-    await truncateTables(client);
+    await cleanTables(client);
   });
 
   afterAll(async () => {

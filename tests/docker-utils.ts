@@ -4,7 +4,7 @@ import { Client } from "pg";
 import { v4 as uuid } from "uuid";
 import { type Image, images } from "./images";
 
-export { truncateTables } from "./helpers";
+export { cleanTables } from "./helpers";
 
 export interface TestContainerInfo {
   container: Docker.Container;
@@ -99,11 +99,13 @@ export async function waitForPostgres(
   maxRetries = 30,
 ): Promise<void> {
   for (let i = 0; i < maxRetries; i++) {
+    const client = new Client({
+      connectionString,
+      connectionTimeoutMillis: 1000,
+    });
     try {
-      const client = new Client({ connectionString });
       await client.connect();
       await client.query("SELECT 1");
-      await client.end();
       return;
     } catch (error) {
       if (i === maxRetries - 1) {
@@ -111,7 +113,15 @@ export async function waitForPostgres(
           `PostgreSQL not ready after ${maxRetries} retries: ${error}`,
         );
       }
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await new Promise((resolve) =>
+        setTimeout(resolve, Math.min(100 * 2 ** i, 1000)),
+      );
+    } finally {
+      try {
+        await client.end();
+      } catch {
+        // The failed connection may already be closed.
+      }
     }
   }
 }

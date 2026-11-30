@@ -7,20 +7,31 @@ import * as schema from "./schema";
 
 type TestDb = ReturnType<typeof database<typeof schema>>;
 
+type TestEnv = {
+  TEST_DB_HOST: string;
+  TEST_DB_PORT: string;
+  TEST_DB_USER: string;
+  TEST_DB_PASSWORD: string;
+  TEST_DB_NAME: string;
+};
+
+type CleanableTable = { _: { nameSql: unknown } };
+
 export interface TestContext {
   db: TestDb;
+  client: Client;
 }
 
 let _context: TestContext | null = null;
-let _env: any = null;
+let _env: TestEnv | null = null;
 
-function getEnv() {
+function getEnv(): TestEnv {
   if (_env) return _env;
   const globalDbPath = path.resolve(__dirname, "../global-db.json");
   if (!fs.existsSync(globalDbPath)) {
     throw new Error("global-db.json missing. Did global setup run?");
   }
-  _env = JSON.parse(fs.readFileSync(globalDbPath, "utf-8"));
+  _env = JSON.parse(fs.readFileSync(globalDbPath, "utf-8")) as TestEnv;
   return _env;
 }
 
@@ -51,7 +62,21 @@ export async function initTestContext(): Promise<TestContext> {
     }),
   );
 
-  _context = { db };
+  const client = new Client({
+    host: env.TEST_DB_HOST,
+    port: parseInt(env.TEST_DB_PORT, 10),
+    user: env.TEST_DB_USER,
+    password: env.TEST_DB_PASSWORD,
+    database: env.TEST_DB_NAME,
+  });
+  try {
+    await client.connect();
+  } catch (error) {
+    await db.close();
+    throw error;
+  }
+
+  _context = { db, client };
   return _context;
 }
 
@@ -59,35 +84,29 @@ export async function initTestContext(): Promise<TestContext> {
  * Clean specific tables from the database.
  * Call this in beforeEach with the tables used in the test.
  */
-export async function cleanTestData(tables: any[] = []): Promise<void> {
+export async function cleanTestData(
+  tables: CleanableTable[] = [],
+): Promise<void> {
   if (!_context) {
     throw new Error(
       "Test context not initialized. Call initTestContext first.",
     );
   }
 
-  const env = getEnv();
-  const connectionString = `postgres://${env.TEST_DB_USER}:${env.TEST_DB_PASSWORD}@${env.TEST_DB_HOST}:${env.TEST_DB_PORT}/${env.TEST_DB_NAME}`;
-
-  const client = new Client({ connectionString });
-  await client.connect();
-
-  try {
-    if (tables.length > 0) {
-      for (const table of tables) {
-        const tableName = table._.nameSql;
-        if (typeof tableName === "string") {
-          await client.query(
-            `TRUNCATE TABLE "${tableName}" RESTART IDENTITY CASCADE`,
-          );
-        } else {
-          console.warn("Could not determine table name for cleanup:", table);
-        }
-      }
+  const tableNames = new Set<string>();
+  for (const table of tables) {
+    const tableName = table._.nameSql;
+    if (typeof tableName === "string") {
+      tableNames.add(`"${tableName.replace(/"/g, '""')}"`);
+    } else {
+      console.warn("Could not determine table name for cleanup:", table);
     }
-  } finally {
-    await client.end();
   }
+  if (tableNames.size === 0) return;
+
+  await _context.client.query(
+    `TRUNCATE TABLE ${[...tableNames].join(", ")} RESTART IDENTITY CASCADE`,
+  );
 }
 
 /**
@@ -96,8 +115,13 @@ export async function cleanTestData(tables: any[] = []): Promise<void> {
  */
 export async function destroyTestContext(): Promise<void> {
   if (_context) {
-    await _context.db.close();
+    const context = _context;
     _context = null;
+    try {
+      await context.client.end();
+    } finally {
+      await context.db.close();
+    }
   }
 }
 

@@ -5,10 +5,10 @@ import type { Users } from "./schema";
 
 // Re-export Docker utilities from the shared module
 export {
+  cleanTables,
   startPostgresContainer,
   stopPostgresContainer,
   type TestContainerInfo,
-  truncateTables,
 } from "../docker-utils";
 
 import type { TestContainerInfo } from "../docker-utils";

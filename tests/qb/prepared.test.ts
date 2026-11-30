@@ -31,6 +31,7 @@ import { pg } from "durcno/connectors/pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "./schema";
 import {
+  cleanTables,
   createTestComment,
   createTestPost,
   createTestUser,
@@ -39,7 +40,6 @@ import {
   startPostgresContainer,
   stopPostgresContainer,
   type TestContainerInfo,
-  truncateTables,
 } from "./setup";
 
 describe("prepare", () => {
@@ -85,7 +85,7 @@ describe("prepare", () => {
   }, 120000);
 
   beforeEach(async () => {
-    await truncateTables(client);
+    await cleanTables(client);
   });
 
   afterAll(async () => {
