@@ -1,38 +1,12 @@
 import { v4 as uuid } from "uuid";
-import { runDurcno } from "../helpers";
-
 import type { Users } from "./schema";
 
 // Re-export Docker utilities from the shared module
+export { cleanTables } from "../docker-utils";
 export {
-  cleanTables,
-  startPostgresContainer,
-  stopPostgresContainer,
-  type TestContainerInfo,
-} from "../docker-utils";
-
-import type { TestContainerInfo } from "../docker-utils";
-
-/**
- * Generate a unique migrations directory name with pattern: migrations.[testName].test
- */
-export function generateMigrationsDirPath(testName: string): string {
-  return `migrations.test/${testName}`;
-}
-
-export function runDurcnoCli(
-  command: string,
-  configPath: string,
-  containerInfo: TestContainerInfo,
-  migrationsDirName: string,
-) {
-  runDurcno([command, "--config", configPath], {
-    ...process.env,
-    DB_PORT: containerInfo.port.toString(),
-    DB_NAME: containerInfo.dbName,
-    MIGRATIONS_DIR: `./${migrationsDirName}`,
-  } as Record<string, string>);
-}
+  createTestDatabase,
+  type TestDatabaseInfo,
+} from "../shared-db";
 
 /**
  * Simple helper to create test users

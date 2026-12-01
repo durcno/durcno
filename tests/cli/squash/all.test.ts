@@ -3,18 +3,14 @@ import path from "node:path";
 import { MIGRATION_NAME_REGEX } from "durcno/migration";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  startPostgresContainer,
-  stopPostgresContainer,
-  type TestContainerInfo,
-} from "../../docker-utils";
 import { rmSync, runDurcno } from "../../helpers";
+import { createTestDatabase, type TestDatabaseInfo } from "../../shared-db";
 
 describe("durcno squash command", () => {
   const configPath = path.resolve(__dirname, "durcno.config.ts");
   const migrationsDir = path.resolve(__dirname, "migrations.test");
 
-  let containerInfo: TestContainerInfo;
+  let containerInfo: TestDatabaseInfo;
   let client: pg.Client;
   let databasePort: string;
   let databaseName: string;
@@ -113,10 +109,7 @@ describe("durcno squash command", () => {
   beforeAll(async () => {
     rmSync(migrationsDir);
 
-    containerInfo = await startPostgresContainer({
-      image: "postgres:16-alpine",
-      containerNamePrefix: "durcno-squash-tests",
-    });
+    containerInfo = await createTestDatabase(__filename);
     databasePort = String(containerInfo.port);
     databaseName = containerInfo.dbName;
 
@@ -126,7 +119,7 @@ describe("durcno squash command", () => {
 
   afterAll(async () => {
     await client?.end().catch(console.error);
-    await stopPostgresContainer(containerInfo.container);
+    await containerInfo?.drop();
   });
 
   // ── PHASE 1: Generate all 6 migrations ─────────────────────────────────────

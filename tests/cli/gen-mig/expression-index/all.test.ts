@@ -4,18 +4,14 @@ import { count, index, lower, pk, table, text, toTsvector } from "durcno";
 import { ddl, MIGRATION_NAME_REGEX, snapshot } from "durcno/migration";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  startPostgresContainer,
-  stopPostgresContainer,
-  type TestContainerInfo,
-} from "../../../docker-utils";
 import { rmSync, runDurcno } from "../../../helpers";
+import { createTestDatabase, type TestDatabaseInfo } from "../../../shared-db";
 
 describe("durcno generate - expression indexes", () => {
   const configPath = path.resolve(__dirname, "durcno.config.ts");
   const migrationsDir = path.resolve(__dirname, "migrations.test");
 
-  let containerInfo: TestContainerInfo;
+  let containerInfo: TestDatabaseInfo;
   let client: pg.Client;
 
   function runGenerateAndMigrate(stage: number): {
@@ -86,18 +82,16 @@ describe("durcno generate - expression indexes", () => {
     rmSync(migrationsDir);
     delete process.env.STAGE;
 
-    containerInfo = await startPostgresContainer({
-      user: "testuser",
-      password: "testpass",
-      dbName: "testdb",
-    });
+    containerInfo = await createTestDatabase(__filename);
+    process.env.DB_NAME = containerInfo.dbName;
+    process.env.DATABASE_PORT = String(containerInfo.port);
     client = new pg.Client(containerInfo.connectionString);
     await client.connect();
   }, 120000);
 
   afterAll(async () => {
     await client?.end().catch(console.error);
-    await stopPostgresContainer(containerInfo.container);
+    await containerInfo?.drop();
   });
 
   it("requires an explicit name for expression indexes", () => {

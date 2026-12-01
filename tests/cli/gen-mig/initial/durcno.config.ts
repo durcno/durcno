@@ -11,9 +11,9 @@ export default defineConfig({
       port: process.env.DATABASE_PORT
         ? parseInt(process.env.DATABASE_PORT, 10)
         : 5432,
-      user: "testuser",
-      password: "testpass",
-      database: "testdb",
+      user: process.env.DB_USER || "testuser",
+      password: process.env.DB_PASSWORD || "testpassword",
+      database: process.env.DB_NAME || "testdb",
     },
   }),
 });

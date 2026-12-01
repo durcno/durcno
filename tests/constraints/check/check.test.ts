@@ -1,22 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
-import type Docker from "dockerode";
 import { type $Client, database, defineConfig } from "durcno";
 import { pg } from "durcno/connectors/pg";
 import { snapshot } from "durcno/migration";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import {
-  cleanTables,
-  startPostgresContainer,
-  stopPostgresContainer,
-  type TestContainerInfo,
-} from "../../docker-utils";
+import { cleanTables } from "../../docker-utils";
 import { runDurcno } from "../../helpers";
+import { createTestDatabase, type TestDatabaseInfo } from "../../shared-db";
 import * as schema from "./schema";
 
 const MIGRATIONS_DIR = "migrations.test";
 
-function runDurcnoCli(command: string, containerInfo: TestContainerInfo): void {
+function runDurcnoCli(command: string, containerInfo: TestDatabaseInfo): void {
   const configPath = path.resolve(__dirname, "durcno.config.ts");
   runDurcno([command, "--config", configPath], {
     ...process.env,
@@ -27,16 +22,12 @@ function runDurcnoCli(command: string, containerInfo: TestContainerInfo): void {
 }
 
 describe("check constraints — insert acceptance and rejection", () => {
-  let containerInfo: TestContainerInfo;
-  let container: Docker.Container;
+  let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
   let client: $Client;
 
   beforeAll(async () => {
-    containerInfo = await startPostgresContainer({
-      image: "postgres:17-alpine",
-    });
-    container = containerInfo.container;
+    containerInfo = await createTestDatabase(__filename);
 
     const migrationsDir = path.resolve(__dirname, MIGRATIONS_DIR);
     if (fs.existsSync(migrationsDir)) {
@@ -72,7 +63,7 @@ describe("check constraints — insert acceptance and rejection", () => {
   afterAll(async () => {
     if (client) await client.close();
     if (db) await db.close();
-    if (container) await stopPostgresContainer(container);
+    await containerInfo?.drop();
   });
 
   // ──────────────────────────────────────────────────────────────────────────

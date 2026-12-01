@@ -1,41 +1,21 @@
-import fs from "node:fs";
-import path from "node:path";
-import type Docker from "dockerode";
 import { type $Client, database, defineConfig, sql } from "durcno";
 import { pg } from "durcno/connectors/pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "./schema";
 import {
   cleanTables,
+  createTestDatabase,
   createTestUser,
-  generateMigrationsDirPath,
-  runDurcnoCli,
-  startPostgresContainer,
-  stopPostgresContainer,
-  type TestContainerInfo,
+  type TestDatabaseInfo,
 } from "./setup";
 
 describe("Raw SQL queries", () => {
-  let containerInfo: TestContainerInfo;
-  let container: Docker.Container;
+  let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
   let client: $Client;
-  const migrationsDirName = generateMigrationsDirPath("raw");
 
   beforeAll(async () => {
-    containerInfo = await startPostgresContainer({
-      image: "postgres:14-alpine",
-    });
-    container = containerInfo.container;
-
-    const configPath = path.resolve(__dirname, "durcno.config.ts");
-    const migrationsDir = path.resolve(__dirname, migrationsDirName);
-
-    if (fs.existsSync(migrationsDir)) {
-      fs.rmSync(migrationsDir, { recursive: true, force: true });
-    }
-
-    runDurcnoCli("push", configPath, containerInfo, migrationsDirName);
+    containerInfo = await createTestDatabase(__filename);
 
     db = database(
       schema,
@@ -64,7 +44,7 @@ describe("Raw SQL queries", () => {
   afterAll(async () => {
     if (client) await client.close();
     if (db) await db.close();
-    if (container) await stopPostgresContainer(container);
+    await containerInfo?.drop();
   });
 
   it("should execute raw SELECT query", async () => {

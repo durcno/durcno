@@ -3,18 +3,17 @@ import fs from "node:fs";
 import path from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  startPostgresContainer,
-  stopPostgresContainer,
-  type TestContainerInfo,
-} from "../../../docker-utils";
 import { runDurcno } from "../../../helpers";
+import { createTestDatabase, type TestDatabaseInfo } from "../../../shared-db";
 
 describe("durcno generate - initial migration", () => {
   const configPath = path.resolve(__dirname, "durcno.config.ts");
   const migrationsDir = path.resolve(__dirname, "migrations.test");
 
   beforeAll(async () => {
+    delete process.env.DB_NAME;
+    delete process.env.DATABASE_PORT;
+
     // Clean up test migrations directory before tests
     if (fs.existsSync(migrationsDir)) {
       fs.rmSync(migrationsDir, { recursive: true, force: true });
@@ -30,15 +29,13 @@ describe("durcno generate - initial migration", () => {
   afterAll(async () => {});
 
   describe("migrate command", () => {
-    let containerInfo: TestContainerInfo;
+    let containerInfo: TestDatabaseInfo;
     let client: pg.Client;
 
     beforeAll(async () => {
-      containerInfo = await startPostgresContainer({
-        user: "testuser",
-        password: "testpass",
-        dbName: "testdb",
-      });
+      containerInfo = await createTestDatabase(__filename);
+      process.env.DB_NAME = containerInfo.dbName;
+      process.env.DATABASE_PORT = String(containerInfo.port);
       client = new pg.Client(containerInfo.connectionString);
       await client.connect();
 
@@ -55,7 +52,7 @@ describe("durcno generate - initial migration", () => {
 
     afterAll(async () => {
       await client?.end().catch(console.error);
-      await stopPostgresContainer(containerInfo.container);
+      await containerInfo?.drop();
     });
 
     it("should create all tables", async () => {

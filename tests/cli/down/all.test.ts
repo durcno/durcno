@@ -1,22 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
-import type Docker from "dockerode";
 import { MIGRATION_NAME_REGEX } from "durcno/migration";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import {
-  startPostgresContainer,
-  stopPostgresContainer,
-  type TestContainerInfo,
-} from "../../docker-utils";
 import { runDurcno } from "../../helpers";
+import { createTestDatabase, type TestDatabaseInfo } from "../../shared-db";
 
 describe("durcno down command", () => {
   const configPath = path.resolve(__dirname, "durcno.config.ts");
   const migrationsDir = path.resolve(__dirname, "migrations.test");
 
-  let containerInfo: TestContainerInfo;
-  let pgContainer: Docker.Container;
+  let containerInfo: TestDatabaseInfo | undefined;
   let client: pg.Client;
   let connectionString: string;
   let databasePort: string;
@@ -36,11 +30,7 @@ describe("durcno down command", () => {
     if (process.env.PG_CONNECTION_STRING) {
       connectionString = process.env.PG_CONNECTION_STRING;
     } else {
-      containerInfo = await startPostgresContainer({
-        image: "postgres:14-alpine",
-        containerNamePrefix: "durcno-down-tests",
-      });
-      pgContainer = containerInfo.container;
+      containerInfo = await createTestDatabase(__filename);
       connectionString = containerInfo.connectionString;
     }
 
@@ -109,7 +99,7 @@ describe("durcno down command", () => {
     }
 
     await client?.end().catch(console.error);
-    if (pgContainer) await stopPostgresContainer(pgContainer);
+    await containerInfo?.drop();
   });
 
   it("should have both migrations applied before rollback", async () => {

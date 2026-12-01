@@ -14,19 +14,15 @@ import {
 import { pg as pgConnector } from "durcno/connectors/pg";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import {
-  cleanTables,
-  startPostgresContainer,
-  stopPostgresContainer,
-  type TestContainerInfo,
-} from "../docker-utils";
+import { cleanTables } from "../docker-utils";
+import { createTestDatabase, type TestDatabaseInfo } from "../shared-db";
 import * as schema from "./schema";
 
 describe("pgvector", () => {
   const configPath = path.resolve(__dirname, "durcno.config.ts");
   const migrationsDir = path.resolve(__dirname, "migrations.test");
 
-  let containerInfo: TestContainerInfo;
+  let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
   let client: $Client;
 
@@ -35,12 +31,7 @@ describe("pgvector", () => {
       fs.rmSync(migrationsDir, { recursive: true, force: true });
     }
 
-    containerInfo = await startPostgresContainer({
-      image: "pgvector/pgvector:pg16",
-      user: "testuser",
-      password: "testpass",
-      dbName: "testdb",
-    });
+    containerInfo = await createTestDatabase(__filename);
 
     // Install the vector extension before migrations run
     const pgClient = new pg.Client(containerInfo.connectionString);
@@ -54,6 +45,7 @@ describe("pgvector", () => {
       env: {
         ...process.env,
         DATABASE_PORT: String(containerInfo.port),
+        DB_NAME: containerInfo.dbName,
       },
     });
 
@@ -67,7 +59,7 @@ describe("pgvector", () => {
             host: "localhost",
             port: containerInfo.port,
             user: "testuser",
-            password: "testpass",
+            password: "testpassword",
             database: containerInfo.dbName,
           },
         }),
@@ -80,7 +72,7 @@ describe("pgvector", () => {
   afterAll(async () => {
     if (client) await client.close();
     if (db) await db.close();
-    if (containerInfo) await stopPostgresContainer(containerInfo.container);
+    await containerInfo?.drop();
   });
 
   // ==========================================================================
