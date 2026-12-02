@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../sql";
 import { Column, type ColumnConfig } from "./common";
 
 type TsvectorValType = string;
@@ -25,19 +24,15 @@ export class TsvectorColumn<TConfig extends TsvectorConfig> extends Column<
     return z.string();
   }
 
-  toDriverScalar(value: TsvectorValType | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : value;
+  toDriverScalar(value: TsvectorValType) {
+    return value;
   }
 
-  toSQLScalar(value: TsvectorValType | Sql | null): string {
-    if (value === null) return "NULL";
-    return value instanceof Sql
-      ? value.string
-      : `'${value.replace(/'/g, "''")}'`;
+  toSQLScalar(value: TsvectorValType): string {
+    return `'${value.replace(/'/g, "''")}'`;
   }
 
-  fromDriverScalar(value: string | null): TsvectorValType | null {
+  fromDriverScalar(value: string): TsvectorValType | null {
     return value;
   }
 }

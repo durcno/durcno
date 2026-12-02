@@ -24,14 +24,6 @@ describe("numeric SQL serialization", () => {
       expect(col.toSQLScalar(value)).toBe(value);
     });
 
-    it("passes Sql through untouched", () => {
-      expect(col.toSQLScalar(sql`10.50 * 2`)).toBe("10.50 * 2");
-    });
-
-    it("emits NULL for null", () => {
-      expect(col.toSQLScalar(null)).toBe("NULL");
-    });
-
     it.each([
       "abc",
       "0; DROP TABLE users; --",
@@ -60,6 +52,11 @@ describe("numeric SQL serialization", () => {
     it("stays unquoted without a cast, so comparisons rely on the column type", () => {
       expect(col.toSQL("10.50")).toBe("10.50");
       expect(col.toSQLExpression("10.50")).toBe("10.50");
+    });
+
+    it("handles Sql and null at the column boundary", () => {
+      expect(col.toSQL(sql`10.50 * 2`)).toBe("10.50 * 2");
+      expect(col.toSQL(null)).toBe("NULL");
     });
 
     it("adds the numeric cast when one is requested", () => {

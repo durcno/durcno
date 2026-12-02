@@ -1,11 +1,11 @@
 import * as z from "zod";
-import { Column } from "./columns/common";
+import { Column, type ColumnScalarValue } from "./columns/common";
 import { isCol } from "./entity";
 import { SqlFn } from "./functions";
 import type { AnyQuery } from "./query-builders/query";
 import type { AnyQueryPromise } from "./query-builders/query-promise";
 import type { SelectableItem } from "./query-builders/select";
-import { Sql, toSqlValue } from "./sql";
+import { type Sql, toSqlValue } from "./sql";
 import {
   type AnyColumn,
   type StdTable,
@@ -139,12 +139,12 @@ export type InferQueryColumns<
 
 /**
  * Resolves the driver-value converter of a virtual column's source once, so
- * `fromDriverScalar` does not re-dispatch on the source kind for every value.
+ * `_fromDriverScalar` does not re-dispatch on the source kind for every value.
  */
 function buildSourceFromDriver(
   source: AnySelectableSource,
 ): (value: unknown) => unknown {
-  if (isCol(source)) return (value) => source.fromDriverScalar(value);
+  if (isCol(source)) return (value) => source._fromDriverScalar(value);
   if (source instanceof SqlFn) return (value) => source.fromDriverValue(value);
   if (typeof source === "number") return (value) => Number(value);
   if (typeof source === "bigint")
@@ -156,7 +156,7 @@ function buildSourceFromDriver(
 
 export class VirtualColumn<TColumn extends AnyColumn> extends Column<
   TColumn["config"],
-  TColumn["$"]["TsType"],
+  ColumnScalarValue<TColumn>,
   TColumn["$"]["PgType"]
 > {
   readonly #source: AnySelectableSource;
@@ -195,16 +195,18 @@ export class VirtualColumn<TColumn extends AnyColumn> extends Column<
     return null;
   }
 
-  get zodTypeScaler() {
+  get zodTypeScaler(): z.ZodType<ColumnScalarValue<TColumn>> {
     if (isCol(this.#source)) {
-      return this.#source.zodTypeScaler;
+      return this.#source._zodTypeScaler() as z.ZodType<
+        ColumnScalarValue<TColumn>
+      >;
     }
     return z.any();
   }
 
-  toDriverScalar(value: TColumn["$"]["TsType"] | Sql | null) {
+  toDriverScalar(value: ColumnScalarValue<TColumn>) {
     if (isCol(this.#source)) {
-      return this.#source.toDriverScalar(value);
+      return this.#source._toDriverScalar(value);
     }
     if (this.#source instanceof SqlFn) {
       return this.#source.toDriverValue(value) as string | number | null;
@@ -212,21 +214,18 @@ export class VirtualColumn<TColumn extends AnyColumn> extends Column<
     return value as unknown as string | number | null;
   }
 
-  toSQLScalar(value: TColumn["$"]["TsType"] | Sql | null): string {
+  toSQLScalar(value: ColumnScalarValue<TColumn>): string {
     if (isCol(this.#source)) {
-      return this.#source.toSQLScalar(value);
+      return this.#source._toSQLScalar(value);
     }
     if (this.#source instanceof SqlFn) {
       return this.#source.toSQLValue(value);
     }
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.toSQL();
     return toSqlValue(value);
   }
 
-  fromDriverScalar(value: unknown): TColumn["$"]["TsType"] | null {
-    if (value === null) return null;
-    return this.#fromDriver(value) as TColumn["$"]["TsType"] | null;
+  fromDriverScalar(value: unknown): ColumnScalarValue<TColumn> | null {
+    return this.#fromDriver(value) as ColumnScalarValue<TColumn> | null;
   }
 
   /** @internal */
@@ -234,6 +233,7 @@ export class VirtualColumn<TColumn extends AnyColumn> extends Column<
     const cloned = new VirtualColumn<TColumn>(this.#source, this.config);
     if (this.name) cloned._.setName(this.name);
     if (this.table) cloned._.setTable(this.table as unknown as StdTable);
+    this._copyCustomModeTo(cloned);
     return cloned;
   }
 
@@ -244,7 +244,7 @@ export class VirtualColumn<TColumn extends AnyColumn> extends Column<
    */
   cloneAsNullable(): Column<
     Omit<TColumn["config"], "notNull" | "primaryKey">,
-    TColumn["$"]["TsType"],
+    ColumnScalarValue<TColumn>,
     TColumn["$"]["PgType"]
   > {
     const {
@@ -258,9 +258,10 @@ export class VirtualColumn<TColumn extends AnyColumn> extends Column<
     );
     if (this.name) cloned._.setName(this.name);
     if (this.table) cloned._.setTable(this.table as unknown as StdTable);
+    this._copyCustomModeTo(cloned);
     return cloned as unknown as Column<
       Omit<TColumn["config"], "notNull" | "primaryKey">,
-      TColumn["$"]["TsType"],
+      ColumnScalarValue<TColumn>,
       TColumn["$"]["PgType"]
     >;
   }

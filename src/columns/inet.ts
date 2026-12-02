@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../sql";
 import { Column, type ColumnConfig } from "./common";
 
 type InetValType = string;
@@ -25,18 +24,15 @@ export class InetColumn<TConfig extends InetConfig> extends Column<
     return z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]);
   }
 
-  toDriverScalar(value: InetValType | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : value;
+  toDriverScalar(value: InetValType) {
+    return value;
   }
 
-  toSQLScalar(value: InetValType | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: InetValType): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
 
-  fromDriverScalar(value: string | null): InetValType | null {
+  fromDriverScalar(value: string): InetValType | null {
     return value;
   }
 }

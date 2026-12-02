@@ -131,6 +131,8 @@ await db.update(Users).set({ name: "Jane Doe" }).where(eq(Users.id, 1n));
 - Other: `boolean`, `timestamp`, `enum`, ...
 - Geography/Geometry: `postgis/`
 
+**Value modes:** `mode` (numeric/datetime/JSON columns), `.$mode(mode)`/`defineMode`, `pk({ mode })`.
+
 **Relations** define table relationships using `relations()` with `many`/`fk`/`one` functions for many-to-one/one-to-many/one-to-one relationships.
 
 ### Query System

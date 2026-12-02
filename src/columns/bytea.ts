@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../sql";
 import { Column, type ColumnConfig } from "./common";
 
 type ByteaValType = Buffer;
@@ -25,22 +24,17 @@ export class ByteaColumn<TConfig extends ByteaConfig> extends Column<
     return z.instanceof(Buffer);
   }
 
-  toDriverScalar(value: ByteaValType | Sql | null): string | null {
-    if (value === null) return null;
-    if (value instanceof Sql) return value.string;
+  toDriverScalar(value: ByteaValType): string | null {
     // Convert Buffer to hex string format
     return `\\x${value.toString("hex")}`;
   }
 
-  toSQLScalar(value: ByteaValType | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: ByteaValType): string {
     // Convert Buffer to PostgreSQL hex format: E'\\x...'
     return `'\\x${value.toString("hex")}'`;
   }
 
-  fromDriverScalar(value: Buffer | string | null): ByteaValType | null {
-    if (value === null) return null;
+  fromDriverScalar(value: Buffer | string): ByteaValType | null {
     if (typeof value === "string") {
       return value.startsWith("\\x")
         ? Buffer.from(value.slice(2), "hex")

@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../../sql";
 import { Column, type ColumnConfig } from "../common";
 import { assertFiniteVector } from "./validate";
 
@@ -33,22 +32,17 @@ export class VectorColumn<TConfig extends VectorConfig> extends Column<
     return z.array(z.number()).length(this.#dimensions);
   }
 
-  toDriverScalar(value: number[] | Sql | null) {
-    if (value === null) return null;
-    if (value instanceof Sql) return value.string;
+  toDriverScalar(value: number[]) {
     assertFiniteVector(value);
     return `[${value.join(",")}]`;
   }
 
-  toSQLScalar(value: number[] | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: number[]): string {
     assertFiniteVector(value);
     return `'[${value.join(",")}]'`;
   }
 
   fromDriverScalar(value: unknown): number[] | null {
-    if (value === null) return null;
     if (Array.isArray(value)) return value as number[];
     if (typeof value === "string") {
       try {

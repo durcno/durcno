@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../sql";
 import { Column, type ColumnConfig } from "./common";
 
 type SmallintValType = number;
@@ -25,19 +24,15 @@ export class SmallintColumn<TConfig extends SmallintConfig> extends Column<
     return z.coerce.number();
   }
 
-  toDriverScalar(value: SmallintValType | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : value;
+  toDriverScalar(value: SmallintValType) {
+    return value;
   }
 
-  toSQLScalar(value: number | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: number): string {
     return value.toString();
   }
 
-  fromDriverScalar(value: number | string | null): SmallintValType | null {
-    if (value === null) return null;
+  fromDriverScalar(value: number | string): SmallintValType | null {
     return typeof value === "string" ? parseInt(value, 10) : value;
   }
 }

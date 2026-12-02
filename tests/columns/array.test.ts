@@ -9,6 +9,7 @@ import {
   isNotNull,
   isNull,
   ne,
+  sql,
 } from "durcno";
 import { createInsertSchema } from "durcno/validators/zod";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -165,6 +166,33 @@ describe("Array Column Types", () => {
         .select("*")
         .where(() => eq(schema.SimpleArrayTests.id, insertedId));
       expect(row.requiredScores).toEqual([99, 100]);
+    });
+  });
+
+  // ==========================================================================
+  // date[] — nullable elements
+  // ==========================================================================
+
+  describe("date[]", () => {
+    it("preserves null elements", async () => {
+      const db = getDb();
+      const [inserted] = await db
+        .insertInto(schema.SimpleArrayTests)
+        .values({
+          requiredTags: ["null-date"],
+          requiredScores: [1],
+          optionalDates: sql`ARRAY[NULL, '2024-01-01']::date[]`,
+        })
+        .returning("*");
+
+      const expected = [null, new Date("2024-01-01T00:00:00.000Z")];
+      expect(inserted.optionalDates).toEqual(expected);
+
+      const [row] = await db
+        .from(schema.SimpleArrayTests)
+        .select("*")
+        .where(() => eq(schema.SimpleArrayTests.id, inserted.id));
+      expect(row.optionalDates).toEqual(expected);
     });
   });
 

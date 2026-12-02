@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../sql";
 import { Column, type ColumnConfig } from "./common";
 
 type BooleanValType = boolean;
@@ -24,18 +23,15 @@ export class BooleanColumn<TConfig extends BooleanConfig> extends Column<
     return z.boolean();
   }
 
-  toDriverScalar(value: BooleanValType | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : `${value ? "'t'" : "'f'"}`;
+  toDriverScalar(value: BooleanValType) {
+    return `${value ? "'t'" : "'f'"}`;
   }
 
-  toSQLScalar(value: boolean | Sql | null): string {
-    if (value === null) return "NULL";
-    return value instanceof Sql ? value.string : `${value ? "'t'" : "'f'"}`;
+  toSQLScalar(value: boolean): string {
+    return `${value ? "'t'" : "'f'"}`;
   }
 
   fromDriverScalar(value: boolean): BooleanValType | null {
-    if (value === null) return null;
     return value;
   }
 }

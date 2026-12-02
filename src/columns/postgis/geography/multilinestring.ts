@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../../../sql";
 import type { SelfOrReadonly } from "../../../types";
 import { MultiLineString } from "../../../wkx";
 import { Column, type ColumnConfig } from "../../common";
@@ -69,9 +68,7 @@ export class MultiLineStringColumn<
     return z.array(z.array(pointTuple)) as GetZodType<TConfig["format"]>;
   }
 
-  toDriverScalar(value: GetValType<TConfig["format"]> | Sql | null) {
-    if (value === null) return null;
-    if (value instanceof Sql) return value.string;
+  toDriverScalar(value: GetValType<TConfig["format"]>) {
     const multiLineString = MultiLineString.parseGeoJSON({
       type: "MultiLineString",
       coordinates: value,
@@ -79,9 +76,7 @@ export class MultiLineStringColumn<
     return `SRID=${this.#srid};${multiLineString.toWkt()}`;
   }
 
-  toSQLScalar(value: GetValType<TConfig["format"]> | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: GetValType<TConfig["format"]>): string {
     const multiLineString = MultiLineString.parseGeoJSON({
       type: "MultiLineString",
       coordinates: value,
@@ -89,9 +84,7 @@ export class MultiLineStringColumn<
     return `'SRID=${this.#srid};${multiLineString.toWkt()}'`;
   }
 
-  fromDriverScalar(value: string | null): GetValType<TConfig["format"]> | null {
-    if (value === null) return value;
-
+  fromDriverScalar(value: string): GetValType<TConfig["format"]> | null {
     const buffer = Buffer.from(value, "hex");
     const geom = MultiLineString.parse(buffer, {
       srid: this.#srid,

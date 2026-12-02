@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../../../sql";
 import type { SelfOrReadonly } from "../../../types";
 import { MultiPolygon } from "../../../wkx";
 import { Column, type ColumnConfig } from "../../common";
@@ -76,9 +75,7 @@ export class MultiPolygonColumn<
     >;
   }
 
-  toDriverScalar(value: GetValType<TConfig["format"]> | Sql | null) {
-    if (value === null) return null;
-    if (value instanceof Sql) return value.string;
+  toDriverScalar(value: GetValType<TConfig["format"]>) {
     const multiPolygon = MultiPolygon.parseGeoJSON({
       type: "MultiPolygon",
       coordinates: value,
@@ -86,9 +83,7 @@ export class MultiPolygonColumn<
     return `SRID=${this.#srid};${multiPolygon.toWkt()}`;
   }
 
-  toSQLScalar(value: GetValType<TConfig["format"]> | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: GetValType<TConfig["format"]>): string {
     const multiPolygon = MultiPolygon.parseGeoJSON({
       type: "MultiPolygon",
       coordinates: value,
@@ -96,9 +91,7 @@ export class MultiPolygonColumn<
     return `'SRID=${this.#srid};${multiPolygon.toWkt()}'`;
   }
 
-  fromDriverScalar(value: string | null): GetValType<TConfig["format"]> | null {
-    if (value === null) return value;
-
+  fromDriverScalar(value: string): GetValType<TConfig["format"]> | null {
     const buffer = Buffer.from(value, "hex");
     const geom = MultiPolygon.parse(buffer, {
       srid: this.#srid,

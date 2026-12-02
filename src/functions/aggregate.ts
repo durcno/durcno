@@ -8,6 +8,7 @@ import type { Or } from "../types";
 import {
   type AnySqlFn,
   type ExprColumns,
+  type ExprScalarValue,
   type HasArg,
   type NonAggregateSqlFn,
   SqlFn,
@@ -479,29 +480,29 @@ export function avg<TExpr extends NumericAggregateInput>(
 export class MinFn<TExpr extends AggregateInput> extends AggregateSqlFn<
   ExprColumns<TExpr>,
   string,
-  TExpr["$"]["TsType"] | null,
+  ExprScalarValue<TExpr> | null,
   HasArg<TExpr>
 > {
   constructor(private readonly expr: TExpr) {
     super();
   }
 
-  toDriverValue(value: TExpr["$"]["TsType"] | null): unknown {
+  toDriverValue(value: ExprScalarValue<TExpr> | null): unknown {
     return value;
   }
-  toSQLValue(value: TExpr["$"]["TsType"] | null): string {
-    if (isCol(this.expr)) return this.expr.toSQLScalar(value);
+  toSQLValue(value: ExprScalarValue<TExpr> | null): string {
+    if (isCol(this.expr)) return this.expr._toSQLScalar(value);
     return this.expr.toSQLValue(value) as string;
   }
   /**
    * Delegates to the inner expression's own conversion so that the result
    * is deserialized to the same TypeScript type as the wrapped column/function.
    */
-  fromDriverValue(value: unknown): TExpr["$"]["TsType"] | null {
+  fromDriverValue(value: unknown): ExprScalarValue<TExpr> | null {
     if (value === null) return null;
     if (isCol(this.expr))
-      return this.expr.fromDriverScalar(value) as TExpr["$"]["TsType"];
-    return this.expr.fromDriverValue(value) as TExpr["$"]["TsType"];
+      return this.expr._fromDriverScalar(value) as ExprScalarValue<TExpr>;
+    return this.expr.fromDriverValue(value) as ExprScalarValue<TExpr>;
   }
 
   /** Appends `min(expr)` to the query SQL. */
@@ -547,29 +548,29 @@ export function min<TExpr extends AggregateInput>(expr: TExpr): MinFn<TExpr> {
 export class MaxFn<TExpr extends AggregateInput> extends AggregateSqlFn<
   ExprColumns<TExpr>,
   string,
-  TExpr["$"]["TsType"] | null,
+  ExprScalarValue<TExpr> | null,
   HasArg<TExpr>
 > {
   constructor(private readonly expr: TExpr) {
     super();
   }
 
-  toDriverValue(value: TExpr["$"]["TsType"] | null): unknown {
+  toDriverValue(value: ExprScalarValue<TExpr> | null): unknown {
     return value;
   }
-  toSQLValue(value: TExpr["$"]["TsType"] | null): string {
-    if (isCol(this.expr)) return this.expr.toSQLScalar(value);
+  toSQLValue(value: ExprScalarValue<TExpr> | null): string {
+    if (isCol(this.expr)) return this.expr._toSQLScalar(value);
     return this.expr.toSQLValue(value) as string;
   }
   /**
    * Delegates to the inner expression's own conversion so that the result
    * is deserialized to the same TypeScript type as the wrapped column/function.
    */
-  fromDriverValue(value: unknown): TExpr["$"]["TsType"] | null {
+  fromDriverValue(value: unknown): ExprScalarValue<TExpr> | null {
     if (value === null) return null;
     if (isCol(this.expr))
-      return this.expr.fromDriverScalar(value) as TExpr["$"]["TsType"];
-    return this.expr.fromDriverValue(value) as TExpr["$"]["TsType"];
+      return this.expr._fromDriverScalar(value) as ExprScalarValue<TExpr>;
+    return this.expr.fromDriverValue(value) as ExprScalarValue<TExpr>;
   }
 
   /** Appends `max(expr)` to the query SQL. */

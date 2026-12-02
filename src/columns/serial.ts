@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../sql";
 import { Column, type ColumnConfig, type GeneratedByDefault } from "./common";
 
 type SerialValType = number;
@@ -35,19 +34,15 @@ export class SerialColumn<TConfig extends SerialConfig> extends Column<
     return z.coerce.number();
   }
 
-  toDriverScalar(value: SerialValType | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : value;
+  toDriverScalar(value: SerialValType) {
+    return value;
   }
 
-  toSQLScalar(value: number | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: number): string {
     return value.toString();
   }
 
-  fromDriverScalar(value: number | string | null): SerialValType | null {
-    if (value === null) return null;
+  fromDriverScalar(value: number | string): SerialValType | null {
     return typeof value === "string" ? parseInt(value, 10) : value;
   }
 }

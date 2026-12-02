@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../sql";
 import { Column, type ColumnConfig } from "./common";
 
 type TimeValType = string;
@@ -51,19 +50,15 @@ export class TimeColumn<TConfig extends TimeConfig> extends Column<
     });
   }
 
-  toDriverScalar(value: TimeValType | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : value;
+  toDriverScalar(value: TimeValType) {
+    return value;
   }
 
-  toSQLScalar(value: string | Sql | null): string {
-    if (value === null) return "NULL";
-    return value instanceof Sql
-      ? value.string
-      : `'${value.replace(/'/g, "''")}'`;
+  toSQLScalar(value: string): string {
+    return `'${value.replace(/'/g, "''")}'`;
   }
 
-  fromDriverScalar(value: string | null): TimeValType | null {
+  fromDriverScalar(value: string): TimeValType | null {
     return value;
   }
 }

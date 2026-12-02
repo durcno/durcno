@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../sql";
 import { Column, type ColumnConfig } from "./common";
 
 type TextValType = string;
@@ -25,19 +24,15 @@ export class TextColumn<TConfig extends TextConfig> extends Column<
     return z.string();
   }
 
-  toDriverScalar(value: TextValType | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : value;
+  toDriverScalar(value: TextValType) {
+    return value;
   }
 
-  toSQLScalar(value: string | Sql | null): string {
-    if (value === null) return "NULL";
-    return value instanceof Sql
-      ? value.string
-      : `'${value.replace(/'/g, "''")}'`;
+  toSQLScalar(value: string): string {
+    return `'${value.replace(/'/g, "''")}'`;
   }
 
-  fromDriverScalar(value: string | null): TextValType | null {
+  fromDriverScalar(value: string): TextValType | null {
     return value;
   }
 }

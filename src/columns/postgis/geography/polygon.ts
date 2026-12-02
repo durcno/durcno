@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../../../sql";
 import type { SelfOrReadonly } from "../../../types";
 import { Polygon } from "../../../wkx";
 import { Column, type ColumnConfig } from "../../common";
@@ -72,9 +71,7 @@ export class PolygonColumn<TConfig extends PolygonConfig> extends Column<
     return z.array(z.array(pointTuple)) as GetZodType<TConfig["format"]>;
   }
 
-  toDriverScalar(value: GetValType<TConfig["format"]> | Sql | null) {
-    if (value === null) return null;
-    if (value instanceof Sql) return value.string;
+  toDriverScalar(value: GetValType<TConfig["format"]>) {
     const polygon = Polygon.parseGeoJSON({
       type: "Polygon",
       coordinates: value,
@@ -82,9 +79,7 @@ export class PolygonColumn<TConfig extends PolygonConfig> extends Column<
     return `SRID=${this.#srid};${polygon.toWkt()}`;
   }
 
-  toSQLScalar(value: GetValType<TConfig["format"]> | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: GetValType<TConfig["format"]>): string {
     const polygon = Polygon.parseGeoJSON({
       type: "Polygon",
       coordinates: value,
@@ -92,9 +87,7 @@ export class PolygonColumn<TConfig extends PolygonConfig> extends Column<
     return `'SRID=${this.#srid};${polygon.toWkt()}'`;
   }
 
-  fromDriverScalar(value: string | null): GetValType<TConfig["format"]> | null {
-    if (value === null) return value;
-
+  fromDriverScalar(value: string): GetValType<TConfig["format"]> | null {
     const buffer = Buffer.from(value, "hex");
     const geom = Polygon.parse(buffer, {
       srid: this.#srid,

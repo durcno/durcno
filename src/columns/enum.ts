@@ -1,6 +1,5 @@
 import * as z from "zod";
 import type { Enum } from "../enumtype";
-import { Sql } from "../sql";
 import type { StdTable } from "../table";
 import { Column, type ColumnConfig } from "./common";
 
@@ -30,19 +29,15 @@ export class EnumedColumn<
     return z.enum(this.#enum.values);
   }
 
-  toDriverScalar(value: TValue | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : value;
+  toDriverScalar(value: TValue) {
+    return value;
   }
 
-  toSQLScalar(value: TValue | Sql | null): string {
-    if (value === null) return "NULL";
-    return value instanceof Sql
-      ? value.string
-      : `'${value.replace(/'/g, "''")}'`;
+  toSQLScalar(value: TValue): string {
+    return `'${value.replace(/'/g, "''")}'`;
   }
 
-  fromDriverScalar(value: TValue | null): TValue | null {
+  fromDriverScalar(value: TValue): TValue | null {
     return value;
   }
 
@@ -55,6 +50,7 @@ export class EnumedColumn<
     const cloned = new EnumedColumn(this.#enum, this.config);
     if (this.name) cloned._.setName(this.name);
     if (this.table) cloned._.setTable(this.table as unknown as StdTable);
+    this._copyCustomModeTo(cloned);
     return cloned;
   }
 
@@ -78,6 +74,7 @@ export class EnumedColumn<
     );
     if (this.name) cloned._.setName(this.name);
     if (this.table) cloned._.setTable(this.table as unknown as StdTable);
+    this._copyCustomModeTo(cloned);
     return cloned;
   }
 }

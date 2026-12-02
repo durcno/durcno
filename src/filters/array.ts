@@ -207,7 +207,7 @@ export class ArrayHasFilter<
     if (is(this.value, Arg<TCol["ValType"]>)) {
       query.addArg(this.value);
     } else {
-      query.sql += this.left.toSQLScalar(this.value);
+      query.sql += this.left._toSQLScalar(this.value);
     }
     query.sql += " = ANY(";
     this.left.toQuery(query, ctx);
@@ -263,7 +263,7 @@ export class ArrayAllFilter<
     if (is(this.value, Arg<TCol["ValType"]>)) {
       query.addArg(this.value);
     } else {
-      query.sql += this.left.toSQLScalar(this.value);
+      query.sql += this.left._toSQLScalar(this.value);
     }
     query.sql += " = ALL(";
     this.left.toQuery(query, ctx);

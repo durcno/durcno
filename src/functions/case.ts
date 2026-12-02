@@ -143,6 +143,12 @@ export class CaseFn<
   }
 
   toSQLValue(value: TResult | null): string {
+    for (const b of this.branches) {
+      if (isCol(b.result)) return b.result.toSQLExpression(value);
+      if (b.result instanceof SqlFn) return b.result.toSQLValue(value);
+    }
+    if (isCol(this.elseExpr)) return this.elseExpr.toSQLExpression(value);
+    if (this.elseExpr instanceof SqlFn) return this.elseExpr.toSQLValue(value);
     return toSqlValue(value);
   }
 
@@ -151,13 +157,13 @@ export class CaseFn<
 
     // 1. Delegate to the first typed column or SqlFn among branch/else expressions
     for (const b of this.branches) {
-      if (isCol(b.result)) return b.result.fromDriverScalar(value) as TResult;
+      if (isCol(b.result)) return b.result.fromDriver(value) as TResult;
       if (b.result instanceof SqlFn)
         return b.result.fromDriverValue(value) as TResult;
     }
     if (this.elseExpr !== undefined) {
       if (isCol(this.elseExpr))
-        return this.elseExpr.fromDriverScalar(value) as TResult;
+        return this.elseExpr.fromDriver(value) as TResult;
       if (this.elseExpr instanceof SqlFn)
         return this.elseExpr.fromDriverValue(value) as TResult;
     }

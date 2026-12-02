@@ -172,6 +172,11 @@ export type ColumnConfig = {
   dimension?: Dimension<readonly (number | null)[]>;
 };
 
+/** The JavaScript representation a column uses for its stored value. */
+export type ModeConfig<TMode extends string> = {
+  mode?: TMode;
+};
+
 /**
  * Type that augments C with a `hasDefault` property set to true.
  * Used as the return type of `default()` method.
@@ -202,13 +207,76 @@ type HasUpdateFn<C> = C & { hasUpdateFn: true };
 type HasReferences<C> = C & { hasReferences: true };
 
 /**
- * Type that augments C with a `ValTypeOverriden` property set to true and a `ValTypeOverride` property set to U.
+ * Type that augments C with the effective column value type set to U.
  */
-export type SetValueType<C, U> = C & {
+export type SetColumnValue<C, U> = C & {
   $: {
     HasValTypeOverridde: true;
     ValTypeOverride: U;
   };
+};
+
+export type SetValueType<C, U> = SetColumnValue<C, U>;
+
+/** A custom value representation for a column. */
+export type ColumnMode<TValue> = {
+  /** Zod schema for the JS-facing value. */
+  readonly zodType: z.ZodType<TValue>;
+  /** Converts a JS value to a driver parameter. */
+  readonly toDriver: (value: TValue) => string | number | null;
+  /** Converts a JS value to a SQL literal, without the column cast. */
+  readonly toSQL: (value: TValue) => string;
+  /** Converts a driver value to a JS value. */
+  readonly fromDriver: (value: unknown) => TValue;
+};
+
+/** Creates a reusable {@link ColumnMode} with proper value-type inference. */
+export function defineMode<TValue>(
+  mode: ColumnMode<TValue>,
+): ColumnMode<TValue> {
+  return mode;
+}
+
+/**
+ * Type that augments C with a custom mode active and its value type set to U.
+ */
+export type SetModeType<C, U> = SetColumnValue<C, U> & {
+  $: {
+    HasMode: true;
+    ModeType: U;
+  };
+};
+
+/** The type a `$type<T>()` call must extend when an override is already active. */
+export type TypeOverrideConstraint<C extends AnyColumn> =
+  C["$"]["HasValTypeOverridde"] extends true
+    ? C["$"]["ValTypeOverride"]
+    : unknown;
+
+/** Error parameter type for `.$mode()` applied after `.$type()`. */
+export type ModeAfterTypeError = {
+  readonly __error: "Apply .$mode() before .$type()";
+};
+
+/** Error parameter type for a second `.$mode()` call. */
+export type ModeAlreadyAppliedError = {
+  readonly __error: "A custom mode is already applied";
+};
+
+/** The effective scalar value type of a column, mode and `$type` included. */
+export type ColumnScalarValue<C extends AnyColumn> =
+  C["$"]["HasValTypeOverridde"] extends true
+    ? C["$"]["ValTypeOverride"]
+    : C["$"]["TsType"];
+
+/** The Zod schema type produced by `Column.zodType`. */
+export type ColumnZodType<C extends AnyColumn> = C["$"]["HasMode"] extends true
+  ? z.ZodType<GetValueArray<C["$"]["ModeType"], C["config"]>>
+  : GetZodTypeArray<C["zodTypeScaler"], C["config"]>;
+
+/** A column constrained to a PostgreSQL type category. */
+export type PgTypedColumn<TPgType extends string> = AnyColumn & {
+  $: { PgType: TPgType };
 };
 
 export abstract class Column<
@@ -233,6 +301,10 @@ export abstract class Column<
     HasValTypeOverridde: {};
     // biome-ignore lint/complexity/noBannedTypes: <>
     ValTypeOverride: {};
+    // biome-ignore lint/complexity/noBannedTypes: <>
+    HasMode: {};
+    // biome-ignore lint/complexity/noBannedTypes: <>
+    ModeType: {};
   };
   readonly ValType!: this["$"]["HasValTypeOverridde"] extends true
     ? GetValueArray<this["$"]["ValTypeOverride"], TConfig>
@@ -281,6 +353,7 @@ export abstract class Column<
   #references: (() => StdTableColumn) | undefined;
   #onDelete: OnDeleteAction | undefined;
   #check: ((c: StdTableColumn) => AnyFilter | boolean | null | Sql) | undefined;
+  #customMode: ColumnMode<unknown> | undefined;
 
   // Cached from the config
   readonly #dimensions: Readonly<(number | null)[]> | undefined;
@@ -403,14 +476,19 @@ export abstract class Column<
   }
 
   abstract get zodTypeScaler(): z.ZodType;
-  get zodType() {
-    let schema: z.ZodType = this.zodTypeScaler;
-    if (!this.dimensions) {
-      return schema as GetZodTypeArray<this["zodTypeScaler"], this["config"]>;
-    }
+
+  get zodType(): ColumnZodType<this> {
+    return this.#wrapZodDimensions(
+      this._zodTypeScaler(),
+    ) as ColumnZodType<this>;
+  }
+
+  /** Wraps a scalar Zod schema with the column's array dimensions. */
+  #wrapZodDimensions(schema: z.ZodType): z.ZodType {
+    if (!this.#dimensions) return schema;
 
     // dimensions are processed left-to-right where first = innermost
-    for (const dim of this.dimensions) {
+    for (const dim of this.#dimensions) {
       if (typeof dim === "number") {
         schema = z.tuple(
           Array.from({ length: dim }, () => schema) as [z.ZodAny],
@@ -420,7 +498,7 @@ export abstract class Column<
       }
     }
 
-    return schema as GetZodTypeArray<this["zodTypeScaler"], this["config"]>;
+    return schema;
   }
 
   /**
@@ -452,10 +530,56 @@ export abstract class Column<
     }
   }
 
-  // Abstract methods for scalar (single-value) conversions - to be implemented by each column type
-  abstract toDriverScalar(value: TColVal | Sql | null): string | number | null;
-  abstract toSQLScalar(value: TColVal | Sql | null): string;
+  // Abstract methods for scalar (single-value) conversions - to be implemented by each column type.
+  abstract toDriverScalar(value: TColVal): string | number | null;
+  abstract toSQLScalar(value: TColVal): string;
   abstract fromDriverScalar(value: unknown): TColVal | null;
+
+  #scalarToDriver(
+    value: unknown,
+    mode: ColumnMode<unknown> | undefined,
+  ): string | number | null {
+    if (value === null) return null;
+    return mode !== undefined
+      ? mode.toDriver(value)
+      : this.toDriverScalar(value as TColVal);
+  }
+
+  #scalarToSQL(value: unknown, mode: ColumnMode<unknown> | undefined): string {
+    if (value === null) return "NULL";
+    return mode !== undefined
+      ? mode.toSQL(value)
+      : this.toSQLScalar(value as TColVal);
+  }
+
+  #scalarFromDriver(value: unknown, mode: ColumnMode<unknown> | undefined) {
+    if (value === null) return null;
+    return mode !== undefined
+      ? mode.fromDriver(value)
+      : this.fromDriverScalar(value);
+  }
+
+  /** @internal */
+  _toDriverScalar(value: unknown): string | number | null {
+    return this.#scalarToDriver(value, this.#customMode);
+  }
+
+  /** @internal */
+  _toSQLScalar(value: unknown): string {
+    return this.#scalarToSQL(value, this.#customMode);
+  }
+
+  /** @internal */
+  _fromDriverScalar(value: unknown): unknown {
+    return this.#scalarFromDriver(value, this.#customMode);
+  }
+
+  /** @internal */
+  _zodTypeScaler(): z.ZodType {
+    const mode = this.#customMode;
+    if (mode !== undefined) return mode.zodType;
+    return this.zodTypeScaler;
+  }
 
   /**
    * Converts a JavaScript value to the PostgreSQL driver format.
@@ -465,29 +589,38 @@ export abstract class Column<
     if (value === null) return null;
     if (value instanceof Sql) return value.string;
 
+    const mode = this.#customMode;
     if (!this.#dimensions) {
       // No dimensions - delegate to scalar implementation
-      return this.toDriverScalar(value as TColVal | Sql | null);
+      return this.#scalarToDriver(value, mode);
     }
 
     // Has dimensions - handle as array
     const arr = value as unknown[];
-    const elements = arr.map((item) => this.#toDriverArrayElement(item, 0));
+    const elements = arr.map((item) =>
+      this.#toDriverArrayElement(item, 0, mode),
+    );
     return elements as unknown as string;
   }
 
   /**
    * Helper to recursively process multi-dimensional arrays for toDriver.
    */
-  #toDriverArrayElement(value: unknown, dimIndex: number): unknown {
+  #toDriverArrayElement(
+    value: unknown,
+    dimIndex: number,
+    mode: ColumnMode<unknown> | undefined,
+  ): unknown {
     const dimensions = this.#dimensions as readonly (number | null)[];
     if (dimIndex >= dimensions.length - 1) {
       // Innermost dimension - use scalar method
-      return this.toDriverScalar(value as TColVal | Sql | null);
+      return this.#scalarToDriver(value, mode);
     }
     // Not at innermost - recurse
     const arr = value as unknown[];
-    return arr.map((item) => this.#toDriverArrayElement(item, dimIndex + 1));
+    return arr.map((item) =>
+      this.#toDriverArrayElement(item, dimIndex + 1, mode),
+    );
   }
 
   /**
@@ -505,12 +638,13 @@ export abstract class Column<
       // `sqlCastScalar` is a getter that builds a fresh type string, so read it
       // once — `insert`/`update` pass `cast: true` for every bulk cell.
       const cast = this.sqlCastScalar;
-      if (!options?.cast || !cast) return this.toSQLScalar(value);
-      return `${this.toSQLScalar(value)}::${cast}`;
+      const scalar = this.#scalarToSQL(value, this.#customMode);
+      if (!options?.cast || !cast) return scalar;
+      return `${scalar}::${cast}`;
     }
 
     // Handle array with ARRAY[...] syntax
-    return this.#toSQLArray(value as unknown[], 0, options);
+    return this.#toSQLArray(value as unknown[], 0, options, this.#customMode);
   }
 
   /**
@@ -530,6 +664,7 @@ export abstract class Column<
     arr: unknown[],
     dimIndex: number,
     options?: { cast?: boolean },
+    mode?: ColumnMode<unknown>,
   ): string {
     const dimensions = this.#dimensions as readonly (number | null)[];
     if (arr.length === 0) {
@@ -542,7 +677,7 @@ export abstract class Column<
       let sql = "ARRAY[";
       for (let i = 0; i < arr.length; i++) {
         if (i !== 0) sql += ", ";
-        const scalar = this.toSQLScalar(arr[i] as TColVal | Sql);
+        const scalar = this.#scalarToSQL(arr[i], mode);
         sql += cast ? `${scalar}::${cast}` : scalar;
       }
       return `${sql}]`;
@@ -552,7 +687,7 @@ export abstract class Column<
     let sql = "ARRAY[";
     for (let i = 0; i < arr.length; i++) {
       if (i !== 0) sql += ", ";
-      sql += this.#toSQLArray(arr[i] as unknown[], dimIndex + 1, options);
+      sql += this.#toSQLArray(arr[i] as unknown[], dimIndex + 1, options, mode);
     }
     return `${sql}]`;
   }
@@ -564,8 +699,9 @@ export abstract class Column<
   fromDriver(value: unknown): this["ValType"] | null {
     if (value === null) return null;
 
+    const mode = this.#customMode;
     if (!this.#dimensions) {
-      return this.fromDriverScalar(value) as this["ValType"] | null;
+      return this.#scalarFromDriver(value, mode) as this["ValType"] | null;
     }
 
     // Handle array from driver
@@ -577,7 +713,7 @@ export abstract class Column<
       arr = value as unknown[];
     }
 
-    return this.#fromDriverArray(arr, 0) as this["ValType"] | null;
+    return this.#fromDriverArray(arr, 0, mode) as this["ValType"] | null;
   }
 
   /**
@@ -650,16 +786,20 @@ export abstract class Column<
   /**
    * Helper to recursively process multi-dimensional arrays for fromDriver.
    */
-  #fromDriverArray(arr: unknown[], dimIndex: number): unknown[] {
+  #fromDriverArray(
+    arr: unknown[],
+    dimIndex: number,
+    mode: ColumnMode<unknown> | undefined,
+  ): unknown[] {
     const dimensions = this.#dimensions as readonly (number | null)[];
     if (dimIndex >= dimensions.length - 1) {
       // Innermost dimension - convert scalars
-      return arr.map((item) => this.fromDriverScalar(item));
+      return arr.map((item) => this.#scalarFromDriver(item, mode));
     }
 
     // Not at innermost - recurse
     return arr.map((item) =>
-      this.#fromDriverArray(item as unknown[], dimIndex + 1),
+      this.#fromDriverArray(item as unknown[], dimIndex + 1, mode),
     );
   }
 
@@ -730,12 +870,14 @@ export abstract class Column<
 
   /**
    * Sets a foreign key reference for this column.
+   *
+   * The referenced column must share the same PostgreSQL type category.
+   * PostgreSQL validates exact foreign-key compatibility.
    * SQL equivalent: `REFERENCES <table>(<column>)`
    * @param ref - A function returning the referenced column.
    * @returns this column instance
    */
-  // biome-ignore lint/suspicious/noExplicitAny: any config accepts every column config shape
-  references(ref: () => StdTableColumn<Column<any, this["ValType"]>>) {
+  references(ref: () => StdTableColumn<PgTypedColumn<this["$"]["PgType"]>>) {
     this.#references = ref;
     return this as HasReferences<this>;
   }
@@ -836,11 +978,33 @@ export abstract class Column<
   /**
    * Specifies the TypeScript type for this column's value.
    * This is a compile-time only operation and does not affect runtime behavior.
+   *
+   * When an override is already active, `T` must extend the current value type;
+   * use this to narrow or brand it.
    * @returns this column with the specified value type
    */
-  $type<T>(): SetValueType<this, T> {
+  $type<T extends TypeOverrideConstraint<this>>(): SetValueType<this, T> {
     // This is a type-level operation only - the column instance remains the same
     return this as unknown as SetValueType<this, T>;
+  }
+
+  /**
+   * Replaces this column's runtime value representation.
+   *
+   * Apply it before defaults, insert/update functions, and `$type()`.
+   * Applying it after `$type()` or applying it twice is a compile-time error.
+   * @param mode - The custom mode used to encode and decode values.
+   * @returns this column with the mode's value type
+   */
+  $mode<TValue>(
+    mode: this["$"]["HasMode"] extends true
+      ? ModeAlreadyAppliedError
+      : this["$"]["HasValTypeOverridde"] extends true
+        ? ModeAfterTypeError
+        : ColumnMode<TValue>,
+  ): SetModeType<this, TValue> {
+    this.#customMode = mode as ColumnMode<unknown>;
+    return this as SetModeType<this, TValue>;
   }
 
   /** Creates an `Arg` instance for this column, to be used in prepared queries.
@@ -865,12 +1029,19 @@ export abstract class Column<
   }
 
   /** @internal */
+  _copyCustomModeTo(target: object): void {
+    (target as Column<ColumnConfig, unknown, string>).#customMode =
+      this.#customMode;
+  }
+
+  /** @internal */
   clone(): Column<TConfig, TColVal, TPgType> {
     const cloned = new (this.constructor as new (config: TConfig) => this)(
       this.config,
     );
     if (this.name) cloned._.setName(this.name);
     if (this.table) cloned._.setTable(this.table as unknown as StdTable);
+    this._copyCustomModeTo(cloned);
     return cloned;
   }
 
@@ -900,14 +1071,15 @@ export abstract class Column<
     )(rest as Omit<TConfig, "notNull" | "primaryKey">);
     if (this.name) cloned._.setName(this.name);
     if (this.table) cloned._.setTable(this.table as unknown as StdTable);
+    this._copyCustomModeTo(cloned);
     return cloned;
   }
 }
 
 /**
  * Returns a converter closure that avoids per-value null/dimension checks.
- * Scalar columns inline the null guard and call `fromDriverScalar` directly;
- * array-dimension columns fall back to the full `fromDriver`.
+ * Scalar columns inline the null guard and call the mode-aware scalar
+ * converter; array-dimension columns fall back to the full `fromDriver`.
  */
 export function resolveFromDriver(
   column: AnyColumn,
@@ -916,7 +1088,7 @@ export function resolveFromDriver(
     return (value: unknown) => column.fromDriver(value);
   }
   return (value: unknown) =>
-    value === null ? null : column.fromDriverScalar(value);
+    value === null ? null : column._fromDriverScalar(value);
 }
 
 export class IndexOn<TCol extends AnyColumn = AnyColumn> {

@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../../sql";
 import { Column, type ColumnConfig } from "../common";
 
 export type BitConfig = ColumnConfig & {
@@ -44,21 +43,17 @@ export class BitColumn<TConfig extends BitConfig> extends Column<
     return base;
   }
 
-  toDriverScalar(value: string | Sql | null) {
-    if (value === null) return null;
-    if (value instanceof Sql) return value.string;
+  toDriverScalar(value: string) {
     assertBitString(value);
     return value;
   }
 
-  toSQLScalar(value: string | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: string): string {
     assertBitString(value);
     return `B'${value}'`;
   }
 
-  fromDriverScalar(value: string | null): string | null {
+  fromDriverScalar(value: string): string | null {
     return value;
   }
 }

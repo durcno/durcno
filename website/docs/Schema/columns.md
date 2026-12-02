@@ -15,6 +15,7 @@ Durcno allows two ways to configure columns:
   - **`unique`**: Adds a UNIQUE constraint
   - **`primaryKey`**: Marks the column as a primary key
   - **`dimension`**: Specifies array dimensions
+  - **`mode`**: Selects the JS value representation (see [Value Modes](#value-modes))
 - **Chainable modifiers** (methods you call on the column instance): Common chainable modifiers include:
   - **`.default(value)`**: Sets a SQL `DEFAULT` clause
   - **`.references(ref)`**: Creates a foreign key reference
@@ -24,6 +25,7 @@ Durcno allows two ways to configure columns:
   - **`.$insertFn(fn)`**: Runs a JS function on INSERT when no value is provided
   - **`.$updateFn(fn)`**: Runs a JS function on UPDATE when no value is provided
   - **`.$type<T>()`**: Overrides the inferred TypeScript type (compile-time only)
+  - **`.$mode(mode)`**: Replaces the runtime value representation
 
 :::info
 Columns are nullable by default unless `notNull` is specified.
@@ -96,8 +98,8 @@ The TypeScript value is PostgreSQL's textual `tsvector` representation (for exam
 #### `bigint`
 
 - SQL type: `bigint` (64-bit)
-- JS type: `bigint` — represent with BigInt where appropriate
-- Notes: preferred for primary keys / large numbers.
+- JS type: `bigint` (default), `number`, or `string` (see [Value Modes](#value-modes))
+- Notes: preferred for primary keys / large numbers. `number` mode rejects unsafe integers.
 
 #### `smallint`
 
@@ -108,9 +110,9 @@ The TypeScript value is PostgreSQL's textual `tsvector` representation (for exam
 #### `numeric`
 
 - SQL type: `numeric` / `numeric(precision)` / `numeric(precision, scale)`
-- JS type: `string` — stored as string to preserve arbitrary precision
-- Column-specific options: precision (1–1000), scale (number of digits after decimal)
-- Notes: Use for exact decimal values where precision matters (e.g., financial data, scientific calculations). Values are returned as strings to avoid JavaScript floating-point precision loss.
+- JS type: `string` (default), `number`, or `bigint` (see [Value Modes](#value-modes))
+- Column-specific options: precision (1–1000), scale (number of digits after decimal), mode
+- Notes: Exact decimals. Strings avoid precision loss; `number` mode can lose it.
 
 ```typescript
 import { notNull, numeric, pk, table } from "durcno";
@@ -157,8 +159,8 @@ Use `numeric` when you need exact decimal precision, such as for monetary values
 Serial columns are PostgreSQL's legacy auto-incrementing integer types.
 
 - SQL type: `serial` / `smallserial` / `bigserial` (wraps integer/smallint/bigint with a sequence)
-- JS type: `number` (`serial` / `smallserial`) or `bigint` (`bigserial`) — treated as NOT NULL for SELECT, optional on INSERT
-- Supported Options: primaryKey, unique.
+- JS type: `number` (`serial`/`smallserial`) or `bigint` (`bigserial`; `number`/`string` with `mode`) — treated as NOT NULL for SELECT, optional on INSERT
+- Supported Options: primaryKey, unique; `mode` on `bigserial`.
 
 > Note: Do not set `.default()`, `.$insertFn()`, or `.$updateFn()` on serial columns — sequences managed by PostgreSQL provide the auto-generated values.
 
@@ -271,9 +273,9 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp"; -- for uuid_generate_v4()
 #### `timestamptz`
 
 - SQL type: `timestamp with time zone` (PostgreSQL's `timestamptz`)
-- JS type: `Date`
-- Column-specific options: precision (0–6)
-- Notes: Recommended for correct UTC handling. Always stores and retrieves dates respecting timezones.
+- JS type: `Date` (default) or ISO 8601 UTC `string`
+- Column-specific options: precision (0–6), mode
+- Notes: Recommended for UTC handling. String mode returns UTC ISO.
 
 ```typescript
 import { notNull, now, table, timestamptz } from "durcno";
@@ -290,8 +292,8 @@ export const Posts = table("public", "posts", {
 #### `timestamp`
 
 - SQL type: `timestamp [with time zone]` / `timestamp [without time zone]`
-- JS type: `Date`
-- Column-specific options: withTimezone (default false), precision (0–6)
+- JS type: `Date` (default) or wall-clock `string`
+- Column-specific options: withTimezone (default false), precision (0–6), mode
 - Notes: `withTimezone: false` by default, meaning it uses `timestamp without time zone`. Set `withTimezone: true` if you want the legacy behavior, but preferring `timestamptz` is recommended. Use server-side DEFAULT clauses in migrations when you want database-generated timestamps.
 
 ```typescript
@@ -338,7 +340,7 @@ export const Schedules = table("public", "schedules", {
 #### `date`
 
 - SQL type: `date`
-- JS type: `Date` (no time)
+- JS type: `Date` (default) or `YYYY-MM-DD` `string`
 - Notes: Use for calendar dates without time information.
 
 ### Enum Column
@@ -383,7 +385,8 @@ export const Users = table("public", "users", {
 #### `json` / `jsonb`
 
 - SQL type: `json` or `jsonb`
-- JS type: `unknown` (by default) or `T` (if typed)
+- JS type: `unknown` (default), `T` with `$type`, or raw `string`
+- Column-specific options: mode
 - Notes: `jsonb` is generally recommended over `json` for its indexing capabilities and efficiency.
 
 Use the `.$type<T>()` chainable modifier to specify the TypeScript type of the JSON data.
@@ -400,6 +403,25 @@ export const Users = table("public", "users", {
   }>(),
 });
 ```
+
+### Value Modes
+
+Set `mode` to change a column's JS representation. It affects inference, runtime, and Zod, never DDL.
+
+| Column                | `mode` values                      | Default    | JS value                       |
+| :-------------------- | :--------------------------------- | :--------- | :----------------------------- |
+| `timestamp`           | `"date"`, `"string"`               | `"date"`   | `Date` / `string`              |
+| `timestamptz`         | `"date"`, `"string"`               | `"date"`   | `Date` / `string`              |
+| `date`                | `"date"`, `"string"`               | `"date"`   | `Date` / `string`              |
+| `bigint`, `bigserial` | `"bigint"`, `"number"`, `"string"` | `"bigint"` | `bigint` / `number` / `string` |
+| `numeric`             | `"string"`, `"number"`, `"bigint"` | `"string"` | `string` / `number` / `bigint` |
+| `json`, `jsonb`       | `"json"`, `"string"`               | `"json"`   | parsed value / `string`        |
+
+Examples: `timestamptz({ mode: "string" })`, `bigint({ mode: "number" })`, `numeric({ mode: "number" })`, `jsonb({ mode: "string" })`.
+
+- String modes return UTC ISO for `timestamptz`/`withTimezone: true`, wall-clock text for `timestamp`, `YYYY-MM-DD` for `date`, and raw text for `json`/`jsonb`.
+- `bigint` number mode rejects unsafe integers; `numeric` number mode can lose precision.
+- Modes compose with `dimension`; Zod schemas follow the mode.
 
 ### Network Address Columns
 
@@ -644,6 +666,8 @@ export const Posts = table("public", "posts", {
 
 Creates a foreign key reference to another table's column. Accepts a lazy column getter `() => Table.column`.
 
+Both sides must share a PostgreSQL type category; PostgreSQL validates the exact FK.
+
 No `ON DELETE` action is generated unless you chain one, so PostgreSQL's default (`NO ACTION`) applies.
 
 ```typescript
@@ -745,6 +769,8 @@ Use `.$insertFn()` for values set once at creation (e.g. `createdAt`). Use `.$up
 
 Overrides the TypeScript type inferred for the column's value. This is a **compile-time only** operation — it does not affect runtime behavior or SQL. Useful for `json`/`jsonb` columns where you want to narrow the type from `unknown`.
 
+After `.$mode()`, `T` must extend the mode value type; use it only to narrow or brand.
+
 ```typescript
 import { jsonb, pk, table } from "durcno";
 
@@ -756,6 +782,28 @@ export const Users = table("public", "users", {
   }>(),
 });
 ```
+
+#### `.$mode(mode)`
+
+Replaces a column's runtime value representation with a custom `ColumnMode`.
+
+```typescript
+import { defineMode, varchar } from "durcno";
+import * as z from "zod";
+
+const upper = defineMode<string>({
+  zodType: z.string(),
+  toDriver: (value) => value.toUpperCase(),
+  toSQL: (value) => `'${value.toUpperCase().replace(/'/g, "''")}'`,
+  fromDriver: (value) => String(value).toUpperCase(),
+});
+
+const code = varchar({ length: 20 }).$mode(upper);
+```
+
+Durcno handles `null`, `Sql`, arrays, and the column cast. `zodType` drives validation; `toDriver`/`fromDriver` convert values; `toSQL` returns a literal without the cast.
+
+Apply before `.default()`, `.$insertFn()`, `.$updateFn()`, and `.$type()`. After `$mode`, `$type` may only narrow or brand.
 
 ## Primary Keys
 
@@ -771,6 +819,8 @@ export const Users = table("public", "users", {
   username: varchar({ length: 50 }),
 });
 ```
+
+`pk` accepts the same `{ mode: "number" }` and `{ mode: "string" }` options.
 
 ### Custom Primary Keys
 

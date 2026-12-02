@@ -1,21 +1,16 @@
-import * as z from "zod";
-import { Sql } from "../sql";
-import { Column, type ColumnConfig, type GeneratedByDefault } from "./common";
+import { BaseBigintColumn, type BigintConfig } from "./bigint";
+import type { GeneratedByDefault } from "./common";
 
-type BigserialValType = bigint;
-
-type BigserialConfig = Pick<ColumnConfig, "primaryKey" | "unique">;
+type BigserialConfig = Pick<BigintConfig, "primaryKey" | "unique" | "mode">;
 
 type BigserialInternalConfig<TConfig extends BigserialConfig> = TConfig & {
-  // Force notNull: true to make ValTypeSelect = number (not nullable)
+  // Force notNull: true to make ValTypeSelect = bigint (not nullable)
   notNull: true;
 };
 
-export class BigserialColumn<TConfig extends BigserialConfig> extends Column<
-  BigserialInternalConfig<TConfig>,
-  BigserialValType,
-  "numeric"
-> {
+export class BigserialColumn<
+  TConfig extends BigserialConfig,
+> extends BaseBigintColumn<BigserialInternalConfig<TConfig>> {
   static readonly id = "Column.Bigserial";
 
   constructor(config: TConfig) {
@@ -26,35 +21,13 @@ export class BigserialColumn<TConfig extends BigserialConfig> extends Column<
   get sqlTypeScalar() {
     return "bigserial";
   }
-
-  get sqlCastScalar() {
-    return null;
-  }
-
-  get zodTypeScaler() {
-    return z.coerce.bigint();
-  }
-
-  toDriverScalar(value: BigserialValType | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : value.toString();
-  }
-
-  toSQLScalar(value: BigserialValType | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
-    return value.toString();
-  }
-
-  fromDriverScalar(
-    value: BigserialValType | string | null,
-  ): BigserialValType | null {
-    if (value === null) return null;
-    return BigInt(value);
-  }
 }
 
-/** Creates a `bigserial` column. Auto-incrementing 64-bit integer, implicitly `NOT NULL`. Maps to `bigint`. */
+/**
+ * Creates a `bigserial` column. Auto-incrementing 64-bit integer, implicitly
+ * `NOT NULL`. Maps to `bigint` by default; supports `mode: "number"` and
+ * `mode: "string"`.
+ */
 export function bigserial<TConfig extends BigserialConfig>(config: TConfig) {
   return new BigserialColumn(config) as GeneratedByDefault<
     BigserialColumn<TConfig>

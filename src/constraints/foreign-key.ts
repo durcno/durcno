@@ -1,4 +1,4 @@
-import type { Column, OnDeleteAction } from "../columns/common";
+import type { OnDeleteAction, PgTypedColumn } from "../columns/common";
 import type { AnyColumn, StdTableColumn } from "../table";
 
 // ============================================================================
@@ -18,10 +18,10 @@ export class ForeignKeyBuilder<TCol extends AnyColumn> {
 
   /**
    * Specify the referenced column.
-   * The referenced column's value type must match the source column's value type.
+   * The referenced column must share the same PostgreSQL type category.
+   * PostgreSQL validates exact foreign-key compatibility.
    */
-  // biome-ignore lint/suspicious/noExplicitAny: any config accepts every column config shape
-  references<TRefCol extends Column<any, TCol["ValType"]>>(
+  references<TRefCol extends PgTypedColumn<TCol["$"]["PgType"]>>(
     ref: StdTableColumn<TRefCol>,
   ): ForeignKey {
     return new ForeignKey(

@@ -569,13 +569,23 @@ export type InferValueType<TExpr> = TExpr extends null
                   ? boolean
                   : TExpr;
 
-/** Checks if any element in a tuple of expressions is definitely null. */
-export type HasStrictNull<TTuple extends readonly unknown[]> =
-  TTuple extends readonly [infer Head, ...infer Tail]
-    ? [InferValueType<Head>] extends [null]
-      ? true
-      : HasStrictNull<Tail>
-    : false;
+/**
+ * Scalar value type of an expression, without nullability. Columns use their
+ * mode-aware select type; other expressions use their declared `TsType`.
+ */
+export type ExprScalarValue<TExpr> = TExpr extends { ValTypeSelect: infer V }
+  ? Exclude<V, null>
+  : TExpr extends { $: { TsType: infer T } }
+    ? T
+    : unknown;
+
+/** Checks if any element in a tuple of expressions is definitely null. */ export type HasStrictNull<
+  TTuple extends readonly unknown[],
+> = TTuple extends readonly [infer Head, ...infer Tail]
+  ? [InferValueType<Head>] extends [null]
+    ? true
+    : HasStrictNull<Tail>
+  : false;
 
 /** Checks if any element in a tuple of expressions contains null in its union. */
 export type HasNullable<TTuple extends readonly unknown[]> =

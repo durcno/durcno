@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../sql";
 import { Column, type ColumnConfig } from "./common";
 
 type MacaddrValType = string;
@@ -25,18 +24,15 @@ export class MacaddrColumn<TConfig extends MacaddrConfig> extends Column<
     return z.mac();
   }
 
-  toDriverScalar(value: MacaddrValType | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : value;
+  toDriverScalar(value: MacaddrValType) {
+    return value;
   }
 
-  toSQLScalar(value: string | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: string): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
 
-  fromDriverScalar(value: string | null): MacaddrValType | null {
+  fromDriverScalar(value: string): MacaddrValType | null {
     return value;
   }
 }

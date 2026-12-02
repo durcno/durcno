@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../sql";
 import { Column, type ColumnConfig } from "./common";
 
 type VarcharValType = string;
@@ -34,19 +33,15 @@ export class VarcharColumn<TConfig extends VarcharConfig> extends Column<
     return z.string().max(this.#length);
   }
 
-  toDriverScalar(value: VarcharValType | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : value;
+  toDriverScalar(value: VarcharValType) {
+    return value;
   }
 
-  toSQLScalar(value: string | Sql | null): string {
-    if (value === null) return "NULL";
-    return value instanceof Sql
-      ? value.string
-      : `'${value.replace(/'/g, "''")}'`;
+  toSQLScalar(value: string): string {
+    return `'${value.replace(/'/g, "''")}'`;
   }
 
-  fromDriverScalar(value: string | null): VarcharValType | null {
+  fromDriverScalar(value: string): VarcharValType | null {
     return value;
   }
 }

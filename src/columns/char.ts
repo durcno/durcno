@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../sql";
 import { Column, type ColumnConfig } from "./common";
 
 type CharValType = string;
@@ -34,21 +33,17 @@ export class CharColumn<TConfig extends CharConfig> extends Column<
     return z.string().length(this.#length);
   }
 
-  toDriverScalar(value: CharValType | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : value;
+  toDriverScalar(value: CharValType) {
+    return value;
   }
 
-  toSQLScalar(value: string | Sql | null): string {
-    if (value === null) return "NULL";
-    return value instanceof Sql
-      ? value.string
-      : `'${value.replace(/'/g, "''")}'`;
+  toSQLScalar(value: string): string {
+    return `'${value.replace(/'/g, "''")}'`;
   }
 
-  fromDriverScalar(value: string | null): CharValType | null {
+  fromDriverScalar(value: string): CharValType | null {
     // PostgreSQL pads char values with spaces, trim them
-    return value === null ? null : value.trimEnd();
+    return value.trimEnd();
   }
 }
 

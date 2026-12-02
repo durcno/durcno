@@ -101,6 +101,17 @@ describe("Date/Time Column Types", () => {
       expect(row.dateWithDefault?.getUTCFullYear()).toBe(2000);
     });
 
+    it("keeps nullable dates null", async () => {
+      const db = getDb();
+      const [row] = await db
+        .insertInto(schema.DateTests)
+        .values({})
+        .returning("*");
+
+      expect(row.date).toBeNull();
+      expect(row.dateWithDefault).toBeInstanceOf(Date);
+    });
+
     it("update", async () => {
       const db = getDb();
       await db

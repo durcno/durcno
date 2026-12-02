@@ -19,6 +19,7 @@ import {
   type AnySqlFn,
   appendOperand,
   type ExprColumns,
+  type ExprScalarValue,
   type HasArg,
   type NonAggregateSqlFn,
   SqlFn,
@@ -395,27 +396,27 @@ abstract class WindowExprFn<
 > extends PureWindowSqlFn<
   ExprColumns<TExpr>,
   string,
-  TExpr["$"]["TsType"] | null,
+  ExprScalarValue<TExpr> | null,
   HasArg<TExpr>
 > {
   constructor(protected readonly expr: TExpr) {
     super();
   }
 
-  toDriverValue(value: TExpr["$"]["TsType"] | null): unknown {
+  toDriverValue(value: ExprScalarValue<TExpr> | null): unknown {
     return value;
   }
 
-  toSQLValue(value: TExpr["$"]["TsType"] | null): string {
-    if (isCol(this.expr)) return this.expr.toSQLScalar(value);
+  toSQLValue(value: ExprScalarValue<TExpr> | null): string {
+    if (isCol(this.expr)) return this.expr.toSQLExpression(value);
     return this.expr.toSQLValue(value) as string;
   }
 
-  fromDriverValue(value: unknown): TExpr["$"]["TsType"] | null {
+  fromDriverValue(value: unknown): ExprScalarValue<TExpr> | null {
     if (value === null) return null;
     if (isCol(this.expr))
-      return this.expr.fromDriverScalar(value) as TExpr["$"]["TsType"];
-    return this.expr.fromDriverValue(value) as TExpr["$"]["TsType"];
+      return this.expr.fromDriver(value) as ExprScalarValue<TExpr> | null;
+    return this.expr.fromDriverValue(value) as ExprScalarValue<TExpr>;
   }
 
   /** Appends `name(expr[, offset[, default]])` to the query SQL. */
@@ -424,7 +425,7 @@ abstract class WindowExprFn<
     ctx: QueryContext | undefined,
     name: string,
     offset: number | bigint | undefined,
-    fallback: TExpr["$"]["TsType"] | undefined,
+    fallback: ExprScalarValue<TExpr> | undefined,
   ): void {
     query.sql += `${name}(`;
     this.expr.toQuery(query, ctx);
@@ -432,7 +433,11 @@ abstract class WindowExprFn<
     if (fallback !== undefined) {
       if (offset === undefined) query.sql += ", 1";
       query.sql += ", ";
-      appendOperand(query, fallback, ctx);
+      if (isCol(this.expr)) {
+        query.sql += this.expr.toSQLExpression(fallback);
+      } else {
+        appendOperand(query, fallback, ctx);
+      }
     }
     query.sql += ")";
   }
@@ -443,7 +448,7 @@ export class LagFn<TExpr extends AggregateInput> extends WindowExprFn<TExpr> {
   constructor(
     expr: TExpr,
     private readonly offset?: number | bigint,
-    private readonly fallback?: TExpr["$"]["TsType"],
+    private readonly fallback?: ExprScalarValue<TExpr>,
   ) {
     super(expr);
   }
@@ -458,7 +463,7 @@ export class LeadFn<TExpr extends AggregateInput> extends WindowExprFn<TExpr> {
   constructor(
     expr: TExpr,
     private readonly offset?: number | bigint,
-    private readonly fallback?: TExpr["$"]["TsType"],
+    private readonly fallback?: ExprScalarValue<TExpr>,
   ) {
     super(expr);
   }
@@ -698,7 +703,7 @@ export function ntile(buckets: number | bigint): NtileFn {
 export function lag<TExpr extends AggregateInput>(
   expr: TExpr,
   offset?: number | bigint,
-  fallback?: TExpr["$"]["TsType"],
+  fallback?: ExprScalarValue<TExpr>,
 ): LagFn<TExpr> {
   return new LagFn(expr, offset, fallback);
 }
@@ -716,7 +721,7 @@ export function lag<TExpr extends AggregateInput>(
 export function lead<TExpr extends AggregateInput>(
   expr: TExpr,
   offset?: number | bigint,
-  fallback?: TExpr["$"]["TsType"],
+  fallback?: ExprScalarValue<TExpr>,
 ): LeadFn<TExpr> {
   return new LeadFn(expr, offset, fallback);
 }

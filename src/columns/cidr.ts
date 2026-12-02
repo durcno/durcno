@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../sql";
 import { Column, type ColumnConfig } from "./common";
 
 type CidrValType = string;
@@ -25,18 +24,15 @@ export class CidrColumn<TConfig extends CidrConfig> extends Column<
     return z.union([z.cidrv4(), z.cidrv6()]);
   }
 
-  toDriverScalar(value: CidrValType | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : value;
+  toDriverScalar(value: CidrValType) {
+    return value;
   }
 
-  toSQLScalar(value: string | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: string): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
 
-  fromDriverScalar(value: string | null): CidrValType | null {
+  fromDriverScalar(value: string): CidrValType | null {
     return value;
   }
 }

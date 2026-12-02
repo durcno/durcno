@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../../../sql";
 import type { SelfOrReadonly } from "../../../types";
 import { Point } from "../../../wkx";
 import { Column, type ColumnConfig } from "../../common";
@@ -62,23 +61,17 @@ export class PointColumn<TConfig extends PointConfig> extends Column<
     ) as GetZodType<TConfig["format"]>;
   }
 
-  toDriverScalar(value: GetValType<TConfig["format"]> | Sql | null) {
-    if (value === null) return null;
-    if (value instanceof Sql) return value.string;
+  toDriverScalar(value: GetValType<TConfig["format"]>) {
     const point = Point.parseGeoJSON({ type: "Point", coordinates: value });
     return `SRID=${this.#srid};${point.toWkt()}`;
   }
 
-  toSQLScalar(value: GetValType<TConfig["format"]> | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: GetValType<TConfig["format"]>): string {
     const point = Point.parseGeoJSON({ type: "Point", coordinates: value });
     return `'SRID=${this.#srid};${point.toWkt()}'`;
   }
 
-  fromDriverScalar(value: string | null): GetValType<TConfig["format"]> | null {
-    if (value === null) return value;
-
+  fromDriverScalar(value: string): GetValType<TConfig["format"]> | null {
     const buffer = Buffer.from(value, "hex");
     const geom = Point.parse(buffer, {
       srid: this.#srid,

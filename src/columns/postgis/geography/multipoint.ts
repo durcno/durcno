@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../../../sql";
 import type { SelfOrReadonly } from "../../../types";
 import { MultiPoint } from "../../../wkx";
 import { Column, type ColumnConfig } from "../../common";
@@ -67,9 +66,7 @@ export class MultiPointColumn<TConfig extends MultiPointConfig> extends Column<
     return z.array(pointTuple) as GetZodType<TConfig["format"]>;
   }
 
-  toDriverScalar(value: GetValType<TConfig["format"]> | Sql | null) {
-    if (value === null) return null;
-    if (value instanceof Sql) return value.string;
+  toDriverScalar(value: GetValType<TConfig["format"]>) {
     const multiPoint = MultiPoint.parseGeoJSON({
       type: "MultiPoint",
       coordinates: value,
@@ -77,9 +74,7 @@ export class MultiPointColumn<TConfig extends MultiPointConfig> extends Column<
     return `SRID=${this.#srid};${multiPoint.toWkt()}`;
   }
 
-  toSQLScalar(value: GetValType<TConfig["format"]> | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: GetValType<TConfig["format"]>): string {
     const multiPoint = MultiPoint.parseGeoJSON({
       type: "MultiPoint",
       coordinates: value,
@@ -87,9 +82,7 @@ export class MultiPointColumn<TConfig extends MultiPointConfig> extends Column<
     return `'SRID=${this.#srid};${multiPoint.toWkt()}'`;
   }
 
-  fromDriverScalar(value: string | null): GetValType<TConfig["format"]> | null {
-    if (value === null) return value;
-
+  fromDriverScalar(value: string): GetValType<TConfig["format"]> | null {
     const buffer = Buffer.from(value, "hex");
     const geom = MultiPoint.parse(buffer, {
       srid: this.#srid,

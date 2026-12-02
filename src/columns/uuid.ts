@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../sql";
 import { Column, type ColumnConfig } from "./common";
 
 type UuidValType = string;
@@ -35,21 +34,18 @@ export class UuidColumn<TConfig extends UuidConfig> extends Column<
     return z.uuid({ version });
   }
 
-  toDriverScalar(value: UuidValType | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : value;
+  toDriverScalar(value: UuidValType) {
+    return value;
   }
 
-  toSQLScalar(value: UuidValType | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: UuidValType): string {
     if (!UUID_REGEX.test(value)) {
       throw new Error(`Invalid UUID value: ${value}`);
     }
     return `'${value}'`;
   }
 
-  fromDriverScalar(value: string | null): UuidValType | null {
+  fromDriverScalar(value: string): UuidValType | null {
     return value;
   }
 }

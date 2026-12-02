@@ -7,6 +7,7 @@ import {
   char,
   cidr,
   date,
+  defineMode,
   doublePrecision,
   enumtype,
   geography,
@@ -33,6 +34,7 @@ import {
   uuid,
   varchar,
 } from "durcno";
+import * as z from "zod";
 
 export { Migrations } from "durcno";
 
@@ -533,4 +535,52 @@ export const JsonbTests = table("public", "jsonbTests", {
   data: jsonb({}),
   // Nullable jsonb with default
   dataWithDefault: jsonb({}).default({ status: "default" }),
+});
+
+// ============================================================================
+// Value Modes
+// ============================================================================
+
+export const upperMode = defineMode<string>({
+  zodType: z.string(),
+  toDriver: (value) => value.toUpperCase(),
+  toSQL: (value) => `'${value.toUpperCase().replace(/'/g, "''")}'`,
+  fromDriver: (value) => String(value).toUpperCase(),
+});
+
+/**
+ * Test table for built-in column value modes
+ */
+export const ModeTests = table("public", "modeTests", {
+  id: pk(),
+  tsString: timestamp({ mode: "string" }),
+  tsTzString: timestamptz({ mode: "string" }),
+  tsWithTimezoneString: timestamp({ withTimezone: true, mode: "string" }),
+  dateString: date({ mode: "string" }),
+  bigintNumber: bigint({ mode: "number" }),
+  bigintString: bigint({ mode: "string" }),
+  numericNumber: numeric({ precision: 30, scale: 10, mode: "number" }),
+  numericBigint: numeric({ precision: 20, scale: 0, mode: "bigint" }),
+  jsonString: json({ mode: "string" }),
+  jsonbString: jsonb({ mode: "string" }),
+  tsStringArray: timestamptz({ mode: "string", dimension: array() }),
+  bigintNumberWithDefault: bigint({ mode: "number" }).default(42),
+  jsonbStringWithDefault: jsonb({ mode: "string" }).default('{"ok":true}'),
+});
+
+/**
+ * Test table for custom column modes
+ */
+export const CustomModeTests = table("public", "customModeTests", {
+  id: pk(),
+  label: varchar({ length: 100, notNull }).$mode(upperMode).default("hello"),
+  labels: varchar({ length: 100, dimension: array() }).$mode(upperMode),
+});
+
+/**
+ * Test table for mode-aware primary keys
+ */
+export const ModePkTests = table("public", "modePkTests", {
+  id: pk({ mode: "number" }),
+  label: varchar({ length: 50 }),
 });

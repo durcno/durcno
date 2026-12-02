@@ -1,5 +1,4 @@
 import * as z from "zod";
-import { Sql } from "../sql";
 import { Column, type ColumnConfig } from "./common";
 
 type RealValType = number;
@@ -25,19 +24,15 @@ export class RealColumn<TConfig extends RealConfig> extends Column<
     return z.coerce.number();
   }
 
-  toDriverScalar(value: RealValType | Sql | null) {
-    if (value === null) return null;
-    return value instanceof Sql ? value.string : value;
+  toDriverScalar(value: RealValType) {
+    return value;
   }
 
-  toSQLScalar(value: number | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: number): string {
     return value.toString();
   }
 
-  fromDriverScalar(value: number | string | null): RealValType | null {
-    if (value === null) return null;
+  fromDriverScalar(value: number | string): RealValType | null {
     return typeof value === "string" ? parseFloat(value) : value;
   }
 }
