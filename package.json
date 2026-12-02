@@ -92,7 +92,7 @@
     "pg": "^8.23.1",
     "postgres": "^3.4.9",
     "prompts": "^2.4.2",
-    "tsdown": "^0.23.2",
+    "tsdown": "^0.23.7",
     "typescript": "7.1.0-beta",
     "uuid": "14.0.3",
     "winston": "^3.19.0",
