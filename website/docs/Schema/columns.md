@@ -87,6 +87,23 @@ export const Articles = table(
 
 The TypeScript value is PostgreSQL's textual `tsvector` representation (for example `'fat':2 'rat':3`). See [Full-Text Search Functions](../Expressions/functions#full-text-search-functions) for building and searching vectors.
 
+#### `tsquery`
+
+- SQL type: `tsquery`
+- JS type: `string`
+- Notes: stores a parsed full-text search query. Populate it with `toTsquery()` or the `plainto`/`phraseto`/`websearch` variants, then pass it to `tsMatch()`.
+
+```typescript
+import { notNull, pk, table, tsquery } from "durcno";
+
+export const SavedSearches = table("public", "savedSearches", {
+  id: pk(),
+  query: tsquery({ notNull }),
+});
+```
+
+The TypeScript value is PostgreSQL's textual `tsquery` representation (for example `'fat' & 'rat'`). PostgreSQL normalizes parsed input, so read back the canonical form rather than the string you inserted.
+
 ### Numeric Columns
 
 #### `integer`
@@ -404,6 +421,38 @@ export const Users = table("public", "users", {
 });
 ```
 
+### XML Column
+
+#### `xml`
+
+- SQL type: `xml`
+- JS type: `string`
+- Notes: stores well-formed XML documents or content fragments. PostgreSQL validates well-formedness on insert; Durcno does not parse XML client-side.
+
+```typescript
+import { notNull, pk, table, xml } from "durcno";
+
+export const Documents = table("public", "documents", {
+  id: pk(),
+  content: xml({ notNull }),
+});
+
+await db.insertInto(Documents).values({
+  content: "<article><title>Hello</title></article>",
+});
+```
+
+PostgreSQL defines no comparison operators for `xml`: `eq()` fails at runtime, and `ORDER BY` or a direct index is not allowed. Compare or index by casting to text, and keep a separate key column when you need to look rows up.
+
+```typescript
+const found = await db
+  .from(Documents)
+  .select("*")
+  .where(() => sql`${Documents.content}::text = ${"<article/>"}`);
+```
+
+XPath and `xmltable` are not wrapped yet; use `sql` expressions for them.
+
 ### Value Modes
 
 Set `mode` to change a column's JS representation. It affects inference, runtime, and Zod, never DDL.
@@ -527,6 +576,25 @@ await db.insertInto(NetworkDevices).values({
 await db.insertInto(NetworkDevices).values({
   name: "Switch 1",
   macAddress: "aa-bb-cc-dd-ee-ff",
+});
+```
+
+#### `macaddr8`
+
+- SQL type: `macaddr8`
+- JS type: `string`
+- Notes: stores EUI-64 MAC addresses. Accepts six- and eight-byte input; six-byte addresses are stored with `ff:fe` inserted in the middle, and output is always the canonical eight-byte colon form.
+
+```typescript
+import { macaddr8, notNull, pk, table, unique } from "durcno";
+
+export const Interfaces = table("public", "interfaces", {
+  id: pk(),
+  address: macaddr8({ notNull, unique }),
+});
+
+await db.insertInto(Interfaces).values({
+  address: "08:00:2b:01:02:03:04:05",
 });
 ```
 

@@ -19,6 +19,7 @@ import {
   like,
   lte,
   macaddr,
+  macaddr8,
   many,
   notNull,
   now,
@@ -39,6 +40,7 @@ import {
   unique,
   uuid,
   varchar,
+  xml,
 } from "durcno";
 import { testSetup } from "./utils";
 
@@ -255,8 +257,21 @@ export const NetworkDevices = table("public", "network_devices", {
   macAddress: macaddr({ notNull, unique }),
   // MACADDR column: optional backup MAC
   backupMac: macaddr({}),
+  // MACADDR8 column: required EUI-64 device address
+  macAddress8: macaddr8({ notNull, unique }),
+  // MACADDR8 column: optional backup EUI-64 address
+  backupMac8: macaddr8({}),
   // Array column: list of allowed IP addresses (nullable)
   allowedIps: inet({ dimension: array() }),
+});
+
+// XML documents
+export const XmlDocuments = table("public", "xml_documents", {
+  id: pk(),
+  // XML column: required well-formed document
+  content: xml({ notNull }),
+  // XML column: optional document
+  optionalContent: xml({}),
 });
 
 // Array column types
@@ -375,6 +390,7 @@ export const db = database(
     Events,
     CheckTest,
     NetworkDevices,
+    XmlDocuments,
     ArrayTest,
     UserRoles,
     Tags,

@@ -124,6 +124,7 @@ db.insertInto(NetworkDevices).values({
   ipAddress: "192.168.1.1",
   networkRange: "192.168.0.0/24",
   macAddress: "00:11:22:33:44:55",
+  macAddress8: "08:00:2b:01:02:03:04:05",
 });
 
 db.insertInto(Users).values({

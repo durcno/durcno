@@ -16,6 +16,7 @@ import {
   json,
   jsonb,
   macaddr,
+  macaddr8,
   notNull,
   numeric,
   pk,
@@ -29,10 +30,12 @@ import {
   timestamp,
   timestamptz,
   timetz,
+  tsquery,
   tsvector,
   tuple,
   uuid,
   varchar,
+  xml,
 } from "durcno";
 import * as z from "zod";
 
@@ -103,6 +106,17 @@ export const TsvectorTests = table("public", "tsvectorTests", {
   search: tsvector({}),
   // Non-null full-text search vector
   requiredSearch: tsvector({ notNull }),
+});
+
+/**
+ * Test table for tsquery column type
+ */
+export const TsqueryTests = table("public", "tsqueryTests", {
+  id: pk(),
+  // Nullable full-text search query
+  query: tsquery({}),
+  // Non-null full-text search query
+  requiredQuery: tsquery({ notNull }),
 });
 
 // ============================================================================
@@ -436,6 +450,17 @@ export const MacaddrTests = table("public", "macaddrTests", {
   macWithDefault: macaddr({}).default("00:00:00:00:00:00"),
 });
 
+/**
+ * Test table for macaddr8 column type (EUI-64 MAC addresses)
+ */
+export const Macaddr8Tests = table("public", "macaddr8Tests", {
+  id: pk(),
+  // Nullable macaddr8
+  mac: macaddr8({}),
+  // Nullable macaddr8 with default
+  macWithDefault: macaddr8({}).default("00:00:00:00:00:00:00:00"),
+});
+
 // ============================================================================
 // Array Column Types
 // ============================================================================
@@ -535,6 +560,21 @@ export const JsonbTests = table("public", "jsonbTests", {
   data: jsonb({}),
   // Nullable jsonb with default
   dataWithDefault: jsonb({}).default({ status: "default" }),
+});
+
+// ============================================================================
+// XML Column Types
+// ============================================================================
+
+/**
+ * Test table for xml column type
+ */
+export const XmlTests = table("public", "xmlTests", {
+  id: pk(),
+  // Nullable xml
+  content: xml({}),
+  // Non-null xml
+  requiredContent: xml({ notNull }),
 });
 
 // ============================================================================

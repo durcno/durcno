@@ -51,6 +51,7 @@ import {
   trunc,
   tsHeadline,
   tsMatch,
+  tsquery,
   tsRank,
   tsRankCd,
   tsvector,
@@ -58,7 +59,7 @@ import {
   websearchToTsquery,
   wordSimilarity,
 } from "durcno";
-import { db, Events, Users } from "./schema";
+import { db, Events, Users, XmlDocuments } from "./schema";
 import { type Equal, Expect } from "./utils";
 
 // Reads the inferred TypeScript result of a SQL expression
@@ -111,6 +112,9 @@ length(Users.id);
 
 // @ts-expect-error - lower expects a string input
 lower(Users.id);
+
+// @ts-expect-error - xml has its own category, not text
+lower(XmlDocuments.content);
 
 // -----------------------------------------------------------------------------
 // Numeric functions
@@ -330,11 +334,17 @@ const SearchDocs = table("public", "search_docs", {
   optionalBody: text({}),
   vector: tsvector({ notNull }),
   optionalVector: tsvector({}),
+  query: tsquery({ notNull }),
+  optionalQuery: tsquery({}),
 });
 
 Expect<Equal<(typeof SearchDocs.vector)["ValTypeSelect"], string>>();
 Expect<
   Equal<(typeof SearchDocs.optionalVector)["ValTypeSelect"], string | null>
+>();
+Expect<Equal<(typeof SearchDocs.query)["ValTypeSelect"], string>>();
+Expect<
+  Equal<(typeof SearchDocs.optionalQuery)["ValTypeSelect"], string | null>
 >();
 
 const searchVector = toTsvector(SearchDocs.body);
@@ -373,11 +383,13 @@ Expect<Equal<TsType<typeof optionalHeadline>, string | null>>();
 Expect<Equal<TsType<typeof configuredHeadline>, string>>();
 
 const rank = tsRank(SearchDocs.vector, searchQuery);
+const storedRank = tsRank(SearchDocs.vector, SearchDocs.query);
 const optionalRank = tsRank(SearchDocs.optionalVector, searchQuery);
 const normalizedRank = tsRank(SearchDocs.vector, searchQuery, 32);
 const rankCd = tsRankCd(SearchDocs.vector, searchQuery);
 
 Expect<Equal<TsType<typeof rank>, number>>();
+Expect<Equal<TsType<typeof storedRank>, number>>();
 Expect<Equal<TsType<typeof optionalRank>, number | null>>();
 Expect<Equal<TsType<typeof normalizedRank>, number>>();
 Expect<Equal<TsType<typeof rankCd>, number>>();
@@ -385,14 +397,17 @@ Expect<Equal<TsType<typeof rankCd>, number>>();
 const weightedVector = setweight(SearchDocs.vector, "A");
 const strippedVector = strip(SearchDocs.vector);
 const queryTree = querytree(searchQuery);
+const storedQueryTree = querytree(SearchDocs.query);
 const nodeCount = numnode(searchQuery);
 
 Expect<Equal<TsType<typeof weightedVector>, string>>();
 Expect<Equal<TsType<typeof strippedVector>, string>>();
 Expect<Equal<TsType<typeof queryTree>, string>>();
+Expect<Equal<TsType<typeof storedQueryTree>, string>>();
 Expect<Equal<TsType<typeof nodeCount>, number>>();
 
 const match = tsMatch(SearchDocs.vector, searchQuery);
+const storedMatch = tsMatch(SearchDocs.vector, SearchDocs.query);
 const matchArg = tsMatch(SearchDocs.vector, argQuery);
 const matchVectorArg = tsMatch(new Arg<string>((value) => value), searchQuery);
 const matchQueryArg = tsMatch(
@@ -401,6 +416,7 @@ const matchQueryArg = tsMatch(
 );
 
 Expect<Equal<(typeof match)["$"]["HasArg"], false>>();
+Expect<Equal<(typeof storedMatch)["$"]["HasArg"], false>>();
 Expect<Equal<(typeof matchArg)["$"]["HasArg"], true>>();
 Expect<Equal<(typeof matchVectorArg)["$"]["HasArg"], true>>();
 Expect<Equal<(typeof matchQueryArg)["$"]["HasArg"], true>>();
@@ -435,8 +451,20 @@ tsMatch(SearchDocs.body, searchQuery);
 // @ts-expect-error - a text expression is not a tsquery
 tsMatch(SearchDocs.vector, SearchDocs.body);
 
+// @ts-expect-error - a tsquery is not a tsvector
+tsMatch(SearchDocs.query, searchQuery);
+
 // @ts-expect-error - only A-D are valid weights
 setweight(SearchDocs.vector, "E");
+
+// @ts-expect-error - setweight requires a tsvector
+setweight(SearchDocs.query, "A");
+
+// @ts-expect-error - querytree requires a tsquery
+querytree(SearchDocs.vector);
+
+// @ts-expect-error - tsHeadline requires a tsquery
+tsHeadline(SearchDocs.body, SearchDocs.vector);
 
 // @ts-expect-error - tsRank requires a tsvector
 tsRank(SearchDocs.body, searchQuery);

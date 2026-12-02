@@ -28,6 +28,7 @@ export { integer } from "./columns/integer";
 export { json } from "./columns/json";
 export { jsonb } from "./columns/jsonb";
 export { macaddr } from "./columns/macaddr";
+export { macaddr8 } from "./columns/macaddr8";
 export { numeric } from "./columns/numeric";
 export { pgvector } from "./columns/pgvector/index";
 export { geography } from "./columns/postgis/geography/index";
@@ -40,9 +41,11 @@ export { time } from "./columns/time";
 export { timestamp } from "./columns/timestamp";
 export { timestamptz } from "./columns/timestamptz";
 export { timetz } from "./columns/timetz";
+export { tsquery } from "./columns/tsquery";
 export { tsvector } from "./columns/tsvector";
 export { type UuidVersion, uuid } from "./columns/uuid";
 export { varchar } from "./columns/varchar";
+export { xml } from "./columns/xml";
 export type { $Client, ConnectorOptions } from "./connectors/common";
 export {
   PrimaryKeyConstraint,

@@ -8,7 +8,14 @@ import {
   lower,
   sql,
 } from "durcno";
-import { db, NetworkDevices, Posts, UserProfiles, Users } from "./schema";
+import {
+  db,
+  NetworkDevices,
+  Posts,
+  UserProfiles,
+  Users,
+  XmlDocuments,
+} from "./schema";
 import { type Equal, Expect } from "./utils";
 
 // -----------------------------------------------------------------------------
@@ -135,6 +142,18 @@ db.from(NetworkDevices)
   .select("*")
   // @ts-expect-error - network columns expect a string, not a number
   .where(() => eq(NetworkDevices.ipAddress, 123));
+
+Expect<Equal<(typeof NetworkDevices.macAddress8)["$"]["PgType"], "text">>();
+Expect<Equal<(typeof XmlDocuments.content)["$"]["PgType"], "xml">>();
+Expect<Equal<(typeof XmlDocuments.content)["ValTypeSelect"], string>>();
+Expect<
+  Equal<(typeof XmlDocuments.optionalContent)["ValTypeSelect"], string | null>
+>();
+
+db.from(XmlDocuments)
+  .select("*")
+  // @ts-expect-error - xml columns expect a string, not a number
+  .where(() => eq(XmlDocuments.content, 123));
 
 // -----------------------------------------------------------------------------
 // DISTINCT ON
