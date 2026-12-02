@@ -5,6 +5,7 @@ type ByteaValType = Buffer;
 
 type ByteaConfig = ColumnConfig;
 
+/** PostgreSQL `bytea` column. Maps to `Buffer`. */
 export class ByteaColumn<TConfig extends ByteaConfig> extends Column<
   TConfig,
   ByteaValType,

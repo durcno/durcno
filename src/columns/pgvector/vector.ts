@@ -3,9 +3,11 @@ import { Column, type ColumnConfig } from "../common";
 import { assertFiniteVector } from "./validate";
 
 export type VectorConfig = ColumnConfig & {
+  /** Fixed vector dimension length. */
   dimensions?: number;
 };
 
+/** PostgreSQL pgvector `vector` column. Requires the pgvector extension. */
 export class VectorColumn<TConfig extends VectorConfig> extends Column<
   TConfig,
   number[],
@@ -56,14 +58,12 @@ export class VectorColumn<TConfig extends VectorConfig> extends Column<
 }
 
 /**
- * Creates a `vector` column. PostgreSQL pgvector dense vector type, maps to `number[]`.
+ * Creates a `vector` column. Dense vector, maps to `number[]`.
  *
  * @example
  * ```ts
- * vector({ dimensions: 1536, notNull }) // vector(1536) NOT NULL
+ * vector({ dimensions: 1536, notNull })
  * ```
- *
- * @param config.dimensions - Fixed vector dimension length
  */
 export function vector<const TConfig extends VectorConfig>(
   config: TConfig = {} as TConfig,

@@ -52,6 +52,7 @@ function appendNullCountOperands(
 // num_nonnulls
 // ============================================================================
 
+/** SQL scalar expression `num_nonnulls(...)`. */
 export class NumNonNullsFn<
   TExprs extends readonly [ComparisonOperand, ...ComparisonOperand[]],
   THasArg extends boolean = HasArgInTuple<TExprs>,
@@ -84,12 +85,7 @@ export class NumNonNullsFn<
   }
 }
 
-/**
- * Returns the number of arguments that are not null.
- *
- * @example
- * numNonNulls(users.email, users.phone, null) // number
- */
+/** Creates a `num_nonnulls(...)` expression counting non-null arguments. */
 export function numNonNulls<
   TExprs extends readonly [ComparisonOperand, ...ComparisonOperand[]],
 >(...exprs: TExprs): NumNonNullsFn<TExprs, HasArgInTuple<TExprs>> {
@@ -100,6 +96,7 @@ export function numNonNulls<
 // num_nulls
 // ============================================================================
 
+/** SQL scalar expression `num_nulls(...)`. */
 export class NumNullsFn<
   TExprs extends readonly [ComparisonOperand, ...ComparisonOperand[]],
   THasArg extends boolean = HasArgInTuple<TExprs>,
@@ -132,12 +129,7 @@ export class NumNullsFn<
   }
 }
 
-/**
- * Returns the number of arguments that are null.
- *
- * @example
- * numNulls(users.email, users.phone, null) // number
- */
+/** Creates a `num_nulls(...)` expression counting null arguments. */
 export function numNulls<
   TExprs extends readonly [ComparisonOperand, ...ComparisonOperand[]],
 >(...exprs: TExprs): NumNullsFn<TExprs, HasArgInTuple<TExprs>> {

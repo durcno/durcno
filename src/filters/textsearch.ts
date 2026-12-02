@@ -23,7 +23,7 @@ import { Filter } from "./index";
 /**
  * Full-text search predicate: `vector @@ query`.
  *
- * Matches rows whose `tsvector` satisfies the given `tsquery`.
+ * @see https://www.postgresql.org/docs/current/textsearch-tables.html
  */
 export class TsMatchFilter<
   TVector extends TsVectorExpr,
@@ -55,14 +55,8 @@ export class TsMatchFilter<
  *
  * @example
  * ```ts
- * db.from(Articles)
- *   .select("*")
- *   .where(() =>
- *     tsMatch(Articles.search, websearchToTsquery("postgres full text"))
- *   );
+ * tsMatch(Articles.search, websearchToTsquery("postgres full text"))
  * ```
- *
- * @see https://www.postgresql.org/docs/current/textsearch-tables.html
  */
 export function tsMatch<
   TVector extends TsVectorExpr,

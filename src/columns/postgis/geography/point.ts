@@ -6,7 +6,9 @@ import { Column, type ColumnConfig } from "../../common";
 type As = "xy" | "xyz" | "xym" | "xyzm";
 
 export type PointConfig = ColumnConfig & {
+  /** Spatial reference ID. @default 4326 */
   srid?: number;
+  /** Coordinate format. @default "xy" */
   format?: "xy";
 };
 
@@ -26,6 +28,7 @@ type GetZodType<T extends As | undefined> = T extends "xy"
       ? z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber, z.ZodNumber], null>
       : z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>;
 
+/** PostGIS `geography(POINT)` column. */
 export class PointColumn<TConfig extends PointConfig> extends Column<
   TConfig,
   GetValType<TConfig["format"]>,
@@ -85,15 +88,12 @@ export class PointColumn<TConfig extends PointConfig> extends Column<
 }
 
 /**
- * Creates a PostGIS `geography(POINT)` column. Maps to `[lon, lat]` tuple.
+ * Creates a PostGIS `geography(POINT)` column. Maps to a `[lon, lat]` tuple.
  *
  * @example
  * ```ts
- * geography.point({ srid: 4326 }) // geography(POINT, 4326)
+ * geography.point({ srid: 4326 })
  * ```
- *
- * @param config.srid - Spatial reference ID (default: 4326)
- * @param config.format - Coordinate format: `"xy"` (default: `"xy"`)
  */
 export function point<TConfig extends PointConfig>(
   config: TConfig,

@@ -103,6 +103,7 @@ function appendTextExpr(query: Query, expr: ConcatOperand, ctx?: QueryContext) {
 // length
 // ============================================================================
 
+/** SQL scalar expression `length(expr)`. */
 export class LengthFn<
   TExpr extends TextExpr,
   TTsType = StrictFnReturn<[TExpr], number>,
@@ -135,7 +136,7 @@ export class LengthFn<
   }
 }
 
-/** Returns the number of characters in a string expression. */
+/** Creates a `length(expr)` expression returning the character count. */
 export function length<TExpr extends TextExpr>(
   expr: TypedScalarArg<TExpr, "text">,
 ): LengthFn<
@@ -149,6 +150,7 @@ export function length<TExpr extends TextExpr>(
 // lower
 // ============================================================================
 
+/** SQL scalar expression `lower(expr)`. */
 export class LowerFn<
   TExpr extends TextExpr,
   TTsType = StrictFnReturn<[TExpr], string>,
@@ -181,7 +183,7 @@ export class LowerFn<
   }
 }
 
-/** Converts a string expression to lower case. */
+/** Creates a `lower(expr)` expression. */
 export function lower<TExpr extends TextExpr>(
   expr: TypedScalarArg<TExpr, "text">,
 ): LowerFn<
@@ -195,6 +197,7 @@ export function lower<TExpr extends TextExpr>(
 // upper
 // ============================================================================
 
+/** SQL scalar expression `upper(expr)`. */
 export class UpperFn<
   TExpr extends TextExpr,
   TTsType = StrictFnReturn<[TExpr], string>,
@@ -227,7 +230,7 @@ export class UpperFn<
   }
 }
 
-/** Converts a string expression to upper case. */
+/** Creates an `upper(expr)` expression. */
 export function upper<TExpr extends TextExpr>(
   expr: TypedScalarArg<TExpr, "text">,
 ): UpperFn<
@@ -241,6 +244,7 @@ export function upper<TExpr extends TextExpr>(
 // trim
 // ============================================================================
 
+/** SQL scalar expression `trim(expr)`. */
 export class TrimFn<
   TExpr extends TextExpr,
   TTsType = StrictFnReturn<[TExpr], string>,
@@ -273,7 +277,7 @@ export class TrimFn<
   }
 }
 
-/** Removes leading and trailing whitespace from a string expression. */
+/** Creates a `trim(expr)` expression removing leading and trailing whitespace. */
 export function trim<TExpr extends TextExpr>(
   expr: TypedScalarArg<TExpr, "text">,
 ): TrimFn<
@@ -287,6 +291,7 @@ export function trim<TExpr extends TextExpr>(
 // left
 // ============================================================================
 
+/** SQL scalar expression `left(expr, n)`. */
 export class LeftFn<
   TExpr extends TextExpr,
   TN extends number | Arg<number> | null = number,
@@ -334,7 +339,7 @@ export class LeftFn<
   }
 }
 
-/** Returns the first `n` characters of a string expression. */
+/** Creates a `left(expr, n)` expression returning the first `n` characters. */
 export function left<TExpr extends TextExpr>(
   expr: TypedScalarArg<TExpr, "text">,
   n: number,
@@ -381,6 +386,7 @@ export function left<TExpr extends TextExpr>(
 // right
 // ============================================================================
 
+/** SQL scalar expression `right(expr, n)`. */
 export class RightFn<
   TExpr extends TextExpr,
   TN extends number | Arg<number> | null = number,
@@ -428,7 +434,7 @@ export class RightFn<
   }
 }
 
-/** Returns the last `n` characters of a string expression. */
+/** Creates a `right(expr, n)` expression returning the last `n` characters. */
 export function right<TExpr extends TextExpr>(
   expr: TypedScalarArg<TExpr, "text">,
   n: number,
@@ -475,6 +481,7 @@ export function right<TExpr extends TextExpr>(
 // position
 // ============================================================================
 
+/** SQL scalar expression `position(search IN expr)`. */
 export class PositionFn<
   TExpr extends TextExpr,
   TSearch extends string | Arg<string> | null,
@@ -522,7 +529,7 @@ export class PositionFn<
   }
 }
 
-/** Returns the 1-based position of `search` within a string expression, or 0 if not found. */
+/** Creates a `position(search IN expr)` expression; returns 0 when not found. */
 export function position<
   TExpr extends TextExpr,
   TSearch extends string | Arg<string> | null,
@@ -541,6 +548,7 @@ export function position<
 // concat
 // ============================================================================
 
+/** SQL scalar expression `concat(...)`. */
 export class ConcatFn<
   TExprs extends readonly ConcatOperand[],
   THasArg extends boolean = HasArgInTuple<TExprs>,
@@ -577,7 +585,7 @@ export class ConcatFn<
   }
 }
 
-/** Concatenates the text representations of all arguments into a single string. NULL arguments are ignored. */
+/** Creates a `concat(...)` expression; `NULL` arguments are ignored. */
 export function concat<
   TExprs extends readonly [ConcatOperand, ...ConcatOperand[]],
 >(
@@ -596,6 +604,7 @@ export function concat<
 // concat_ws
 // ============================================================================
 
+/** SQL scalar expression `concat_ws(separator, ...)`. */
 export class ConcatWsFn<
   TSep extends ConcatOperand,
   TExprs extends readonly ConcatOperand[],
@@ -647,7 +656,7 @@ export class ConcatWsFn<
   }
 }
 
-/** Concatenates arguments with a separator. If the separator is NULL, the result is NULL. */
+/** Creates a `concat_ws(separator, ...)` expression; returns `NULL` when the separator is `NULL`. */
 export function concatWs<
   TSep extends ConcatOperand,
   TExprs extends readonly [ConcatOperand, ...ConcatOperand[]],

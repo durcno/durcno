@@ -232,10 +232,7 @@ function restoreStrippedJsonValue<TExpr extends JsonOperand>(
 // json_build_object & jsonb_build_object
 // ============================================================================
 
-/**
- * SQL scalar expression: `json_build_object(...)`
- * Builds a JSON object out of a key-value mapping of columns, expressions, or literals.
- */
+/** `json_build_object(...)` expression building a JSON object from a record. */
 export class JsonBuildObjectFn<
   TFields extends Record<string, JsonOperand>,
   THasArg extends boolean = RecordHasArg<TFields>,
@@ -301,10 +298,7 @@ export class JsonBuildObjectFn<
   }
 }
 
-/**
- * SQL scalar expression: `jsonb_build_object(...)`
- * Builds a JSONB object out of a key-value mapping of columns, expressions, or literals.
- */
+/** `jsonb_build_object(...)` expression building a JSONB object from a record. */
 export class JsonbBuildObjectFn<
   TFields extends Record<string, JsonOperand>,
   THasArg extends boolean = RecordHasArg<TFields>,
@@ -371,15 +365,12 @@ export class JsonbBuildObjectFn<
 }
 
 /**
- * Creates a SQL expression `json_build_object(...)`.
- *
- * @param fields - Object mapping of property keys to columns, expressions, or literals.
+ * Creates a `json_build_object(...)` expression from a record of expressions.
  *
  * @example
- * jsonBuildObject({
- *   id: users.id,
- *   name: users.name,
- * })
+ * ```ts
+ * jsonBuildObject({ id: Users.id, name: Users.name })
+ * ```
  */
 export function jsonBuildObject<TFields extends Record<string, JsonOperand>>(
   fields: TFields,
@@ -390,15 +381,12 @@ export function jsonBuildObject<TFields extends Record<string, JsonOperand>>(
 }
 
 /**
- * Creates a SQL expression `jsonb_build_object(...)`.
- *
- * @param fields - Object mapping of property keys to columns, expressions, or literals.
+ * Creates a `jsonb_build_object(...)` expression from a record of expressions.
  *
  * @example
- * jsonbBuildObject({
- *   id: users.id,
- *   name: users.name,
- * })
+ * ```ts
+ * jsonbBuildObject({ id: Users.id, name: Users.name })
+ * ```
  */
 export function jsonbBuildObject<TFields extends Record<string, JsonOperand>>(
   fields: TFields,
@@ -412,10 +400,7 @@ export function jsonbBuildObject<TFields extends Record<string, JsonOperand>>(
 // json_agg & jsonb_agg
 // ============================================================================
 
-/**
- * SQL aggregate expression: `json_agg(expr [ORDER BY ...]) [FILTER (WHERE ...)]`
- * Aggregates rows into a JSON array. Construct through `jsonAgg()`.
- */
+/** `json_agg(expr [ORDER BY ...]) [FILTER (WHERE ...)]` aggregate; construct through `jsonAgg()`. */
 export class JsonAggFn<
   TExpr extends JsonOperand,
   THasArg extends boolean = HasArg<TExpr>,
@@ -474,10 +459,7 @@ export class JsonAggFn<
   }
 }
 
-/**
- * SQL aggregate expression: `jsonb_agg(expr [ORDER BY ...]) [FILTER (WHERE ...)]`
- * Aggregates rows into a JSONB array. Construct through `jsonbAgg()`.
- */
+/** `jsonb_agg(expr [ORDER BY ...]) [FILTER (WHERE ...)]` aggregate; construct through `jsonbAgg()`. */
 export class JsonbAggFn<
   TExpr extends JsonOperand,
   THasArg extends boolean = HasArg<TExpr>,
@@ -537,12 +519,12 @@ export class JsonbAggFn<
 }
 
 /**
- * Creates a SQL aggregate expression `json_agg(expr)`.
- * Chain with `.orderBy(...)` and `.filter(...)` for PostgreSQL order and filter clauses.
+ * Creates a `json_agg(expr)` aggregate; chain `.orderBy(...)` and `.filter(...)`.
  *
  * @example
- * jsonAgg(comments.content).orderBy(asc(comments.createdAt)).filter(isNotNull(comments.id))
- * coalesce(jsonAgg(jsonBuildObject({ id: comments.id, text: comments.text })), [])
+ * ```ts
+ * jsonAgg(Comments.content).orderBy(asc(Comments.createdAt))
+ * ```
  */
 export function jsonAgg<TExpr extends JsonAggOperand>(
   expr: TExpr,
@@ -551,12 +533,12 @@ export function jsonAgg<TExpr extends JsonAggOperand>(
 }
 
 /**
- * Creates a SQL aggregate expression `jsonb_agg(expr)`.
- * Chain with `.orderBy(...)` and `.filter(...)` for PostgreSQL order and filter clauses.
+ * Creates a `jsonb_agg(expr)` aggregate; chain `.orderBy(...)` and `.filter(...)`.
  *
  * @example
- * jsonbAgg(comments.content).orderBy(asc(comments.createdAt)).filter(isNotNull(comments.id))
- * coalesce(jsonbAgg(jsonbBuildObject({ id: comments.id, text: comments.text })), [])
+ * ```ts
+ * jsonbAgg(Comments.content).orderBy(asc(Comments.createdAt))
+ * ```
  */
 export function jsonbAgg<TExpr extends JsonAggOperand>(
   expr: TExpr,
@@ -647,10 +629,7 @@ function appendToJsonScalar(
   appendOperand(query, target, ctx, options);
 }
 
-/**
- * SQL scalar expression: `to_json(target)`
- * Converts an entire table row, record, column, or expression to a JSON value.
- */
+/** `to_json(target)` expression converting a row, record, column, or value. */
 export class ToJsonFn<
   TTarget extends ToJsonTarget,
   THasArg extends boolean = HasArg<TTarget>,
@@ -697,10 +676,7 @@ export class ToJsonFn<
   }
 }
 
-/**
- * SQL scalar expression: `to_jsonb(target)`
- * Converts an entire table row, record, column, or expression to a JSONB value.
- */
+/** `to_jsonb(target)` expression converting a row, record, column, or value. */
 export class ToJsonbFn<
   TTarget extends ToJsonTarget,
   THasArg extends boolean = HasArg<TTarget>,
@@ -748,11 +724,12 @@ export class ToJsonbFn<
 }
 
 /**
- * Creates a SQL expression `to_json(target)` converting a table or value into JSON.
+ * Creates a `to_json(target)` expression from a table, record, or value.
  *
  * @example
- * toJson(users)
+ * ```ts
  * toJson(Users)
+ * ```
  */
 export function toJson<TTarget extends ToJsonTarget>(
   target: TTarget,
@@ -761,11 +738,12 @@ export function toJson<TTarget extends ToJsonTarget>(
 }
 
 /**
- * Creates a SQL expression `to_jsonb(target)` converting a table or value into JSONB.
+ * Creates a `to_jsonb(target)` expression from a table, record, or value.
  *
  * @example
- * toJsonb(users)
+ * ```ts
  * toJsonb(Users)
+ * ```
  */
 export function toJsonb<TTarget extends ToJsonTarget>(
   target: TTarget,
@@ -777,9 +755,7 @@ export function toJsonb<TTarget extends ToJsonTarget>(
 // json_build_array & jsonb_build_array
 // ============================================================================
 
-/**
- * SQL scalar expression: `json_build_array(...)`
- */
+/** SQL scalar expression `json_build_array(...)`. */
 export class JsonBuildArrayFn<
   TItems extends readonly JsonOperand[],
   THasArg extends boolean = HasArgInTuple<TItems>,
@@ -837,9 +813,7 @@ export class JsonBuildArrayFn<
   }
 }
 
-/**
- * SQL scalar expression: `jsonb_build_array(...)`
- */
+/** SQL scalar expression `jsonb_build_array(...)`. */
 export class JsonbBuildArrayFn<
   TItems extends readonly JsonOperand[],
   THasArg extends boolean = HasArgInTuple<TItems>,
@@ -897,12 +871,7 @@ export class JsonbBuildArrayFn<
   }
 }
 
-/**
- * Creates a SQL expression `json_build_array(...)`.
- *
- * @example
- * jsonBuildArray(users.id, users.name)
- */
+/** Creates a `json_build_array(...)` expression from a list of expressions. */
 export function jsonBuildArray<TItems extends readonly JsonOperand[]>(
   ...items: TItems
 ): JsonBuildArrayFn<NormalizedJsonItems<TItems>> {
@@ -911,12 +880,7 @@ export function jsonBuildArray<TItems extends readonly JsonOperand[]>(
   );
 }
 
-/**
- * Creates a SQL expression `jsonb_build_array(...)`.
- *
- * @example
- * jsonbBuildArray(users.id, users.name)
- */
+/** Creates a `jsonb_build_array(...)` expression from a list of expressions. */
 export function jsonbBuildArray<TItems extends readonly JsonOperand[]>(
   ...items: TItems
 ): JsonbBuildArrayFn<NormalizedJsonItems<TItems>> {
@@ -929,9 +893,7 @@ export function jsonbBuildArray<TItems extends readonly JsonOperand[]>(
 // json_strip_nulls & jsonb_strip_nulls
 // ============================================================================
 
-/**
- * SQL scalar expression: `json_strip_nulls(expr)`
- */
+/** SQL scalar expression `json_strip_nulls(expr)`. */
 export class JsonStripNullsFn<
   TExpr extends JsonOperand,
   THasArg extends boolean = HasArg<TExpr>,
@@ -966,9 +928,7 @@ export class JsonStripNullsFn<
   }
 }
 
-/**
- * SQL scalar expression: `jsonb_strip_nulls(expr)`
- */
+/** SQL scalar expression `jsonb_strip_nulls(expr)`. */
 export class JsonbStripNullsFn<
   TExpr extends JsonOperand,
   THasArg extends boolean = HasArg<TExpr>,
@@ -1003,18 +963,14 @@ export class JsonbStripNullsFn<
   }
 }
 
-/**
- * Creates a SQL expression `json_strip_nulls(expr)`.
- */
+/** Creates a `json_strip_nulls(expr)` expression. */
 export function jsonStripNulls<TExpr extends JsonOperand>(
   expr: TExpr,
 ): JsonStripNullsFn<NormalizedScalar<TExpr>> {
   return new JsonStripNullsFn(normalizeScalar(expr) as NormalizedScalar<TExpr>);
 }
 
-/**
- * Creates a SQL expression `jsonb_strip_nulls(expr)`.
- */
+/** Creates a `jsonb_strip_nulls(expr)` expression. */
 export function jsonbStripNulls<TExpr extends JsonOperand>(
   expr: TExpr,
 ): JsonbStripNullsFn<NormalizedScalar<TExpr>> {

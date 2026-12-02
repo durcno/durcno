@@ -58,15 +58,12 @@ export class TimetzColumn<TConfig extends TimetzConfig> extends Column<
 }
 
 /**
- * Creates a `timetz` (time with time zone) column. Time of day with timezone, maps to `string`.
+ * Creates a `timetz` column. Time of day with timezone, maps to `string`.
  *
  * @example
  * ```ts
- * timetz({ precision: 3, notNull }) // timetz(3) NOT NULL
- * timetz({ notNull })               // timetz NOT NULL
+ * timetz({ precision: 3, notNull })
  * ```
- *
- * @param config.precision - Fractional seconds precision (0–6)
  */
 export function timetz<TConfig extends TimetzConfig>(
   config: TConfig,

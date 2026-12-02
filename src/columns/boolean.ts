@@ -5,6 +5,7 @@ type BooleanValType = boolean;
 
 type BooleanConfig = ColumnConfig;
 
+/** PostgreSQL `boolean` column. */
 export class BooleanColumn<TConfig extends BooleanConfig> extends Column<
   TConfig,
   BooleanValType,

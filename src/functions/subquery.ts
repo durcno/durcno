@@ -57,13 +57,7 @@ export type InValues<TCol extends AnyColumn, TArg extends boolean = boolean> =
     )[]
   | InSubquery<TCol["ValType"], TArg>;
 
-/**
- * Abstract base class for expressions owned by a subquery.
- *
- * An aggregate inside the subquery belongs to that subquery, so it never makes
- * the outer expression an aggregate. These expressions also own their columns,
- * which keeps them out of the outer query's automatic `GROUP BY` keys.
- */
+/** Base class for expressions owned by a subquery. */
 export abstract class SubqueryOwnedSqlFn<
   TColumn extends AnyColumn = AnyColumn,
   TTsType = unknown,
@@ -77,15 +71,8 @@ export abstract class SubqueryOwnedSqlFn<
 }
 
 /**
- * Abstract base class for PostgreSQL subquery functions/expressions.
+ * Base class for boolean subquery expressions usable as filters or values.
  *
- * Implements `SqlFn` (evaluating to boolean) and satisfies `Filter` so it can be used:
- * - In `.where(...)` and `.having(...)` as a boolean filter predicate
- * - In `.select(...)` as a boolean column expression evaluating to `boolean`
- * - In `and(...)` and `or(...)` compound filters
- * - In `caseWhen(...)` conditions and results
- *
- * Modeled after PostgreSQL's Subquery Expressions (Chapter 9.24).
  * @see https://www.postgresql.org/docs/current/functions-subquery.html
  */
 export abstract class SubquerySqlFn<
@@ -108,11 +95,7 @@ export abstract class SubquerySqlFn<
   }
 }
 
-/**
- * PostgreSQL `EXISTS` and `NOT EXISTS` subquery SQL function and filter expression.
- *
- * @see https://www.postgresql.org/docs/current/functions-subquery.html#FUNCTIONS-SUBQUERY-EXISTS
- */
+/** `EXISTS` / `NOT EXISTS` subquery expression. */
 export class ExistsFn<THasArg extends boolean = false> extends SubquerySqlFn<
   never,
   THasArg
@@ -135,12 +118,7 @@ export class ExistsFn<THasArg extends boolean = false> extends SubquerySqlFn<
   }
 }
 
-/**
- * PostgreSQL `IN` and `NOT IN` subquery SQL function and filter expression.
- *
- * @see https://www.postgresql.org/docs/current/functions-subquery.html#FUNCTIONS-SUBQUERY-IN
- * @see https://www.postgresql.org/docs/current/functions-subquery.html#FUNCTIONS-SUBQUERY-NOTIN
- */
+/** `IN` / `NOT IN` subquery expression. */
 export class InFn<
   TCol extends AnyColumn,
   THasArg extends boolean = false,
@@ -191,37 +169,9 @@ export class InFn<
 /**
  * Creates an `EXISTS (subquery)` expression.
  *
- * Evaluates to `true` if the subquery returns at least one row, and `false` otherwise.
- * Usable in `.where()`, `.having()`, `.select()`, `and()`, `or()`, and `caseWhen()`.
- *
- * @see https://www.postgresql.org/docs/current/functions-subquery.html#FUNCTIONS-SUBQUERY-EXISTS
  * @example
  * ```ts
- * // In WHERE clause (correlated subquery)
- * const usersWithOrders = await db
- *   .from(Users)
- *   .select("*")
- *   .where(() =>
- *     exists(
- *       db
- *         .from(Orders)
- *         .select("*")
- *         .where(() => eq(Orders.userId, Users.id))
- *     )
- *   );
- *
- * // In SELECT projection
- * const usersWithFlag = await db
- *   .from(Users)
- *   .select(() => ({
- *     id: Users.id,
- *     hasOrders: exists(
- *       db
- *         .from(Orders)
- *         .select("*")
- *         .where(() => eq(Orders.userId, Users.id))
- *     ),
- *   }));
+ * exists(db.from(Orders).select("*").where(() => eq(Orders.userId, Users.id)))
  * ```
  */
 export function exists<TSubquery extends SubqueryInput>(
@@ -233,28 +183,7 @@ export function exists<TSubquery extends SubqueryInput>(
   );
 }
 
-/**
- * Creates a `NOT EXISTS (subquery)` expression.
- *
- * Evaluates to `true` if the subquery returns no rows, and `false` otherwise.
- * Usable in `.where()`, `.having()`, `.select()`, `and()`, `or()`, and `caseWhen()`.
- *
- * @see https://www.postgresql.org/docs/current/functions-subquery.html#FUNCTIONS-SUBQUERY-EXISTS
- * @example
- * ```ts
- * const usersWithoutOrders = await db
- *   .from(Users)
- *   .select("*")
- *   .where(() =>
- *     notExists(
- *       db
- *         .from(Orders)
- *         .select("*")
- *         .where(() => eq(Orders.userId, Users.id))
- *     )
- *   );
- * ```
- */
+/** Creates a `NOT EXISTS (subquery)` expression. */
 export function notExists<TSubquery extends SubqueryInput>(
   subquery: TSubquery,
 ): ExistsFn<SubqueryHasArg<TSubquery>> {
@@ -267,25 +196,9 @@ export function notExists<TSubquery extends SubqueryInput>(
 /**
  * Creates an `IN (values | subquery)` expression.
  *
- * Evaluates to `true` if the column value is equal to any value in the list or subquery result.
- * Usable in `.where()`, `.having()`, `.select()`, `and()`, `or()`, and `caseWhen()`.
- *
- * @see https://www.postgresql.org/docs/current/functions-subquery.html#FUNCTIONS-SUBQUERY-IN
  * @example
  * ```ts
- * // With value array in WHERE
- * db.from(Users).select("*").where(() => isIn(Users.id, [1n, 2n, 3n]));
- *
- * // With subquery in WHERE
- * db.from(Users).select("*").where(() =>
- *   isIn(Users.id, db.from(Orders).select(() => ({ userId: Orders.userId })))
- * );
- *
- * // In SELECT projection
- * db.from(Users).select(() => ({
- *   id: Users.id,
- *   isAdmin: isIn(Users.type, ["admin", "superadmin"]),
- * }));
+ * isIn(Users.id, db.from(Orders).select(() => ({ userId: Orders.userId })))
  * ```
  */
 export function isIn<TCol extends AnyColumn, TArg extends boolean = false>(
@@ -311,30 +224,7 @@ export function isIn<TCol extends AnyColumn>(
   return new InFn(field, values, false);
 }
 
-/**
- * Creates a `NOT IN (values | subquery)` expression.
- *
- * Evaluates to `true` if the column value is not equal to any value in the list or subquery result.
- * Usable in `.where()`, `.having()`, `.select()`, `and()`, `or()`, and `caseWhen()`.
- *
- * @see https://www.postgresql.org/docs/current/functions-subquery.html#FUNCTIONS-SUBQUERY-NOTIN
- * @example
- * ```ts
- * // With value array in WHERE
- * db.from(Users).select("*").where(() => notIn(Users.type, ["banned", "deleted"]));
- *
- * // With subquery in WHERE
- * db.from(Users).select("*").where(() =>
- *   notIn(Users.id, db.from(BannedUsers).select(() => ({ userId: BannedUsers.userId })))
- * );
- *
- * // In SELECT projection
- * db.from(Users).select(() => ({
- *   id: Users.id,
- *   isActive: notIn(Users.type, ["banned", "deleted"]),
- * }));
- * ```
- */
+/** Creates a `NOT IN (values | subquery)` expression. */
 export function notIn<TCol extends AnyColumn, TArg extends boolean = false>(
   field: TCol,
   values: InSelectQuery<TArg, TCol["ValType"]>,
@@ -504,10 +394,7 @@ export type ScalarQueryOf<TValue, TPrepare extends boolean> = {
 export type ScalarSubqueryInput = WidenedSelectQuery<boolean> | Sql;
 
 /**
- * A `(SELECT ...)` expression used as a scalar value.
- *
- * The value is nullable because PostgreSQL returns `NULL` when the subquery
- * has no row. Use `coalesce(...)` when assigning to a non-null column.
+ * `(SELECT ...)` expression used as a scalar value; `null` when no row matches.
  */
 export class ScalarSubqueryFn<
   TValue = unknown,

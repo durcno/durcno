@@ -5,6 +5,7 @@ type SmallintValType = number;
 
 type SmallintConfig = ColumnConfig;
 
+/** PostgreSQL `smallint` column. */
 export class SmallintColumn<TConfig extends SmallintConfig> extends Column<
   TConfig,
   SmallintValType,

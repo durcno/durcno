@@ -80,10 +80,7 @@ type ConditionColumns<TCondition> = TCondition extends {
   ? C
   : never;
 
-/**
- * PostgreSQL `CASE` expression. The extra parameters carry the branch, `ELSE`
- * and condition expressions so `HasAggregateOf` can inspect them.
- */
+/** PostgreSQL `CASE` expression. */
 export class CaseFn<
   TColumn extends AnyColumn = AnyColumn,
   TResult = unknown,
@@ -256,8 +253,8 @@ export class CaseFn<
 }
 
 /**
- * Fluent builder for PostgreSQL `CASE` expressions.
- * Also acts as an executable `CaseFn` that evaluates to `TBranches | null` if `.else()` is omitted.
+ * Fluent `CASE` builder; evaluates to the branch union or `null` without
+ * `.else()`.
  */
 export class CaseBuilder<
   TColumn extends AnyColumn = never,
@@ -344,23 +341,15 @@ export class CaseBuilder<
 }
 
 /**
- * Creates a PostgreSQL `CASE` expression starting with `WHEN condition THEN result`.
- *
- * Can be selected directly (returning `InferCaseValue<TRes> | null`), or chained
- * with further `.when(...)`, `.else(...)`, or `.end()`.
+ * Creates a `CASE` expression starting with `WHEN condition THEN result`.
+ * Chain `.when(...)` and `.else(...)`, or select the builder directly.
  *
  * @example
- * // Direct with implicit ELSE NULL:
- * badge: caseWhen(eq(users.type, "admin"), "Admin") // "Admin" | null
- *
- * // Nullable 1-to-1 relation in left join:
- * author: caseWhen(isNull(users.id), null)
- *   .else(jsonBuildObject({ id: users.id, name: users.name }))
- *
- * // Union of all branch results:
- * status: caseWhen(eq(orders.status, "paid"), "Complete")
- *   .when(eq(orders.status, "pending"), "In Progress")
- *   .else("Unknown") // "Complete" | "In Progress" | "Unknown"
+ * ```ts
+ * caseWhen(eq(Orders.status, "paid"), "Complete")
+ *   .when(eq(Orders.status, "pending"), "In Progress")
+ *   .else("Unknown")
+ * ```
  */
 export function caseWhen<
   TCondition extends GroupedFilterExpression<AnyColumn>,

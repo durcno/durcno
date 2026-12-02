@@ -8,6 +8,7 @@ type BigserialInternalConfig<TConfig extends BigserialConfig> = TConfig & {
   notNull: true;
 };
 
+/** PostgreSQL `bigserial` column. Auto-incrementing 64-bit integer, implicitly `NOT NULL`. */
 export class BigserialColumn<
   TConfig extends BigserialConfig,
 > extends BaseBigintColumn<BigserialInternalConfig<TConfig>> {
@@ -23,11 +24,7 @@ export class BigserialColumn<
   }
 }
 
-/**
- * Creates a `bigserial` column. Auto-incrementing 64-bit integer, implicitly
- * `NOT NULL`. Maps to `bigint` by default; supports `mode: "number"` and
- * `mode: "string"`.
- */
+/** Creates a `bigserial` column. Auto-incrementing 64-bit integer, implicitly `NOT NULL`. */
 export function bigserial<TConfig extends BigserialConfig>(config: TConfig) {
   return new BigserialColumn(config) as GeneratedByDefault<
     BigserialColumn<TConfig>

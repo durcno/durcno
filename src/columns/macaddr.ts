@@ -5,6 +5,7 @@ type MacaddrValType = string;
 
 type MacaddrConfig = ColumnConfig;
 
+/** PostgreSQL `macaddr` column. */
 export class MacaddrColumn<TConfig extends MacaddrConfig> extends Column<
   TConfig,
   MacaddrValType,

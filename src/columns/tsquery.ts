@@ -5,6 +5,7 @@ type TsqueryValType = string;
 
 type TsqueryConfig = ColumnConfig;
 
+/** PostgreSQL `tsquery` column. */
 export class TsqueryColumn<TConfig extends TsqueryConfig> extends Column<
   TConfig,
   TsqueryValType,

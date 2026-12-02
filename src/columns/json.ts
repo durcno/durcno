@@ -101,33 +101,8 @@ export abstract class BaseJsonColumn<TConfig extends JsonConfig> extends Column<
 }
 
 /**
- * PostgreSQL JSON column type.
- * Stores JSON data in text format, preserving exact input formatting.
- *
- * Key differences from JSONB:
- * - Preserves whitespace and key ordering
- * - No indexing support for JSON path queries
- * - Slightly faster to insert (no parsing overhead)
- * - Slower to query (must be reparsed on each access)
- *
- * Use `$type<T>()` to specify a TypeScript type for the column value, or
- * `mode: "string"` to work with raw JSON text.
- *
- * @example
- * ```ts
- * const table = table('users', {
- *   metadata: json({}),
- *   raw: json({ mode: "string" }),
- * });
- *
- * interface UserSettings {
- *   theme: 'light' | 'dark';
- *   notifications: boolean;
- * }
- * const typed = table('users', {
- *   settings: json({}).$type<UserSettings>(),
- * });
- * ```
+ * PostgreSQL `json` column. Stores JSON as text, preserving formatting; use
+ * `jsonb` for indexing and faster queries.
  */
 export class JsonColumn<
   TConfig extends JsonConfig,
@@ -140,10 +115,13 @@ export class JsonColumn<
 }
 
 /**
- * Creates a `json` column. Stores JSON as text, preserving formatting.
+ * Creates a `json` column. Maps to `unknown` by default; narrow it with
+ * `$type<T>()` or use `mode: "string"` for raw JSON text.
  *
- * Maps to `unknown` by default (use `$type<T>()` to narrow). Use
- * `mode: "string"` to work with raw JSON text.
+ * @example
+ * ```ts
+ * json({}).$type<{ theme: "light" | "dark" }>()
+ * ```
  */
 export function json<TConfig extends JsonConfig>(
   config: TConfig,

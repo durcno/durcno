@@ -10,6 +10,7 @@ type SerialInternalConfig<TConfig extends SerialConfig> = TConfig & {
   notNull: true;
 };
 
+/** PostgreSQL `serial` column. Auto-incrementing 32-bit integer, implicitly `NOT NULL`. */
 export class SerialColumn<TConfig extends SerialConfig> extends Column<
   SerialInternalConfig<TConfig>,
   SerialValType,

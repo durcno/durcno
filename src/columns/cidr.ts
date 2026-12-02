@@ -5,6 +5,7 @@ type CidrValType = string;
 
 type CidrConfig = ColumnConfig;
 
+/** PostgreSQL `cidr` column for IPv4/IPv6 networks. */
 export class CidrColumn<TConfig extends CidrConfig> extends Column<
   TConfig,
   CidrValType,

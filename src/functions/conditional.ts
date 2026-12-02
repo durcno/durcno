@@ -81,6 +81,7 @@ function isJsonbOperand(e: unknown): boolean {
 // coalesce
 // ============================================================================
 
+/** SQL scalar expression `coalesce(...)`. */
 export class CoalesceFn<
   TExprs extends readonly CoalesceOperand[],
   TTsType = CoalesceReturn<TExprs>,
@@ -136,13 +137,7 @@ export class CoalesceFn<
   }
 }
 
-/**
- * Returns the first non-null argument among `exprs`.
- * Inferred return type drops `null` if any argument is guaranteed non-null.
- *
- * @example
- * coalesce(users.email, "fallback@example.com") // string
- */
+/** Creates a `coalesce(...)` expression returning the first non-null argument. */
 export function coalesce<
   TExprs extends readonly [CoalesceOperand, ...CoalesceOperand[]],
 >(
@@ -160,6 +155,7 @@ export function coalesce<
 // nullif
 // ============================================================================
 
+/** SQL scalar expression `nullif(expr, val)`. */
 export class NullIfFn<
   TExpr extends CoalesceOperand,
   TVal extends CoalesceOperand,
@@ -206,12 +202,7 @@ export class NullIfFn<
   }
 }
 
-/**
- * Returns `null` if `expr = val`, otherwise returns `expr`.
- *
- * @example
- * nullif(users.status, "inactive") // string | null
- */
+/** Creates a `nullif(expr, val)` expression returning `null` when both are equal. */
 export function nullif<
   TExpr extends CoalesceOperand,
   TVal extends CoalesceOperand,
@@ -237,6 +228,7 @@ export function nullif<
 // greatest
 // ============================================================================
 
+/** SQL scalar expression `greatest(...)`. */
 export class GreatestFn<
   TExprs extends readonly CoalesceOperand[],
   TTsType = CoalesceReturn<TExprs>,
@@ -288,13 +280,7 @@ export class GreatestFn<
   }
 }
 
-/**
- * Returns the largest value among `exprs`.
- * Inferred return type drops `null` if any argument is guaranteed non-null.
- *
- * @example
- * greatest(users.updatedAt, users.createdAt) // Date
- */
+/** Creates a `greatest(...)` expression returning the largest argument. */
 export function greatest<
   TExprs extends readonly [CoalesceOperand, ...CoalesceOperand[]],
 >(
@@ -312,6 +298,7 @@ export function greatest<
 // least
 // ============================================================================
 
+/** SQL scalar expression `least(...)`. */
 export class LeastFn<
   TExprs extends readonly CoalesceOperand[],
   TTsType = CoalesceReturn<TExprs>,
@@ -363,13 +350,7 @@ export class LeastFn<
   }
 }
 
-/**
- * Returns the smallest value among `exprs`.
- * Inferred return type drops `null` if any argument is guaranteed non-null.
- *
- * @example
- * least(users.updatedAt, users.createdAt) // Date
- */
+/** Creates a `least(...)` expression returning the smallest argument. */
 export function least<
   TExprs extends readonly [CoalesceOperand, ...CoalesceOperand[]],
 >(

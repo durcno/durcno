@@ -5,6 +5,7 @@ type InetValType = string;
 
 type InetConfig = ColumnConfig;
 
+/** PostgreSQL `inet` column for IPv4/IPv6 hosts. */
 export class InetColumn<TConfig extends InetConfig> extends Column<
   TConfig,
   InetValType,

@@ -5,6 +5,7 @@ import { multipolygon } from "./multipolygon";
 import { point } from "./point";
 import { polygon } from "./polygon";
 
+/** PostGIS geography column builders. */
 export const geography = {
   point,
   multipoint,

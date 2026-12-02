@@ -5,6 +5,7 @@ type XmlValType = string;
 
 type XmlConfig = ColumnConfig;
 
+/** PostgreSQL `xml` column. */
 export class XmlColumn<TConfig extends XmlConfig> extends Column<
   TConfig,
   XmlValType,

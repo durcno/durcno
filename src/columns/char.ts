@@ -8,6 +8,7 @@ type CharConfig = ColumnConfig & {
   length?: number;
 };
 
+/** PostgreSQL `char(n)` column. Fixed-length, blank-padded string. */
 export class CharColumn<TConfig extends CharConfig> extends Column<
   TConfig,
   CharValType,
@@ -47,16 +48,7 @@ export class CharColumn<TConfig extends CharConfig> extends Column<
   }
 }
 
-/**
- * Creates a `char` column. Fixed-length, blank-padded string. Maps to `string`.
- *
- * @example
- * ```ts
- * char({ length: 2, notNull }) // char(2) NOT NULL
- * ```
- *
- * @param config.length - Fixed character length (default: 1)
- */
+/** Creates a `char` column. Fixed-length, blank-padded string up to `length` characters. */
 export function char<TConfig extends CharConfig>(
   config: TConfig,
 ): CharColumn<TConfig> {

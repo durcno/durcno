@@ -378,6 +378,9 @@ Website is built using [Docusaurus 3.9](https://docusaurus.io/).
   - State high-level intent (_what_) and crucial constraints (_why_)
   - Do not write essays or explain internal mechanics in exhaustive detail
   - Avoid narrating obvious code, step-by-step algorithms, or benchmark notes
+  - Builder classes get a short description of the SQL construct; no `@example`
+  - Builder functions get one sentence starting with "Creates ..."; add `@example` only when the call or chaining is not obvious
+  - Put option details on config type properties instead of `@param` tags on builder functions
 - **Node builtins**: Prefix with `node:`
 - **Don't append code at the end of files** — find the right place for it based on its purpose and related entities
 

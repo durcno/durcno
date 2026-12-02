@@ -71,16 +71,7 @@ type ScopedAggregate<
   };
 };
 
-/**
- * Abstract base class for SQL aggregate functions.
- * Supports `.filter(condition)` for PostgreSQL `FILTER (WHERE ...)` clauses
- * and `.orderBy(...)` for ordering aggregated items.
- *
- * @template TColumn - The scoped table column(s) this aggregate references.
- * @template THasArg - Whether any argument embeds an `Arg` placeholder.
- * @template TPgType - The PostgreSQL type category of the result.
- * @template TTsType - The TypeScript type this aggregate evaluates to.
- */
+/** Base class for aggregate expressions with `.filter()` and `.orderBy()` support. */
 export abstract class AggregateSqlFn<
   TColumn extends AnyColumn,
   TPgType extends string = string,
@@ -182,17 +173,7 @@ type NumericAggregateInput =
 // count
 // ============================================================================
 
-/**
- * SQL aggregate expression: `count(col)`
- * Counts the number of non-null values in the column.
- *
- * Can be used in:
- * - `.select({ total: count(col) })` → `{ total: number }`
- * - `.orderBy(asc(count(col)))` — order by count
- * - `.having(gt(count(col), 0))` — filter by count
- *
- * @template TExpr - The table column to count.
- */
+/** SQL aggregate expression `count(col)`. */
 export class CountFn<TExpr extends AnyColumn> extends AggregateSqlFn<
   TExpr,
   "numeric",
@@ -223,15 +204,7 @@ export class CountFn<TExpr extends AnyColumn> extends AggregateSqlFn<
   }
 }
 
-/**
- * SQL aggregate expression: `count("*")`
- * Counts all rows including those with null values.
- *
- * Can be used in:
- * - `.select({ total: count("*") })` → `{ total: number }`
- * - `.orderBy(asc(count("*")))` — order by row count
- * - `.having(gt(count("*"), 0))` — filter by row count
- */
+/** SQL aggregate expression `count("*")`. */
 export class CountStarFn extends AggregateSqlFn<
   never,
   "numeric",
@@ -255,15 +228,7 @@ export class CountStarFn extends AggregateSqlFn<
   }
 }
 
-/**
- * SQL aggregate expression: `count(DISTINCT col)`
- * Counts the number of distinct non-null values in the column.
- *
- * Can be used in:
- * - `.select({ unique: countDistinct(col) })` → `{ unique: number }`
- *
- * @template TExpr - The table column to count distinct values from.
- */
+/** SQL aggregate expression `count(DISTINCT col)`. */
 export class CountDistinctFn<TExpr extends AnyColumn> extends AggregateSqlFn<
   TExpr,
   "numeric",
@@ -294,21 +259,9 @@ export class CountDistinctFn<TExpr extends AnyColumn> extends AggregateSqlFn<
   }
 }
 
-/**
- * Creates a SQL aggregate expression `count("*")` that counts all rows.
- *
- * @example
- * db.from(Users).select({ total: count("*") });
- */
+/** Creates a `count("*")` aggregate counting all rows. */
 export function count(star: "*"): CountStarFn;
-/**
- * Creates a SQL aggregate expression `count(col)` that counts non-null values.
- *
- * @param expr - The table column to count (must be in query scope).
- *
- * @example
- * db.from(Orders).select({ total: count(Orders.id) });
- */
+/** Creates a `count(col)` aggregate counting non-null values. */
 export function count<TExpr extends AnyColumn>(expr: TExpr): CountFn<TExpr>;
 export function count<TExpr extends AnyColumn>(
   expr: TExpr | "*",
@@ -317,15 +270,7 @@ export function count<TExpr extends AnyColumn>(
   return new CountFn(expr);
 }
 
-/**
- * Creates a SQL aggregate expression `count(DISTINCT col)` that counts distinct non-null values.
- *
- * @param expr - The table column to count distinct values for (must be in query scope).
- * @returns A `CountDistinctFn` usable in `.select()`, `.orderBy()`, and `.where()`.
- *
- * @example
- * db.from(Orders).select({ uniqueUsers: countDistinct(Orders.userId) });
- */
+/** Creates a `count(DISTINCT col)` aggregate counting distinct non-null values. */
 export function countDistinct<TExpr extends AnyColumn>(
   expr: TExpr,
 ): CountDistinctFn<TExpr> {
@@ -336,18 +281,7 @@ export function countDistinct<TExpr extends AnyColumn>(
 // sum
 // ============================================================================
 
-/**
- * SQL aggregate expression: `sum(col)`
- * Returns the sum of all non-null values in the column, or `null` if no rows match.
- * The return type follows the column's TypeScript type (e.g., `bigint | null` for `bigint` columns).
- *
- * Can be used in:
- * - `.select({ total: sum(col) })` → `{ total: ColType | null }`
- * - `.orderBy(asc(sum(col)))` — order by sum
- * - `.having(gt(sum(col), 100))` — filter by sum
- *
- * @template TExpr - The numeric column or scalar expression to sum.
- */
+/** SQL aggregate expression `sum(expr)`. */
 export class SumFn<TExpr extends NumericAggregateInput> extends AggregateSqlFn<
   ExprColumns<TExpr>,
   "numeric",
@@ -380,15 +314,7 @@ export class SumFn<TExpr extends NumericAggregateInput> extends AggregateSqlFn<
   }
 }
 
-/**
- * Creates a SQL aggregate expression `sum(col)`.
- *
- * @param expr - The numeric column or scalar expression to sum (must be in query scope).
- * @returns A `SumFn` usable in `.select()`, `.orderBy()`, and `.where()`.
- *
- * @example
- * db.from(Orders).select({ total: sum(Orders.amount) });
- */
+/** Creates a `sum(expr)` aggregate returning `null` when no rows match. */
 export function sum<TExpr extends NumericAggregateInput>(
   expr: TExpr,
 ): SumFn<TExpr> {
@@ -399,18 +325,7 @@ export function sum<TExpr extends NumericAggregateInput>(
 // avg
 // ============================================================================
 
-/**
- * SQL aggregate expression: `avg(col)`
- * Returns the average of all non-null values as a `string` (PostgreSQL `numeric`),
- * or `null` if no rows match.
- *
- * Can be used in:
- * - `.select({ average: avg(col) })` → `{ average: string | null }`
- * - `.orderBy(asc(avg(col)))` — order by average
- * - `.having(gt(avg(col), "10.5"))` — filter by average
- *
- * @template TExpr - The numeric column or scalar expression to average.
- */
+/** SQL aggregate expression `avg(expr)`. */
 export class AvgFn<TExpr extends NumericAggregateInput> extends AggregateSqlFn<
   ExprColumns<TExpr>,
   "numeric",
@@ -445,17 +360,7 @@ export class AvgFn<TExpr extends NumericAggregateInput> extends AggregateSqlFn<
   }
 }
 
-/**
- * Creates a SQL aggregate expression `avg(col)`.
- *
- * Returns `string | null` because PostgreSQL returns `avg` as a `numeric` type.
- *
- * @param expr - The numeric column or scalar expression to average (must be in query scope).
- * @returns An `AvgFn` usable in `.select()`, `.orderBy()`, and `.where()`.
- *
- * @example
- * db.from(Orders).select({ average: avg(Orders.amount) });
- */
+/** Creates an `avg(expr)` aggregate returning a `string` numeric or `null`. */
 export function avg<TExpr extends NumericAggregateInput>(
   expr: TExpr,
 ): AvgFn<TExpr> {
@@ -466,17 +371,7 @@ export function avg<TExpr extends NumericAggregateInput>(
 // min
 // ============================================================================
 
-/**
- * SQL aggregate expression: `min(col)`
- * Returns the minimum value of the column, or `null` if no rows match.
- *
- * Can be used in:
- * - `.select({ lowest: min(col) })` → `{ lowest: ColType | null }`
- * - `.orderBy(asc(min(col)))` — order by minimum
- * - `.having(gt(min(col), value))` — filter by minimum
- *
- * @template TExpr - The column or scalar expression to find the minimum of.
- */
+/** SQL aggregate expression `min(expr)`. */
 export class MinFn<TExpr extends AggregateInput> extends AggregateSqlFn<
   ExprColumns<TExpr>,
   string,
@@ -515,17 +410,7 @@ export class MinFn<TExpr extends AggregateInput> extends AggregateSqlFn<
   }
 }
 
-/**
- * Creates a SQL aggregate expression `min(col)`.
- *
- * The return type matches the expression's value type (or `null` if no rows match).
- *
- * @param expr - The column or scalar expression to find the minimum of (must be in query scope).
- * @returns A `MinFn` usable in `.select()`, `.orderBy()`, and `.where()`.
- *
- * @example
- * db.from(Orders).select({ earliest: min(Orders.createdAt) });
- */
+/** Creates a `min(expr)` aggregate returning `null` when no rows match. */
 export function min<TExpr extends AggregateInput>(expr: TExpr): MinFn<TExpr> {
   return new MinFn(expr);
 }
@@ -534,17 +419,7 @@ export function min<TExpr extends AggregateInput>(expr: TExpr): MinFn<TExpr> {
 // max
 // ============================================================================
 
-/**
- * SQL aggregate expression: `max(col)`
- * Returns the maximum value of the column, or `null` if no rows match.
- *
- * Can be used in:
- * - `.select({ highest: max(col) })` → `{ highest: ColType | null }`
- * - `.orderBy(desc(max(col)))` — order by maximum
- * - `.having(lt(max(col), value))` — filter by maximum
- *
- * @template TExpr - The column or scalar expression to find the maximum of.
- */
+/** SQL aggregate expression `max(expr)`. */
 export class MaxFn<TExpr extends AggregateInput> extends AggregateSqlFn<
   ExprColumns<TExpr>,
   string,
@@ -583,17 +458,7 @@ export class MaxFn<TExpr extends AggregateInput> extends AggregateSqlFn<
   }
 }
 
-/**
- * Creates a SQL aggregate expression `max(col)`.
- *
- * The return type matches the expression's value type (or `null` if no rows match).
- *
- * @param expr - The column or scalar expression to find the maximum of (must be in query scope).
- * @returns A `MaxFn` usable in `.select()`, `.orderBy()`, and `.where()`.
- *
- * @example
- * db.from(Orders).select({ latest: max(Orders.createdAt) });
- */
+/** Creates a `max(expr)` aggregate returning `null` when no rows match. */
 export function max<TExpr extends AggregateInput>(expr: TExpr): MaxFn<TExpr> {
   return new MaxFn(expr);
 }

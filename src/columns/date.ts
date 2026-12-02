@@ -28,6 +28,7 @@ type DateZodType<TConfig extends DateConfig> = TConfig extends {
   ? z.ZodISODate
   : z.ZodDate;
 
+/** PostgreSQL `date` column. Maps to `Date`, or a `YYYY-MM-DD` string by mode. */
 export class DateColumn<TConfig extends DateConfig> extends Column<
   TConfig,
   DateValType<TConfig>,
@@ -90,14 +91,12 @@ export class DateColumn<TConfig extends DateConfig> extends Column<
 }
 
 /**
- * Creates a `date` column. PostgreSQL calendar date (no time).
- *
- * Maps to `Date` by default; use `mode: "string"` for `YYYY-MM-DD` strings.
+ * Creates a `date` column. Maps to `Date` by default, or a `YYYY-MM-DD`
+ * string with `mode: "string"`.
  *
  * @example
  * ```ts
- * date({ notNull })              // maps to Date
- * date({ mode: "string" })       // maps to "YYYY-MM-DD"
+ * date({ mode: "string", notNull })
  * ```
  */
 export function date<TConfig extends DateConfig>(

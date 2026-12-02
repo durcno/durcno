@@ -150,7 +150,7 @@ export class FrameClause {
   }
 }
 
-/** `ROWS [BETWEEN start AND end]` frame; without `end`, up to `CURRENT ROW`. */
+/** Creates a `ROWS` frame ending at `CURRENT ROW` when `end` is omitted. */
 export function rows(
   start: FrameEndpoint,
   end?: FrameEndpoint,
@@ -159,7 +159,7 @@ export function rows(
   return new FrameClause("rows", start, end, exclude);
 }
 
-/** `RANGE [BETWEEN start AND end]` frame; without `end`, up to `CURRENT ROW`. */
+/** Creates a `RANGE` frame ending at `CURRENT ROW` when `end` is omitted. */
 export function range(
   start: FrameEndpoint,
   end?: FrameEndpoint,
@@ -168,7 +168,7 @@ export function range(
   return new FrameClause("range", start, end, exclude);
 }
 
-/** `GROUPS [BETWEEN start AND end]` frame; without `end`, up to `CURRENT ROW`. */
+/** Creates a `GROUPS` frame ending at `CURRENT ROW` when `end` is omitted. */
 export function groups(
   start: FrameEndpoint,
   end?: FrameEndpoint,
@@ -177,27 +177,27 @@ export function groups(
   return new FrameClause("groups", start, end, exclude);
 }
 
-/** Frame endpoint `UNBOUNDED PRECEDING`. */
+/** Creates the `UNBOUNDED PRECEDING` frame endpoint. */
 export function unboundedPreceding(): FrameEndpoint {
   return new FrameEndpoint("unboundedPreceding");
 }
 
-/** Frame endpoint `<offset> PRECEDING`. */
+/** Creates an `<offset> PRECEDING` frame endpoint. */
 export function preceding(offset: number | bigint | Sql): FrameEndpoint {
   return new FrameEndpoint("preceding", offset);
 }
 
-/** Frame endpoint `CURRENT ROW`. */
+/** Creates a `CURRENT ROW` frame endpoint. */
 export function currentRow(): FrameEndpoint {
   return new FrameEndpoint("currentRow");
 }
 
-/** Frame endpoint `<offset> FOLLOWING`. */
+/** Creates an `<offset> FOLLOWING` frame endpoint. */
 export function following(offset: number | bigint | Sql): FrameEndpoint {
   return new FrameEndpoint("following", offset);
 }
 
-/** Frame endpoint `UNBOUNDED FOLLOWING`. */
+/** Creates the `UNBOUNDED FOLLOWING` frame endpoint. */
 export function unboundedFollowing(): FrameEndpoint {
   return new FrameEndpoint("unboundedFollowing");
 }
@@ -206,21 +206,7 @@ export function unboundedFollowing(): FrameEndpoint {
 // WindowedSqlFn — a function with an `OVER (...)` clause attached
 // ============================================================================
 
-/**
- * A `SqlFn` with an `OVER (...)` clause: `fn(...) OVER (spec)`.
- * Value conversion is delegated to the wrapped function, so the result keeps
- * the wrapped function's types.
- *
- * `_.hasAggregate` is `true` on purpose: a windowed expression is refused in
- * the same clauses as an aggregate (`WHERE`, `ON`, `GROUP BY`, insert/set
- * values). `_.hasWindow` is `true` too, which keeps the auto-`GROUP BY` scan
- * from treating it as a grouped projection.
- *
- * @template TFn - The wrapped aggregate or pure window function.
- * @template TPartitionCols - Columns referenced by `PARTITION BY`.
- * @template TOrderCols - Columns referenced by the window `ORDER BY`.
- * @template THasArg - Whether any part embeds an `Arg` placeholder.
- */
+/** A `SqlFn` with an attached `OVER (...)` clause; value conversion delegates to the wrapped function. */
 export class WindowedSqlFn<
   TFn extends AnySqlFn,
   TPartitionCols extends AnyColumn = never,
@@ -290,16 +276,7 @@ export class WindowedSqlFn<
 // WindowableSqlFn — base for functions that accept an `OVER (...)` clause
 // ============================================================================
 
-/**
- * Base class for functions that can carry an `OVER (...)` clause: aggregates
- * used as window functions and pure window functions. `.over()` wraps the
- * function in a `WindowedSqlFn`.
- *
- * `_.hasAggregate` is `true` so a windowable expression is refused wherever an
- * aggregate is; `_.hasWindow` is what keeps it out of auto `GROUP BY`.
- *
- * @template TSqlFnType - `"aggregate"` for aggregates, `"window"` for pure window functions.
- */
+/** Base class for functions that accept `.over(...)`. */
 export abstract class WindowableSqlFn<
   TColumn extends AnyColumn,
   TSqlFnType extends SqlFnType,
@@ -370,11 +347,7 @@ export abstract class WindowableSqlFn<
 // Pure window functions
 // ============================================================================
 
-/**
- * Base class for pure (non-aggregate) window functions — `row_number`, `rank`,
- * `lag`, and friends. PostgreSQL requires an `OVER (...)` clause on these;
- * without one, executing the query is rejected.
- */
+/** Base class for non-aggregate window functions; requires `.over(...)` when executed. */
 export abstract class PureWindowSqlFn<
   TColumn extends AnyColumn,
   TPgType extends string,
@@ -622,83 +595,51 @@ export class NtileFn extends PureWindowSqlFn<never, "numeric", number> {
 // Factories
 // ============================================================================
 
-/**
- * SQL window expression `row_number()` — the row's 1-based position within
- * its partition. Requires `.over(...)`.
- *
- * @example
- * db.from(Orders).select({
- *   position: rowNumber().over({ partitionBy: [Orders.userId] }),
- * });
- */
+/** Creates a `row_number()` window expression; chain `.over(...)`. */
 export function rowNumber(): RowNumberFn {
   return new RowNumberFn();
 }
 
-/**
- * SQL window expression `rank()` — the row's rank with gaps for peer rows.
- * Requires `.over(...)`.
- *
- * @example
- * db.from(Users).select({ rank: rank().over({ orderBy: [desc(Users.score)] }) });
- */
+/** Creates a `rank()` window expression; chain `.over(...)`. */
 export function rank(): RankFn {
   return new RankFn();
 }
 
-/**
- * SQL window expression `dense_rank()` — the row's rank without gaps for
- * peer rows. Requires `.over(...)`.
- *
- * @example
- * db.from(Users).select({ rank: denseRank().over({ orderBy: [desc(Users.score)] }) });
- */
+/** Creates a `dense_rank()` window expression; chain `.over(...)`. */
 export function denseRank(): DenseRankFn {
   return new DenseRankFn();
 }
 
-/**
- * SQL window expression `percent_rank()` — the row's relative rank, between
- * 0 and 1. Requires `.over(...)`.
- *
- * @example
- * db.from(Users).select({ percentile: percentRank().over({ orderBy: [desc(Users.score)] }) });
- */
+/** Creates a `percent_rank()` window expression; chain `.over(...)`. */
 export function percentRank(): PercentRankFn {
   return new PercentRankFn();
 }
 
-/**
- * SQL window expression `cume_dist()` — the cumulative distribution of the
- * row, between 0 and 1. Requires `.over(...)`.
- *
- * @example
- * db.from(Users).select({ dist: cumeDist().over({ orderBy: [asc(Users.score)] }) });
- */
+/** Creates a `cume_dist()` window expression; chain `.over(...)`. */
 export function cumeDist(): CumeDistFn {
   return new CumeDistFn();
 }
 
 /**
- * SQL window expression `ntile(n)` — distributes the partition's rows into n
- * roughly equal buckets. Requires `.over(...)`.
+ * Creates an `ntile(buckets)` window expression; chain `.over(...)`.
  *
  * @example
- * db.from(Users).select({ quartile: ntile(4).over({ orderBy: [desc(Users.score)] }) });
+ * ```ts
+ * ntile(4).over({ orderBy: [desc(Users.score)] })
+ * ```
  */
 export function ntile(buckets: number | bigint): NtileFn {
   return new NtileFn(buckets);
 }
 
 /**
- * SQL window expression `lag(expr[, offset[, default]])` — the value of
- * `expr` from the row `offset` places before the current one (1 by default),
- * or `default` when out of the partition. Requires `.over(...)`.
+ * Creates a `lag(expr[, offset[, fallback]])` window expression; chain
+ * `.over(...)`.
  *
  * @example
- * db.from(Orders).select({
- *   previousTotal: lag(Orders.total, 1).over({ orderBy: [asc(Orders.createdAt)] }),
- * });
+ * ```ts
+ * lag(Orders.total, 1).over({ orderBy: [asc(Orders.createdAt)] })
+ * ```
  */
 export function lag<TExpr extends AggregateInput>(
   expr: TExpr,
@@ -709,14 +650,13 @@ export function lag<TExpr extends AggregateInput>(
 }
 
 /**
- * SQL window expression `lead(expr[, offset[, default]])` — the value of
- * `expr` from the row `offset` places after the current one (1 by default),
- * or `default` when out of the partition. Requires `.over(...)`.
+ * Creates a `lead(expr[, offset[, fallback]])` window expression; chain
+ * `.over(...)`.
  *
  * @example
- * db.from(Orders).select({
- *   nextTotal: lead(Orders.total).over({ orderBy: [asc(Orders.createdAt)] }),
- * });
+ * ```ts
+ * lead(Orders.total).over({ orderBy: [asc(Orders.createdAt)] })
+ * ```
  */
 export function lead<TExpr extends AggregateInput>(
   expr: TExpr,
@@ -726,30 +666,14 @@ export function lead<TExpr extends AggregateInput>(
   return new LeadFn(expr, offset, fallback);
 }
 
-/**
- * SQL window expression `first_value(expr)` — the value of `expr` from the
- * first row of the frame. Requires `.over(...)`.
- *
- * @example
- * db.from(Orders).select({
- *   firstOrder: firstValue(Orders.createdAt).over({ partitionBy: [Orders.userId] }),
- * });
- */
+/** Creates a `first_value(expr)` window expression; chain `.over(...)`. */
 export function firstValue<TExpr extends AggregateInput>(
   expr: TExpr,
 ): FirstValueFn<TExpr> {
   return new FirstValueFn(expr);
 }
 
-/**
- * SQL window expression `last_value(expr)` — the value of `expr` from the
- * last row of the frame. Requires `.over(...)`.
- *
- * @example
- * db.from(Orders).select({
- *   latestOrder: lastValue(Orders.createdAt).over({ partitionBy: [Orders.userId] }),
- * });
- */
+/** Creates a `last_value(expr)` window expression; chain `.over(...)`. */
 export function lastValue<TExpr extends AggregateInput>(
   expr: TExpr,
 ): LastValueFn<TExpr> {
@@ -757,13 +681,12 @@ export function lastValue<TExpr extends AggregateInput>(
 }
 
 /**
- * SQL window expression `nth_value(expr, n)` — the value of `expr` from the
- * n-th row of the frame, 1-based. Requires `.over(...)`.
+ * Creates an `nth_value(expr, n)` window expression; chain `.over(...)`.
  *
  * @example
- * db.from(Orders).select({
- *   secondOrder: nthValue(Orders.createdAt, 2).over({ partitionBy: [Orders.userId] }),
- * });
+ * ```ts
+ * nthValue(Orders.createdAt, 2).over({ partitionBy: [Orders.userId] })
+ * ```
  */
 export function nthValue<TExpr extends AggregateInput>(
   expr: TExpr,

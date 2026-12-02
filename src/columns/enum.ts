@@ -5,6 +5,7 @@ import { Column, type ColumnConfig } from "./common";
 
 export type EnumedConfig = ColumnConfig;
 
+/** PostgreSQL enum column bound to an `enumtype` definition. */
 export class EnumedColumn<
   TValue extends string,
   TConfig extends EnumedConfig,

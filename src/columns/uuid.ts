@@ -14,6 +14,7 @@ type UuidConfig = ColumnConfig & {
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+/** PostgreSQL `uuid` column. */
 export class UuidColumn<TConfig extends UuidConfig> extends Column<
   TConfig,
   UuidValType,
@@ -51,15 +52,13 @@ export class UuidColumn<TConfig extends UuidConfig> extends Column<
 }
 
 /**
- * Creates a `uuid` column. PostgreSQL universally unique identifier type, maps to `string`.
+ * Creates a `uuid` column. Validates `version` in the Zod schema, defaulting
+ * to v7.
  *
  * @example
  * ```ts
- * uuid({ notNull })                // uuid NOT NULL, zod validates v7 (default)
- * uuid({ notNull, version: "v4" }) // uuid NOT NULL, zod validates v4
+ * uuid({ notNull, version: "v4" })
  * ```
- *
- * @param config.version - UUID version to validate in the Zod schema (default: `"v7"`)
  */
 export function uuid<TConfig extends UuidConfig>(
   config: TConfig,

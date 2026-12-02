@@ -2,9 +2,11 @@ import * as z from "zod";
 import { Column, type ColumnConfig } from "../common";
 
 export type SparsevecConfig = ColumnConfig & {
+  /** Fixed vector dimension length. */
   dimensions?: number;
 };
 
+/** PostgreSQL pgvector `sparsevec` column. Requires the pgvector extension. */
 export class SparsevecColumn<TConfig extends SparsevecConfig> extends Column<
   TConfig,
   string,
@@ -44,14 +46,12 @@ export class SparsevecColumn<TConfig extends SparsevecConfig> extends Column<
 }
 
 /**
- * Creates a `sparsevec` column. PostgreSQL pgvector sparse vector type, maps to `string`.
+ * Creates a `sparsevec` column. Sparse vector, maps to its text representation.
  *
  * @example
  * ```ts
- * sparsevec({ dimensions: 1000, notNull }) // sparsevec(1000) NOT NULL
+ * sparsevec({ dimensions: 1000, notNull })
  * ```
- *
- * @param config.dimensions - Fixed vector dimension length
  */
 export function sparsevec<const TConfig extends SparsevecConfig>(
   config: TConfig = {} as TConfig,

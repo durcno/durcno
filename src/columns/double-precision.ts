@@ -5,6 +5,7 @@ type DoublePrecisionValType = number;
 
 type DoublePrecisionConfig = ColumnConfig;
 
+/** PostgreSQL `double precision` column. */
 export class DoublePrecisionColumn<
   TConfig extends DoublePrecisionConfig,
 > extends Column<TConfig, DoublePrecisionValType, "float"> {

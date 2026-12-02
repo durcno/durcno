@@ -615,29 +615,22 @@ export type StrictFnReturn<TTuple extends readonly unknown[], TBase> =
  */
 export type ExprReturnType<TExpr> = InferValueType<TExpr>;
 
-/**
- * Returns a Sql object that represents the SQL function `now()`.
- * @returns Sql<Date>
- */
+/** Creates a `Sql` object for the SQL function `now()`. */
 export function now(): Sql<Date> {
   return sql<Date>`now()`;
 }
 
 /**
- * Returns a Sql object that represents the SQL function `gen_random_uuid()` (UUID v4).
- *
- * Note: Requires the pgcrypto extension in PostgreSQL.
- * @returns Sql<string>
+ * Creates a `gen_random_uuid()` expression (UUID v4). Requires the pgcrypto
+ * extension.
  */
 export function uuidv4(): Sql<string> {
   return sql<string>`gen_random_uuid()`;
 }
 
 /**
- * Returns a Sql object that represents the SQL function `uuid_generate_v7()` (UUID v7).
- *
- * Note: Requires the uuid-ossp extension in PostgreSQL.
- * @returns Sql<string>
+ * Creates a `uuid_generate_v7()` expression (UUID v7). Requires the uuid-ossp
+ * extension.
  */
 export function uuidv7(): Sql<string> {
   return sql<string>`uuid_generate_v7()`;

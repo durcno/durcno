@@ -80,6 +80,7 @@ function numericExprToQuery(
 // add
 // ============================================================================
 
+/** SQL scalar expression `left + right`. */
 export class AddFn<
   TLeft extends NumericOperand,
   TRight extends NumericOperand,
@@ -121,7 +122,7 @@ export class AddFn<
   }
 }
 
-/** Returns the sum of two numeric expressions. */
+/** Creates a `left + right` expression. */
 export function add<
   TLeft extends NumericOperand,
   TRight extends NumericOperand,
@@ -140,6 +141,7 @@ export function add<
 // sub
 // ============================================================================
 
+/** SQL scalar expression `left - right`. */
 export class SubFn<
   TLeft extends NumericOperand,
   TRight extends NumericOperand,
@@ -181,7 +183,7 @@ export class SubFn<
   }
 }
 
-/** Returns the difference of two numeric expressions. */
+/** Creates a `left - right` expression. */
 export function sub<
   TLeft extends NumericOperand,
   TRight extends NumericOperand,
@@ -200,6 +202,7 @@ export function sub<
 // mul
 // ============================================================================
 
+/** SQL scalar expression `left * right`. */
 export class MulFn<
   TLeft extends NumericOperand,
   TRight extends NumericOperand,
@@ -241,7 +244,7 @@ export class MulFn<
   }
 }
 
-/** Returns the product of two numeric expressions. */
+/** Creates a `left * right` expression. */
 export function mul<
   TLeft extends NumericOperand,
   TRight extends NumericOperand,
@@ -260,6 +263,7 @@ export function mul<
 // div
 // ============================================================================
 
+/** SQL scalar expression `left / right`. */
 export class DivFn<
   TLeft extends NumericOperand,
   TRight extends NumericOperand,
@@ -301,7 +305,7 @@ export class DivFn<
   }
 }
 
-/** Returns the quotient of two numeric expressions. */
+/** Creates a `left / right` expression. */
 export function div<
   TLeft extends NumericOperand,
   TRight extends NumericOperand,

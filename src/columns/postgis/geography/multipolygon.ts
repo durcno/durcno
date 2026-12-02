@@ -6,7 +6,9 @@ import { Column, type ColumnConfig } from "../../common";
 type As = "xy" | "xyz" | "xym" | "xyzm";
 
 export type MultiPolygonConfig = ColumnConfig & {
+  /** Spatial reference ID. @default 4326 */
   srid?: number;
+  /** Coordinate format. @default "xy" */
   format?: "xy";
 };
 
@@ -39,6 +41,7 @@ type GetZodType<T extends As | undefined> = z.ZodArray<
   z.ZodArray<z.ZodArray<GetPointZodType<T>>>
 >;
 
+/** PostGIS `geography(MULTIPOLYGON)` column. */
 export class MultiPolygonColumn<
   TConfig extends MultiPolygonConfig,
 > extends Column<TConfig, GetValType<TConfig["format"]>, "geography"> {
@@ -109,11 +112,8 @@ export class MultiPolygonColumn<
  *
  * @example
  * ```ts
- * geography.multipolygon({ srid: 4326 }) // geography(MULTIPOLYGON, 4326)
+ * geography.multipolygon({ srid: 4326 })
  * ```
- *
- * @param config.srid - Spatial reference ID (default: 4326)
- * @param config.format - Coordinate format: `"xy"` (default: `"xy"`)
  */
 export function multipolygon<TConfig extends MultiPolygonConfig>(
   config: TConfig,

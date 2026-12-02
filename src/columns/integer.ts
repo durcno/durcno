@@ -5,6 +5,7 @@ type IntegerValType = number;
 
 type IntegerConfig = ColumnConfig;
 
+/** PostgreSQL `integer` column. */
 export class IntegerColumn<TConfig extends IntegerConfig> extends Column<
   TConfig,
   IntegerValType,

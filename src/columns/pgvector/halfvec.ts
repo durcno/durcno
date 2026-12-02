@@ -3,9 +3,11 @@ import { Column, type ColumnConfig } from "../common";
 import { assertFiniteVector } from "./validate";
 
 export type HalfvecConfig = ColumnConfig & {
+  /** Fixed vector dimension length. */
   dimensions?: number;
 };
 
+/** PostgreSQL pgvector `halfvec` column. Requires the pgvector extension. */
 export class HalfvecColumn<TConfig extends HalfvecConfig> extends Column<
   TConfig,
   number[],
@@ -56,14 +58,12 @@ export class HalfvecColumn<TConfig extends HalfvecConfig> extends Column<
 }
 
 /**
- * Creates a `halfvec` column. PostgreSQL pgvector half precision vector type, maps to `number[]`.
+ * Creates a `halfvec` column. Half-precision vector, maps to `number[]`.
  *
  * @example
  * ```ts
- * halfvec({ dimensions: 1536, notNull }) // halfvec(1536) NOT NULL
+ * halfvec({ dimensions: 1536, notNull })
  * ```
- *
- * @param config.dimensions - Fixed vector dimension length
  */
 export function halfvec<const TConfig extends HalfvecConfig>(
   config: TConfig = {} as TConfig,

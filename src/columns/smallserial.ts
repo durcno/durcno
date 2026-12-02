@@ -10,6 +10,7 @@ type SmallserialInternalConfig<TConfig extends SmallserialConfig> = TConfig & {
   notNull: true;
 };
 
+/** PostgreSQL `smallserial` column. Auto-incrementing 16-bit integer, implicitly `NOT NULL`. */
 export class SmallserialColumn<
   TConfig extends SmallserialConfig,
 > extends Column<

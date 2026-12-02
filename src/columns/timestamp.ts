@@ -122,6 +122,7 @@ export abstract class BaseTimestampColumn<
   }
 }
 
+/** PostgreSQL `timestamp` column, optionally with timezone. */
 export class TimestampColumn<
   TConfig extends TimestampConfig,
 > extends BaseTimestampColumn<TConfig> {
@@ -145,20 +146,13 @@ export class TimestampColumn<
 }
 
 /**
- * Creates a `timestamp` column. Date and time.
- *
- * Maps to `Date` by default; use `mode: "string"` to work with wall-clock
- * strings instead.
+ * Creates a `timestamp` column. Maps to `Date` by default, or a wall-clock
+ * string with `mode: "string"`.
  *
  * @example
  * ```ts
- * timestamp({ precision: 3, notNull }) // timestamp(3) NOT NULL
- * timestamp({ withTimezone: true, notNull }) // timestamp with time zone NOT NULL
- * timestamp({ mode: "string", notNull }) // maps to string
+ * timestamp({ precision: 3, withTimezone: true, notNull })
  * ```
- *
- * @param config.withTimezone - Include timezone info (default: `false`)
- * @param config.precision - Fractional seconds precision (0–6)
  */
 export function timestamp<TConfig extends TimestampConfig>(
   config: TConfig,

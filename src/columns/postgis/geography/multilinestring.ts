@@ -6,7 +6,9 @@ import { Column, type ColumnConfig } from "../../common";
 type As = "xy" | "xyz" | "xym" | "xyzm";
 
 export type MultiLineStringConfig = ColumnConfig & {
+  /** Spatial reference ID. @default 4326 */
   srid?: number;
+  /** Coordinate format. @default "xy" */
   format?: "xy";
 };
 
@@ -34,6 +36,7 @@ type GetZodType<T extends As | undefined> = z.ZodArray<
   z.ZodArray<GetPointZodType<T>>
 >;
 
+/** PostGIS `geography(MULTILINESTRING)` column. */
 export class MultiLineStringColumn<
   TConfig extends MultiLineStringConfig,
 > extends Column<TConfig, GetValType<TConfig["format"]>, "geography"> {
@@ -102,11 +105,8 @@ export class MultiLineStringColumn<
  *
  * @example
  * ```ts
- * geography.multilinestring({ srid: 4326 }) // geography(MULTILINESTRING, 4326)
+ * geography.multilinestring({ srid: 4326 })
  * ```
- *
- * @param config.srid - Spatial reference ID (default: 4326)
- * @param config.format - Coordinate format: `"xy"` (default: `"xy"`)
  */
 export function multilinestring<TConfig extends MultiLineStringConfig>(
   config: TConfig,

@@ -14,6 +14,7 @@ export type TextScalarTableColumn = Column<any, any, "text"> & {
 // startsWith
 // ============================================================================
 
+/** `starts_with(col, prefix)` predicate. */
 export class StartsWithCondition<
   TCol extends TextScalarTableColumn,
   TPrefix extends string | Arg<string>,
@@ -42,6 +43,7 @@ export class StartsWithCondition<
   }
 }
 
+/** Creates a `starts_with(col, prefix)` predicate. */
 export function startsWith<
   TCol extends TextScalarTableColumn,
   TPrefix extends string | Arg<string>,
@@ -53,6 +55,7 @@ export function startsWith<
 // endsWith
 // ============================================================================
 
+/** Ends-with predicate using `LIKE '%' || suffix`. */
 export class EndsWithCondition<
   TCol extends TextScalarTableColumn,
   TSuffix extends string | Arg<string>,
@@ -80,6 +83,7 @@ export class EndsWithCondition<
   }
 }
 
+/** Creates an ends-with predicate; `%` and `_` in the suffix are escaped. */
 export function endsWith<
   TCol extends TextScalarTableColumn,
   TSuffix extends string | Arg<string>,
@@ -91,6 +95,7 @@ export function endsWith<
 // contains
 // ============================================================================
 
+/** Contains predicate using `LIKE '%' || substring || '%'`. */
 export class ContainsCondition<
   TCol extends TextScalarTableColumn,
   TSubstring extends string | Arg<string>,
@@ -118,6 +123,7 @@ export class ContainsCondition<
   }
 }
 
+/** Creates a contains predicate; `%` and `_` in the substring are escaped. */
 export function contains<
   TCol extends TextScalarTableColumn,
   TSubstring extends string | Arg<string>,
@@ -141,6 +147,7 @@ function appendPatternOperand(
   }
 }
 
+/** `col LIKE pattern` predicate with an optional `ESCAPE` clause. */
 export class LikeCondition<
   TCol extends TextScalarTableColumn,
   TPattern extends string | Arg<string>,
@@ -176,6 +183,15 @@ export class LikeCondition<
   }
 }
 
+/**
+ * Creates a `col LIKE pattern` predicate; chain `.escape(char)` for custom
+ * escapes.
+ *
+ * @example
+ * ```ts
+ * like(Users.name, "A\\_%").escape("\\")
+ * ```
+ */
 export function like<
   TCol extends TextScalarTableColumn,
   TPattern extends string | Arg<string>,
@@ -183,6 +199,7 @@ export function like<
   return new LikeCondition(col, pattern);
 }
 
+/** Case-insensitive `col ILIKE pattern` predicate with an optional `ESCAPE` clause. */
 export class ILikeCondition<
   TCol extends TextScalarTableColumn,
   TPattern extends string | Arg<string>,
@@ -218,6 +235,7 @@ export class ILikeCondition<
   }
 }
 
+/** Creates a case-insensitive `col ILIKE pattern` predicate. */
 export function ilike<
   TCol extends TextScalarTableColumn,
   TPattern extends string | Arg<string>,

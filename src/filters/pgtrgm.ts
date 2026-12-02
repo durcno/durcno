@@ -22,7 +22,8 @@ type NormalizedText<T> = NormalizedTypedOperand<T, "text">;
 export type TrgmPredicateName = "%" | "<%" | "<<%";
 
 /**
- * Trigram predicate: `<text> <operator> <text>`.
+ * Trigram predicate: `<text> <operator> <text>`. Requires the pg_trgm
+ * extension.
  *
  * For the word operators the term is the first argument and the text is the
  * second, matching PostgreSQL's argument order.
@@ -56,7 +57,7 @@ export class TrgmPredicateFilter<
   }
 }
 
-/** Whole-string trigram similarity predicate: `left % right`. */
+/** Creates a whole-string trigram similarity predicate: `left % right`. */
 export function similar<TLeft extends TextExpr, TRight extends TextExpr>(
   left: TypedScalarArg<TLeft, "text">,
   right: TypedScalarArg<TRight, "text">,
@@ -68,7 +69,7 @@ export function similar<TLeft extends TextExpr, TRight extends TextExpr>(
   );
 }
 
-/** Word trigram similarity predicate: `term <% text`. */
+/** Creates a word trigram similarity predicate: `term <% text`. */
 export function wordSimilar<TLeft extends TextExpr, TRight extends TextExpr>(
   left: TypedScalarArg<TLeft, "text">,
   right: TypedScalarArg<TRight, "text">,
@@ -80,7 +81,7 @@ export function wordSimilar<TLeft extends TextExpr, TRight extends TextExpr>(
   );
 }
 
-/** Strict-word trigram similarity predicate: `term <<% text`. */
+/** Creates a strict-word trigram similarity predicate: `term <<% text`. */
 export function strictWordSimilar<
   TLeft extends TextExpr,
   TRight extends TextExpr,

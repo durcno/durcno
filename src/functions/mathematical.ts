@@ -63,6 +63,7 @@ function appendNumericExpr(
 // abs
 // ============================================================================
 
+/** SQL scalar expression `abs(expr)`. */
 export class AbsFn<
   TExpr extends NumericExpr,
   TTsType = StrictFnReturn<[TExpr], number>,
@@ -95,7 +96,7 @@ export class AbsFn<
   }
 }
 
-/** Returns the absolute value of a numeric expression. */
+/** Creates an `abs(expr)` expression. */
 export function abs<TExpr extends NumericExpr>(
   expr: TypedScalarArg<TExpr, "numeric" | "float">,
 ): AbsFn<
@@ -109,6 +110,7 @@ export function abs<TExpr extends NumericExpr>(
 // mod
 // ============================================================================
 
+/** SQL scalar expression `mod(expr, n)`. */
 export class ModFn<
   TExpr extends NumericExpr,
   TN extends number | bigint | Arg<number> | Arg<bigint> | null,
@@ -153,7 +155,7 @@ export class ModFn<
   }
 }
 
-/** Returns the remainder of `expr` divided by `n`. */
+/** Creates a `mod(expr, n)` expression returning the remainder. */
 export function mod<
   TExpr extends NumericExpr,
   TN extends number | bigint | Arg<number> | Arg<bigint> | null,
@@ -172,6 +174,7 @@ export function mod<
 // round
 // ============================================================================
 
+/** SQL scalar expression `round(expr[, decimals])`. */
 export class RoundFn<
   TExpr extends NumericExpr,
   TDecimals extends number | Arg<number> | null | undefined = undefined,
@@ -220,7 +223,7 @@ export class RoundFn<
   }
 }
 
-/** Rounds a numeric expression to the nearest integer, or to `decimals` decimal places. */
+/** Creates a `round(expr[, decimals])` expression. */
 export function round<TExpr extends NumericExpr>(
   expr: TypedScalarArg<TExpr, "numeric" | "float">,
 ): RoundFn<
@@ -259,6 +262,7 @@ export function round<
 // ceil
 // ============================================================================
 
+/** SQL scalar expression `ceil(expr)`. */
 export class CeilFn<
   TExpr extends NumericExpr,
   TTsType = StrictFnReturn<[TExpr], number>,
@@ -291,7 +295,7 @@ export class CeilFn<
   }
 }
 
-/** Returns the smallest integer greater than or equal to the numeric expression. */
+/** Creates a `ceil(expr)` expression. */
 export function ceil<TExpr extends NumericExpr>(
   expr: TypedScalarArg<TExpr, "numeric" | "float">,
 ): CeilFn<
@@ -305,6 +309,7 @@ export function ceil<TExpr extends NumericExpr>(
 // floor
 // ============================================================================
 
+/** SQL scalar expression `floor(expr)`. */
 export class FloorFn<
   TExpr extends NumericExpr,
   TTsType = StrictFnReturn<[TExpr], number>,
@@ -337,7 +342,7 @@ export class FloorFn<
   }
 }
 
-/** Returns the largest integer less than or equal to the numeric expression. */
+/** Creates a `floor(expr)` expression. */
 export function floor<TExpr extends NumericExpr>(
   expr: TypedScalarArg<TExpr, "numeric" | "float">,
 ): FloorFn<
@@ -351,6 +356,7 @@ export function floor<TExpr extends NumericExpr>(
 // trunc
 // ============================================================================
 
+/** SQL scalar expression `trunc(expr[, decimals])`. */
 export class TruncFn<
   TExpr extends NumericExpr,
   TDecimals extends number | Arg<number> | null | undefined = undefined,
@@ -399,7 +405,7 @@ export class TruncFn<
   }
 }
 
-/** Truncates a numeric expression to the nearest integer, or to `decimals` decimal places. */
+/** Creates a `trunc(expr[, decimals])` expression. */
 export function trunc<TExpr extends NumericExpr>(
   expr: TypedScalarArg<TExpr, "numeric" | "float">,
 ): TruncFn<
@@ -438,6 +444,7 @@ export function trunc<
 // power
 // ============================================================================
 
+/** SQL scalar expression `power(expr, exponent)`. */
 export class PowerFn<
   TExpr extends NumericExpr,
   TN extends number | bigint | Arg<number> | Arg<bigint> | null,
@@ -482,7 +489,7 @@ export class PowerFn<
   }
 }
 
-/** Returns the numeric expression raised to the power of `exponent`. */
+/** Creates a `power(expr, exponent)` expression. */
 export function power<
   TExpr extends NumericExpr,
   TN extends number | bigint | Arg<number> | Arg<bigint> | null,

@@ -6,7 +6,9 @@ import { Column, type ColumnConfig } from "../../common";
 type As = "xy" | "xyz" | "xym" | "xyzm";
 
 export type LineStringConfig = ColumnConfig & {
+  /** Spatial reference ID. @default 4326 */
   srid?: number;
+  /** Coordinate format. @default "xy" */
   format?: "xy";
 };
 
@@ -30,6 +32,7 @@ type GetPointZodType<T extends As | undefined> = T extends "xy"
 
 type GetZodType<T extends As | undefined> = z.ZodArray<GetPointZodType<T>>;
 
+/** PostGIS `geography(LINESTRING)` column. */
 export class LineStringColumn<TConfig extends LineStringConfig> extends Column<
   TConfig,
   GetValType<TConfig["format"]>,
@@ -100,11 +103,8 @@ export class LineStringColumn<TConfig extends LineStringConfig> extends Column<
  *
  * @example
  * ```ts
- * geography.linestring({ srid: 4326 }) // geography(LINESTRING, 4326)
+ * geography.linestring({ srid: 4326 })
  * ```
- *
- * @param config.srid - Spatial reference ID (default: 4326)
- * @param config.format - Coordinate format: `"xy"` (default: `"xy"`)
  */
 export function linestring<TConfig extends LineStringConfig>(
   config: TConfig,

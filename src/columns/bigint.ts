@@ -122,6 +122,7 @@ export abstract class BaseBigintColumn<
   }
 }
 
+/** PostgreSQL `bigint` column. Maps to `bigint`, or `number`/`string` by mode. */
 export class BigintColumn<
   TConfig extends BigintConfig,
 > extends BaseBigintColumn<TConfig> {
@@ -133,15 +134,12 @@ export class BigintColumn<
 }
 
 /**
- * Creates a `bigint` column. PostgreSQL 64-bit signed integer.
- *
- * Maps to `bigint` by default; use `mode: "number"` or `mode: "string"` for
- * other JavaScript representations.
+ * Creates a `bigint` column. Maps to `bigint` by default; `mode` selects
+ * `number` or `string`.
  *
  * @example
  * ```ts
- * bigint({ mode: "number", notNull }) // maps to number
- * bigint({ mode: "string" })          // maps to string
+ * bigint({ mode: "number", notNull })
  * ```
  */
 export function bigint<TConfig extends BigintConfig>(

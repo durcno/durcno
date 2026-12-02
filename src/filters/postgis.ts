@@ -80,17 +80,13 @@ export class StDWithinFilter<
 }
 
 /**
- * Creates a condition that checks if a geography column is within `radius` meters
- * of the given point.
- *
- * SQL: `ST_DWithin(col, ST_SetSRID(ST_MakePoint(lon, lat), srid), radius)`
- *
- * @param col - The geography point column (must be in query scope).
- * @param point - Raw coordinate or `Arg` placeholder typed as the column's `ValType`.
- * @param radius - Search radius in meters, or an `Arg<number>` placeholder for prepared queries.
+ * Creates a condition that checks whether a geography column is within
+ * `radius` meters of `point`.
  *
  * @example
- * db.from(Properties).select("*").where(stDWithin(Properties.location, [2.29, 48.85], 5000))
+ * ```ts
+ * stDWithin(Properties.location, [2.29, 48.85], 5000)
+ * ```
  */
 export function stDWithin<
   TCol extends GeographyPointCol,
@@ -136,14 +132,7 @@ export class StIntersectsFilter<
   }
 }
 
-/**
- * Creates a condition that checks if a geography column intersects the given point.
- *
- * SQL: `ST_Intersects(col, ST_SetSRID(ST_MakePoint(lon, lat), srid))`
- *
- * @param col - The geography point column (must be in query scope).
- * @param point - Raw coordinate or `Arg` placeholder typed as the column's `ValType`.
- */
+/** Creates a condition that checks whether a geography column intersects `point`. */
 export function stIntersects<
   TCol extends GeographyPointCol,
   TPoint extends TCol["ValType"] | Arg<TCol["ValType"]>,
@@ -183,14 +172,7 @@ export class StContainsFilter<
   }
 }
 
-/**
- * Creates a condition that checks if a geography column contains the given point.
- *
- * SQL: `ST_Contains(col, ST_SetSRID(ST_MakePoint(lon, lat), srid))`
- *
- * @param col - The geography point column (must be in query scope).
- * @param point - Raw coordinate or `Arg` placeholder typed as the column's `ValType`.
- */
+/** Creates a condition that checks whether a geography column contains `point`. */
 export function stContains<
   TCol extends GeographyPointCol,
   TPoint extends TCol["ValType"] | Arg<TCol["ValType"]>,
@@ -230,14 +212,7 @@ export class StWithinFilter<
   }
 }
 
-/**
- * Creates a condition that checks if a geography column is within the given point geometry.
- *
- * SQL: `ST_Within(col, ST_SetSRID(ST_MakePoint(lon, lat), srid))`
- *
- * @param col - The geography point column (must be in query scope).
- * @param point - Raw coordinate or `Arg` placeholder typed as the column's `ValType`.
- */
+/** Creates a condition that checks whether a geography column lies within `point`. */
 export function stWithin<
   TCol extends GeographyPointCol,
   TPoint extends TCol["ValType"] | Arg<TCol["ValType"]>,

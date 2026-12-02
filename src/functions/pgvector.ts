@@ -14,6 +14,7 @@ export type BitCol = AnyColumn & {
   $?: { PgType: "string" };
 };
 
+/** pgvector distance expression between a column and a value. Requires the pgvector extension. */
 export class DistanceFn<
   TCol extends AnyColumn,
   TOp extends string = string,
@@ -55,7 +56,7 @@ export class DistanceFn<
   }
 }
 
-/** Computes the L2 distance using the `<->` operator. */
+/** Creates an L2 distance expression using `<->`. */
 export function l2Distance<TCol extends AnyColumn>(
   col: TCol,
   val: TCol["ValType"],
@@ -97,7 +98,7 @@ export function l2Distance<TCol extends AnyColumn>(
   return new DistanceFn(col, val, "<->");
 }
 
-/** Computes the inner product using the `<#>` operator. */
+/** Creates an inner-product expression using `<#>`. */
 export function innerProduct<TCol extends AnyColumn>(
   col: TCol,
   val: TCol["ValType"],
@@ -139,7 +140,7 @@ export function innerProduct<TCol extends AnyColumn>(
   return new DistanceFn(col, val, "<#>");
 }
 
-/** Computes the cosine distance using the `<=>` operator. */
+/** Creates a cosine distance expression using `<=>`. */
 export function cosineDistance<TCol extends AnyColumn>(
   col: TCol,
   val: TCol["ValType"],
@@ -181,7 +182,7 @@ export function cosineDistance<TCol extends AnyColumn>(
   return new DistanceFn(col, val, "<=>");
 }
 
-/** Computes the L1 distance using the `<+>` operator. */
+/** Creates an L1 distance expression using `<+>`. */
 export function l1Distance<TCol extends AnyColumn>(
   col: TCol,
   val: TCol["ValType"],
@@ -223,7 +224,7 @@ export function l1Distance<TCol extends AnyColumn>(
   return new DistanceFn(col, val, "<+>");
 }
 
-/** Computes the Hamming distance using the `<~>` operator. */
+/** Creates a Hamming distance expression using `<~>`. */
 export function hammingDistance<TCol extends AnyColumn>(
   col: TCol,
   val: TCol["ValType"],
@@ -265,7 +266,7 @@ export function hammingDistance<TCol extends AnyColumn>(
   return new DistanceFn(col, val, "<~>");
 }
 
-/** Computes the Jaccard distance using the `<%>` operator. */
+/** Creates a Jaccard distance expression using `<%>`. */
 export function jaccardDistance<TCol extends AnyColumn>(
   col: TCol,
   val: TCol["ValType"],

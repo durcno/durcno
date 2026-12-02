@@ -5,6 +5,7 @@ type TextValType = string;
 
 type TextConfig = ColumnConfig;
 
+/** PostgreSQL `text` column. */
 export class TextColumn<TConfig extends TextConfig> extends Column<
   TConfig,
   TextValType,

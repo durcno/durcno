@@ -9,9 +9,13 @@ import { entityType } from "../symbols";
 import type { AnyColumn, StdTable, StdTableColumn } from "../table";
 import { camelToSnake } from "../utils";
 
+/** Marks a column as `NOT NULL`. */
 export const notNull = true as const;
+/** Adds a `UNIQUE` constraint to a column. */
 export const unique = true as const;
+/** Marks a column as the table's `PRIMARY KEY`. */
 export const primaryKey = true as const;
+/** SQL `IDENTITY` token for `.as(identity)` on generated columns. */
 export const identity = "IDENTITY" as const;
 
 /**
@@ -53,7 +57,7 @@ export class Dimension<TDims extends readonly (number | null)[]> {
  * SQL equivalent: `type[]`
  *
  * @example
- * ```typescript
+ * ```ts
  * tags: varchar({ length: 50, dimension: array() })
  * ```
  */
@@ -66,7 +70,7 @@ export function array(): Dimension<readonly [null]> {
  * SQL equivalent: `type[N]`
  *
  * @example
- * ```typescript
+ * ```ts
  * coordinates: integer({ dimension: tuple(3) })
  * ```
  */
@@ -142,6 +146,7 @@ interface TableLike {
   };
 }
 
+/** Supported `ON DELETE` actions for foreign keys. */
 export const OnDeleteActions = [
   "CASCADE",
   "SET NULL",
@@ -174,6 +179,7 @@ export type ColumnConfig = {
 
 /** The JavaScript representation a column uses for its stored value. */
 export type ModeConfig<TMode extends string> = {
+  /** JavaScript value representation; defaults to the column's native type. */
   mode?: TMode;
 };
 
@@ -279,6 +285,7 @@ export type PgTypedColumn<TPgType extends string> = AnyColumn & {
   $: { PgType: TPgType };
 };
 
+/** Base class for all column builders. */
 export abstract class Column<
   TConfig extends ColumnConfig,
   TColVal,
@@ -1091,6 +1098,7 @@ export function resolveFromDriver(
     value === null ? null : column._fromDriverScalar(value);
 }
 
+/** Column and operator class pair returned by `.indexOn()`. */
 export class IndexOn<TCol extends AnyColumn = AnyColumn> {
   static readonly [entityType] = "IndexOn";
   constructor(

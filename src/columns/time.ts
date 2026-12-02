@@ -18,6 +18,7 @@ type TimeConfig = ColumnConfig & {
   withTimezone?: boolean;
 };
 
+/** PostgreSQL `time` column, optionally with timezone. */
 export class TimeColumn<TConfig extends TimeConfig> extends Column<
   TConfig,
   TimeValType,
@@ -64,15 +65,13 @@ export class TimeColumn<TConfig extends TimeConfig> extends Column<
 }
 
 /**
- * Creates a `time` column. Time of day without date, maps to `string`.
+ * Creates a `time` column. Maps to a `HH:MM:SS` string, with optional
+ * precision and timezone.
  *
  * @example
  * ```ts
- * time({ precision: 3, withTimezone: true, notNull }) // time(3) with time zone NOT NULL
+ * time({ precision: 3, withTimezone: true, notNull })
  * ```
- *
- * @param config.withTimezone - Include timezone info (default: `false`)
- * @param config.precision - Fractional seconds precision (0–6)
  */
 export function time<TConfig extends TimeConfig>(
   config: TConfig,

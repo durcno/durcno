@@ -5,6 +5,7 @@ type TsvectorValType = string;
 
 type TsvectorConfig = ColumnConfig;
 
+/** PostgreSQL `tsvector` column. */
 export class TsvectorColumn<TConfig extends TsvectorConfig> extends Column<
   TConfig,
   TsvectorValType,

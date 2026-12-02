@@ -19,18 +19,13 @@ export class TimestamptzColumn<
 }
 
 /**
- * Creates a `timestamptz` (timestamp with time zone) column.
- *
- * Maps to `Date` by default; use `mode: "string"` to work with ISO 8601
- * strings instead.
+ * Creates a `timestamptz` column. Maps to `Date` by default, or an ISO 8601
+ * string with `mode: "string"`.
  *
  * @example
  * ```ts
- * timestamptz({ precision: 3, notNull }) // timestamptz(3) NOT NULL
- * timestamptz({ mode: "string", notNull }) // maps to string
+ * timestamptz({ precision: 3, notNull })
  * ```
- *
- * @param config.precision - Fractional seconds precision (0–6)
  */
 export function timestamptz<TConfig extends TimestamptzConfig>(
   config: TConfig,

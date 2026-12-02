@@ -9,15 +9,7 @@ import { SqlFn, type StrictFnReturn } from "./index";
 // ST_Distance (SqlFn — value expression, not a boolean filter)
 // ============================================================================
 
-/**
- * Typed SQL value expression: `ST_Distance(col, ST_SetSRID(ST_MakePoint(lon, lat), srid))`
- * Evaluates to the distance in meters between the column and the given point.
- *
- * Can be used in:
- * - `.select({ distance: stDistance(col, point) })` → `{ distance: number }`
- * - `.orderBy(asc(stDistance(col, point)))` — order by proximity
- * - `.where(lt(stDistance(col, point), 5000))` — filter by distance
- */
+/** `ST_Distance` expression returning meters between a geography column and a point. */
 export class StDistanceFn<
   TCol extends GeographyPointCol,
   TPoint extends TCol["ValType"] | Arg<TCol["ValType"]> | null,
@@ -62,21 +54,13 @@ export class StDistanceFn<
 }
 
 /**
- * Creates a typed SQL value expression that computes the distance in meters
- * between a geography column and the given point.
- *
- * SQL: `ST_Distance(col, ST_SetSRID(ST_MakePoint(lon, lat), srid))`
- *
- * @param col - The geography point column (must be in query scope).
- * @param point - Raw coordinate, `Arg` placeholder, or `null`.
- * @param srid - Spatial reference ID (default: 4326).
+ * Creates an `ST_Distance` expression returning meters between a geography
+ * column and a point.
  *
  * @example
- * const dist = stDistance(Properties.location, [2.29, 48.85]);
- * db.from(Properties)
- *   .select({ id: true, distance: dist })
- *   .orderBy(asc(dist))
- *   .where(lt(dist, 5000))
+ * ```ts
+ * stDistance(Properties.location, [2.29, 48.85])
+ * ```
  */
 export function stDistance<TCol extends GeographyPointCol>(
   col: TCol,

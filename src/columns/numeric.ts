@@ -96,6 +96,7 @@ type NumericZodType<TConfig extends NumericConfig> = TConfig extends {
     ? z.ZodBigInt
     : z.ZodString;
 
+/** PostgreSQL `numeric` column. Maps to `string`, or `number`/`bigint` by mode. */
 export class NumericColumn<TConfig extends NumericConfig> extends Column<
   TConfig,
   NumericValType<TConfig>,
@@ -150,20 +151,13 @@ export class NumericColumn<TConfig extends NumericConfig> extends Column<
 }
 
 /**
- * Creates a `numeric` column. Arbitrary-precision number.
- *
- * Maps to `string` by default to avoid floating-point loss. Use
- * `mode: "number"` or `mode: "bigint"` when the precision trade-off is
- * acceptable.
+ * Creates a `numeric` column. Arbitrary-precision number, mapped to `string`
+ * by default to avoid floating-point loss.
  *
  * @example
  * ```ts
- * numeric({ precision: 10, scale: 2, notNull }) // numeric(10,2) NOT NULL
- * numeric({ precision: 10, scale: 2, mode: "number" }) // maps to number
+ * numeric({ precision: 10, scale: 2, mode: "number", notNull })
  * ```
- *
- * @param config.precision - Total significant digits (1–1000). Omit for unlimited.
- * @param config.scale - Digits after the decimal point. Defaults to 0 when precision is set.
  */
 export function numeric<TConfig extends NumericConfig>(
   config: TConfig,

@@ -9,6 +9,7 @@ type Macaddr8Config = ColumnConfig;
 const macaddr8Regex =
   /^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$|^(?:[0-9a-f]{2}:){7}[0-9a-f]{2}$/i;
 
+/** PostgreSQL `macaddr8` column. Stores EUI-48 and EUI-64 addresses in 8-byte form. */
 export class Macaddr8Column<TConfig extends Macaddr8Config> extends Column<
   TConfig,
   Macaddr8ValType,
@@ -41,10 +42,7 @@ export class Macaddr8Column<TConfig extends Macaddr8Config> extends Column<
   }
 }
 
-/**
- * Creates a `macaddr8` column. PostgreSQL EUI-64 MAC address, maps to `string`.
- * Accepts 6- and 8-byte input; PostgreSQL stores both in 8-byte form.
- */
+/** Creates a `macaddr8` column. Accepts 6- or 8-byte MAC addresses and maps to `string`. */
 export function macaddr8<TConfig extends Macaddr8Config>(
   config: TConfig,
 ): Macaddr8Column<TConfig> {

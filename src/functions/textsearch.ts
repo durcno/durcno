@@ -119,6 +119,11 @@ function appendConfig(
 // to_tsvector
 // ============================================================================
 
+/**
+ * SQL scalar expression `to_tsvector([config,] document)`.
+ *
+ * @see https://www.postgresql.org/docs/current/textsearch-controls.html
+ */
 export class ToTsvectorFn<
   TDocument extends TextExpr,
   TConfig extends TsConfig | undefined = undefined,
@@ -160,10 +165,12 @@ export class ToTsvectorFn<
 }
 
 /**
- * Parses a text expression into a `tsvector`, optionally using a text search
- * configuration such as `"english"` or `"simple"`.
+ * Creates a `to_tsvector([config,] document)` expression.
  *
- * @see https://www.postgresql.org/docs/current/textsearch-controls.html
+ * @example
+ * ```ts
+ * toTsvector(Articles.body, "english")
+ * ```
  */
 export function toTsvector<
   TDocument extends TextExpr,
@@ -189,6 +196,7 @@ export type TsqueryParserName =
   | "phraseto_tsquery"
   | "websearch_to_tsquery";
 
+/** SQL scalar expression that parses text into a `tsquery`. */
 export class TsqueryParserFn<
   TName extends TsqueryParserName,
   TQuery extends TextExpr,
@@ -232,7 +240,7 @@ export class TsqueryParserFn<
   }
 }
 
-/** Parses a query expression with `&`, `|`, `!`, and `<->` operators. */
+/** Creates a `to_tsquery(...)` expression parsing `&`, `|`, `!`, and `<->` operators. */
 export function toTsquery<
   TQuery extends TextExpr,
   TConfig extends TsConfig | undefined = undefined,
@@ -248,7 +256,7 @@ export function toTsquery<
   return new TsqueryParserFn("to_tsquery", normalizeText(query), config);
 }
 
-/** Parses plain text into a `tsquery`, treating all words as required. */
+/** Creates a `plainto_tsquery(...)` expression treating all words as required. */
 export function plaintoTsquery<
   TQuery extends TextExpr,
   TConfig extends TsConfig | undefined = undefined,
@@ -264,7 +272,7 @@ export function plaintoTsquery<
   return new TsqueryParserFn("plainto_tsquery", normalizeText(query), config);
 }
 
-/** Parses plain text into a phrase `tsquery`. */
+/** Creates a `phraseto_tsquery(...)` expression matching the words as a phrase. */
 export function phrasetoTsquery<
   TQuery extends TextExpr,
   TConfig extends TsConfig | undefined = undefined,
@@ -280,7 +288,7 @@ export function phrasetoTsquery<
   return new TsqueryParserFn("phraseto_tsquery", normalizeText(query), config);
 }
 
-/** Parses web-search-style input into a `tsquery`; safest for untrusted input. */
+/** Creates a `websearch_to_tsquery(...)` expression; safest for untrusted input. */
 export function websearchToTsquery<
   TQuery extends TextExpr,
   TConfig extends TsConfig | undefined = undefined,
@@ -304,6 +312,7 @@ export function websearchToTsquery<
 // ts_headline
 // ============================================================================
 
+/** SQL scalar expression `ts_headline(...)`. */
 export class TsHeadlineFn<
   TDocument extends TextExpr,
   TQuery extends TsQueryExpr,
@@ -365,7 +374,14 @@ export class TsHeadlineFn<
   }
 }
 
-/** Highlights query matches in a document and returns the resulting text. */
+/**
+ * Creates a `ts_headline(...)` expression highlighting query matches.
+ *
+ * @example
+ * ```ts
+ * tsHeadline(Articles.body, query, { options: "StartSel=<mark>, StopSel=</mark>" })
+ * ```
+ */
 export function tsHeadline<
   TDocument extends TextExpr,
   TQuery extends TsQueryExpr,
@@ -404,6 +420,7 @@ export function tsHeadline<
 
 export type TsRankName = "ts_rank" | "ts_rank_cd";
 
+/** SQL scalar expression `ts_rank` or `ts_rank_cd`. */
 export class TsRankFn<
   TName extends TsRankName,
   TVector extends TsVectorExpr,
@@ -463,7 +480,7 @@ export class TsRankFn<
   }
 }
 
-/** Ranks a `tsvector` against a `tsquery`, optionally applying a normalization bitmask. */
+/** Creates a `ts_rank(...)` expression, optionally with a normalization bitmask. */
 export function tsRank<
   TVector extends TsVectorExpr,
   TQuery extends TsQueryExpr,
@@ -490,7 +507,7 @@ export function tsRank<
   );
 }
 
-/** Ranks a `tsvector` using cover density, optionally applying a normalization bitmask. */
+/** Creates a `ts_rank_cd(...)` expression, optionally with a normalization bitmask. */
 export function tsRankCd<
   TVector extends TsVectorExpr,
   TQuery extends TsQueryExpr,
@@ -521,6 +538,7 @@ export function tsRankCd<
 // setweight / strip
 // ============================================================================
 
+/** SQL scalar expression `setweight(vector, weight)`. */
 export class SetweightFn<
   TVector extends TsVectorExpr,
   TWeight extends TsWeight = TsWeight,
@@ -559,7 +577,7 @@ export class SetweightFn<
   }
 }
 
-/** Assigns a weight (`A`–`D`) to every lexeme in a `tsvector`. */
+/** Creates a `setweight(vector, weight)` expression. */
 export function setweight<
   TVector extends TsVectorExpr,
   TWeight extends TsWeight = TsWeight,
@@ -574,6 +592,7 @@ export function setweight<
   return new SetweightFn(normalizeTsVector(vector), weight);
 }
 
+/** SQL scalar expression `strip(vector)`. */
 export class StripFn<
   TVector extends TsVectorExpr,
   TTsType = StrictFnReturn<[TVector], string>,
@@ -606,7 +625,7 @@ export class StripFn<
   }
 }
 
-/** Removes positions and weights from a `tsvector`. */
+/** Creates a `strip(vector)` expression removing positions and weights. */
 export function strip<TVector extends TsVectorExpr>(
   vector: TypedScalarArg<TVector, "tsvector">,
 ): StripFn<
@@ -620,6 +639,7 @@ export function strip<TVector extends TsVectorExpr>(
 // querytree / numnode
 // ============================================================================
 
+/** SQL scalar expression `querytree(query)`. */
 export class QuerytreeFn<
   TQuery extends TsQueryExpr,
   TTsType = StrictFnReturn<[TQuery], string>,
@@ -652,7 +672,7 @@ export class QuerytreeFn<
   }
 }
 
-/** Returns the part of a `tsquery` that can be used in an index scan. */
+/** Creates a `querytree(query)` expression returning the indexable part. */
 export function querytree<TQuery extends TsQueryExpr>(
   query: TypedScalarArg<TQuery, "tsquery">,
 ): QuerytreeFn<
@@ -662,6 +682,7 @@ export function querytree<TQuery extends TsQueryExpr>(
   return new QuerytreeFn(normalizeTsQuery(query));
 }
 
+/** SQL scalar expression `numnode(query)`. */
 export class NumnodeFn<
   TQuery extends TsQueryExpr,
   TTsType = StrictFnReturn<[TQuery], number>,
@@ -694,7 +715,7 @@ export class NumnodeFn<
   }
 }
 
-/** Returns the number of lexemes and operators in a `tsquery`. */
+/** Creates a `numnode(query)` expression counting lexemes and operators. */
 export function numnode<TQuery extends TsQueryExpr>(
   query: TypedScalarArg<TQuery, "tsquery">,
 ): NumnodeFn<

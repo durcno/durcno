@@ -8,6 +8,7 @@ type VarcharConfig = ColumnConfig & {
   length?: number;
 };
 
+/** PostgreSQL `varchar(n)` column. */
 export class VarcharColumn<TConfig extends VarcharConfig> extends Column<
   TConfig,
   VarcharValType,
@@ -46,16 +47,7 @@ export class VarcharColumn<TConfig extends VarcharConfig> extends Column<
   }
 }
 
-/**
- * Creates a `varchar` column. Variable-length string with a maximum length, maps to `string`.
- *
- * @example
- * ```ts
- * varchar({ length: 255, notNull }) // varchar(255) NOT NULL
- * ```
- *
- * @param config.length - Maximum character length (default: 255)
- */
+/** Creates a `varchar` column. Variable-length string up to `length` characters. */
 export function varchar<TConfig extends VarcharConfig>(
   config: TConfig,
 ): VarcharColumn<TConfig> {

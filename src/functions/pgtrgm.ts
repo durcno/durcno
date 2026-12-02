@@ -39,6 +39,7 @@ export type TrgmSimilarityName =
   | "word_similarity"
   | "strict_word_similarity";
 
+/** Trigram similarity score for a text pair. Requires the pg_trgm extension. */
 export class TrgmSimilarityFn<
   TName extends TrgmSimilarityName,
   TLeft extends TextExpr,
@@ -83,7 +84,7 @@ export class TrgmSimilarityFn<
   }
 }
 
-/** Measures the trigram similarity of two text values. */
+/** Creates a `similarity(left, right)` expression scoring trigram similarity. */
 export function similarity<TLeft extends TextExpr, TRight extends TextExpr>(
   left: TypedScalarArg<TLeft, "text">,
   right: TypedScalarArg<TRight, "text">,
@@ -100,7 +101,7 @@ export function similarity<TLeft extends TextExpr, TRight extends TextExpr>(
   );
 }
 
-/** Measures the greatest similarity between the first value and a contiguous extent of the second. */
+/** Creates a `word_similarity(left, right)` expression. */
 export function wordSimilarity<TLeft extends TextExpr, TRight extends TextExpr>(
   left: TypedScalarArg<TLeft, "text">,
   right: TypedScalarArg<TRight, "text">,
@@ -117,7 +118,7 @@ export function wordSimilarity<TLeft extends TextExpr, TRight extends TextExpr>(
   );
 }
 
-/** Like `wordSimilarity`, but the extent in the second value must be a whole word. */
+/** Creates a `strict_word_similarity(left, right)` expression. */
 export function strictWordSimilarity<
   TLeft extends TextExpr,
   TRight extends TextExpr,
@@ -141,6 +142,7 @@ export function strictWordSimilarity<
 // show_trgm
 // ============================================================================
 
+/** SQL scalar expression `show_trgm(text)`. Requires the pg_trgm extension. */
 export class ShowTrgmFn<
   TText extends TextExpr,
   TTsType = StrictFnReturn<[TText], string[]>,
@@ -179,7 +181,7 @@ export class ShowTrgmFn<
   }
 }
 
-/** Returns the array of trigrams extracted from a text value. */
+/** Creates a `show_trgm(text)` expression returning the extracted trigrams. */
 export function showTrgm<TText extends TextExpr>(
   text: TypedScalarArg<TText, "text">,
 ): ShowTrgmFn<

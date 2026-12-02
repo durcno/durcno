@@ -138,6 +138,7 @@ export type ColumnComparisonRight<TLeft extends AnyColumn> =
 /** Right operand accepted by a comparison whose left side is a value expression. */
 export type SqlFnComparisonRight = BasicTypes | AnySqlFn | ScalarQueryLike;
 
+/** Binary comparison between a table column and another operand. */
 export class ComparisonLeftIsColumn<
   TLeft extends AnyColumn,
   TOp extends string,
@@ -171,6 +172,7 @@ export class ComparisonLeftIsColumn<
   }
 }
 
+/** Binary comparison between a value expression and another operand. */
 export class ComparisonLeftIsSqlFn<
   TLeft extends AnySqlFn,
   TOp extends string,
@@ -210,6 +212,7 @@ export class ComparisonLeftIsSqlFn<
   }
 }
 
+/** Creates a `left = right` comparison across columns, expressions, and prepared args. */
 export function eq<TLeft extends AnyColumn, TRight extends TLeft["ValType"]>(
   left: TLeft,
   right: TRight,
@@ -278,6 +281,7 @@ export function eq(
   );
 }
 
+/** Creates a `left != right` comparison across columns, expressions, and prepared args. */
 export function ne<TLeft extends AnyColumn, TRight extends TLeft["ValType"]>(
   left: TLeft,
   right: TRight,
@@ -346,6 +350,7 @@ export function ne(
   );
 }
 
+/** Creates a `left > right` comparison across columns, expressions, and prepared args. */
 export function gt<TLeft extends AnyColumn, TRight extends TLeft["ValType"]>(
   left: TLeft,
   right: TRight,
@@ -414,6 +419,7 @@ export function gt(
   );
 }
 
+/** Creates a `left >= right` comparison across columns, expressions, and prepared args. */
 export function gte<TLeft extends AnyColumn, TRight extends TLeft["ValType"]>(
   left: TLeft,
   right: TRight,
@@ -485,6 +491,7 @@ export function gte(
   );
 }
 
+/** Creates a `left < right` comparison across columns, expressions, and prepared args. */
 export function lt<TLeft extends AnyColumn, TRight extends TLeft["ValType"]>(
   left: TLeft,
   right: TRight,
@@ -553,6 +560,7 @@ export function lt(
   );
 }
 
+/** Creates a `left <= right` comparison across columns, expressions, and prepared args. */
 export function lte<TLeft extends AnyColumn, TRight extends TLeft["ValType"]>(
   left: TLeft,
   right: TRight,
@@ -624,6 +632,7 @@ export function lte(
   );
 }
 
+/** `col IS NULL` predicate. */
 export class IsNullCondition<TCol extends AnyColumn> extends Filter<
   TCol,
   false
@@ -642,10 +651,12 @@ export class IsNullCondition<TCol extends AnyColumn> extends Filter<
   }
 }
 
+/** Creates a `col IS NULL` predicate. */
 export function isNull<TCol extends AnyColumn>(field: TCol) {
   return new IsNullCondition(field);
 }
 
+/** `col IS NOT NULL` predicate. */
 export class IsNotNullCondition<TCol extends AnyColumn> extends Filter<
   TCol,
   false
@@ -665,6 +676,7 @@ export class IsNotNullCondition<TCol extends AnyColumn> extends Filter<
   }
 }
 
+/** Creates a `col IS NOT NULL` predicate. */
 export function isNotNull<TCol extends AnyColumn>(field: TCol) {
   return new IsNotNullCondition(field);
 }
@@ -688,6 +700,7 @@ type HasArgOf<T extends Filters[]> = [CondHasArg<T[number]>] extends [false]
 
 type CondHasArg<T> = T extends { $: { HasArg: infer H } } ? H : false;
 
+/** Parenthesized `AND` group. */
 export class AndCondition<TConditions extends NonEmptyFilters> extends Filter<
   ExtractCols<TConditions[number]>,
   HasArgOf<TConditions>,
@@ -723,12 +736,14 @@ export class AndCondition<TConditions extends NonEmptyFilters> extends Filter<
   }
 }
 
+/** Creates an `AND` group from the given conditions. */
 export function and<TConditions extends NonEmptyFilters>(
   ...conditions: TConditions
 ): AndCondition<TConditions> {
   return new AndCondition(...conditions);
 }
 
+/** Parenthesized `OR` group. */
 export class OrCondition<TConditions extends NonEmptyFilters> extends Filter<
   ExtractCols<TConditions[number]>,
   HasArgOf<TConditions>,
@@ -764,6 +779,7 @@ export class OrCondition<TConditions extends NonEmptyFilters> extends Filter<
   }
 }
 
+/** Creates an `OR` group from the given conditions. */
 export function or<TConditions extends NonEmptyFilters>(
   ...conditions: TConditions
 ): OrCondition<TConditions> {

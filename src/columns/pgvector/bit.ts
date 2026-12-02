@@ -2,6 +2,7 @@ import * as z from "zod";
 import { Column, type ColumnConfig } from "../common";
 
 export type BitConfig = ColumnConfig & {
+  /** Fixed bit-string length. */
   length?: number;
 };
 
@@ -14,6 +15,7 @@ function assertBitString(value: string): void {
   }
 }
 
+/** PostgreSQL pgvector `bit` column. Requires the pgvector extension. */
 export class BitColumn<TConfig extends BitConfig> extends Column<
   TConfig,
   string,
@@ -59,14 +61,12 @@ export class BitColumn<TConfig extends BitConfig> extends Column<
 }
 
 /**
- * Creates a `bit` column. PostgreSQL bit string type, maps to `string`.
+ * Creates a `bit` column. Fixed-length bit string, maps to `string`.
  *
  * @example
  * ```ts
- * bit({ length: 16, notNull }) // bit(16) NOT NULL
+ * bit({ length: 16, notNull })
  * ```
- *
- * @param config.length - Fixed bit string length
  */
 export function bit<const TConfig extends BitConfig>(
   config: TConfig = {} as TConfig,

@@ -5,6 +5,7 @@ type RealValType = number;
 
 type RealConfig = ColumnConfig;
 
+/** PostgreSQL `real` column. */
 export class RealColumn<TConfig extends RealConfig> extends Column<
   TConfig,
   RealValType,
