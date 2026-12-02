@@ -51,7 +51,7 @@
   "scripts": {
     "format": "biome format --write && dprint fmt && oxfmt '**/*.{yml,yaml,css}'",
     "format-dry": "biome format && dprint check && oxfmt '**/*.{yml,yaml,css}' --check",
-    "check": "biome check --write",
+    "fix": "biome check --write",
     "lint": "biome lint",
     "tsclint-src": "tsc --noEmit",
     "tsclint-cli": "tsc --noEmit -p src/cli",
