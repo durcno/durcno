@@ -477,6 +477,21 @@ await db
   });
 ```
 
+### Storing search queries
+
+Declare reusable queries with `tsquery()` and pass the column to `tsMatch`:
+
+```typescript
+import { notNull, pk, table, tsquery } from "durcno";
+
+export const SavedSearches = table("public", "savedSearches", {
+  id: pk(),
+  query: tsquery({ notNull }),
+});
+```
+
+PostgreSQL normalizes parsed queries, so the stored value reads back in canonical form (for example `'fat' & 'rat'`).
+
 ### Searching with `tsMatch`
 
 `tsMatch(vector, query)` renders the `@@` predicate. It only accepts a `tsvector` on the left and a `tsquery` on the right:

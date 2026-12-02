@@ -154,6 +154,12 @@ type UpdateUser = InferUpdate<typeof Users>;
 
 ---
 
+### Value modes
+
+Value modes participate in inference: `timestamptz({ mode: "string" })` is `string`; `bigint({ mode: "number" })` is `number`.
+
+---
+
 ## Column-Level Type Inference
 
 When building reusable form components, validation helpers, or granular update functions, you can infer the input type of an individual column.

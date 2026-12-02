@@ -19,11 +19,10 @@ To create a custom column, you need to:
 
 ## Basic Structure
 
-Here's the minimum structure for a custom column using the current `Column` API (scalar helpers + automatic array/dimension handling):
+Here's the minimum structure for a custom column using the current `Column` API (scalar helpers + automatic array/dimension handling).
 
 ```typescript
 import { Column, ColumnConfig } from "durcno";
-import { Sql } from "durcno/sql";
 import * as z from "zod";
 
 // 1. Define the TypeScript type for your column values
@@ -66,24 +65,19 @@ export class MyColumn<TConfig extends MyColumnConfig> extends Column<
     return z.string();
   }
 
-  // Convert a single scalar value for the database driver
-  toDriverScalar(value: MyValueType | Sql | null): string | number | null {
-    if (value === null) return null;
-    if (value instanceof Sql) return value.string;
+  // Convert a scalar value for the database driver
+  toDriverScalar(value: MyValueType): string | number | null {
     return value;
   }
 
-  // Convert a single scalar value to a SQL literal (used in migrations/raw SQL)
-  toSQLScalar(value: MyValueType | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  // Convert a scalar value to a SQL literal (used in migrations/raw SQL)
+  toSQLScalar(value: MyValueType): string {
     // escape single quotes by doubling them
     return `'${value.replace(/'/g, "''")}'`;
   }
 
   // Parse a scalar value returned by the driver
   fromDriverScalar(value: unknown): MyValueType | null {
-    if (value === null) return null;
     return String(value);
   }
 }
@@ -112,20 +106,21 @@ Durcno's `Column` now exposes _scalar_ abstract methods and helpers. The `Column
 - `get zodTypeScaler(): z.ZodType`
   - Return a Zod schema for a single scalar value. `Column.zodType` will wrap this in tuples/arrays according to `config.dimension`.
 
-- `toDriverScalar(value: TColVal | Sql | null): string | number | null`
-  - Convert a single scalar value to the format the database driver expects. `Column.toDriver()` will call this for each element and handle arrays and `Sql` objects.
+- `toDriverScalar(value: TColVal): string | number | null`
+  - Convert a single scalar value for the database driver.
 
-- `toSQLScalar(value: TColVal | Sql | null): string`
-  - Convert a single scalar value to a SQL literal (used for migrations / raw SQL). `Column.toSQL()` will assemble `ARRAY[...]` for array columns.
+- `toSQLScalar(value: TColVal): string`
+  - Convert a single scalar value to a SQL literal.
 
 - `fromDriverScalar(value: unknown): TColVal | null`
-  - Parse a single scalar value from the driver result. `Column.fromDriver()` will call this for each element and return nested arrays when appropriate.
+  - Parse a single scalar value from the driver result. Return `null` if it cannot be decoded.
 
 Additional helpers available on every `Column` instance:
 
 - `default(value)` and `hasDefault` — set and inspect column defaults. Use `defaultToSQL()` to get a SQL literal for the default.
 - `$insertFn(fn)` / `$updateFn(fn)` and the corresponding `hasInsertFn` / `hasUpdateFn` / `insertFnVal()` / `updateFnVal()` helpers.
 - `$type<T>()` — a compile-time only helper to override the TypeScript value type for the column.
+- `$mode(mode)` — replaces the runtime value representation with a custom `ColumnMode` (see [Value Modes](./columns.md#value-modes)).
 - `arg()` — returns an `Arg` helper that binds the column's driver conversion and its `sqlCast` type (useful for prepared statements). The generated placeholder is automatically suffixed with `::type` when `sqlCastScalar` is non-null.
 - `toSQL(value, { cast })` — returns the value as a SQL literal; `{ cast: true }` adds the cast the write paths (`insert`/`update`) rely on.
 - `toSQLExpression(value)` — returns the value as a SQL literal for an expression (e.g. the value side of a comparison or function argument). Array literals are typed by PostgreSQL, so they are cast to the column's array type (`ARRAY['a']::varchar(100)[]`).
@@ -139,7 +134,6 @@ PostgreSQL provides the `citext` extension for case-insensitive text comparisons
 
 ```typescript
 import { Column, ColumnConfig } from "durcno";
-import { Sql } from "durcno/sql";
 import * as z from "zod";
 
 type CitextVal = string;
@@ -163,20 +157,15 @@ export class CitextColumn<TConfig extends CitextConfig> extends Column<
     return z.string();
   }
 
-  toDriverScalar(value: CitextVal | Sql | null): string | null {
-    if (value === null) return null;
-    if (value instanceof Sql) return value.string;
+  toDriverScalar(value: CitextVal): string | null {
     return value;
   }
 
-  toSQLScalar(value: CitextVal | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: CitextVal): string {
     return `'${value.replace(/'/g, "''")}::citext`;
   }
 
   fromDriverScalar(value: unknown): CitextVal | null {
-    if (value === null) return null;
     return String(value);
   }
 }
@@ -210,7 +199,6 @@ Sometimes you want to store a small list of tags in a single text field and work
 
 ```typescript
 import { Column, ColumnConfig } from "durcno";
-import { Sql } from "durcno/sql";
 import * as z from "zod";
 
 type Tags = string[];
@@ -234,16 +222,12 @@ export class CsvTextColumn<TConfig extends CsvTextConfig> extends Column<
     return z.array(z.string());
   }
 
-  toDriverScalar(value: Tags | Sql | null): string | null {
-    if (value === null) return null;
-    if (value instanceof Sql) return value.string;
+  toDriverScalar(value: Tags): string | null {
     // escape any commas inside tags with a backslash
     return value.map((v) => v.replace(/,/g, "\\,")).join(",");
   }
 
-  toSQLScalar(value: Tags | Sql | null): string {
-    if (value === null) return "NULL";
-    if (value instanceof Sql) return value.string;
+  toSQLScalar(value: Tags): string {
     const escaped = value
       .map((v) => v.replace(/,/g, "\\,").replace(/'/g, "''"))
       .join(",");
@@ -251,7 +235,6 @@ export class CsvTextColumn<TConfig extends CsvTextConfig> extends Column<
   }
 
   fromDriverScalar(value: unknown): Tags | null {
-    if (value === null) return null;
     const s = String(value);
     // Split on commas that are not escaped and unescape any escaped commas
     return s
@@ -285,27 +268,12 @@ export const Articles = table("public", "articles", {
 
 ## Best Practices
 
-### Handle Sql Objects
-
-Always check for `Sql` objects in `toDriver` and `toSQL` methods. This allows users to pass raw SQL:
-
-```typescript
-toDriver(value: MyValueType | Sql | null) {
-  if (value === null) return null;
-  if (value instanceof Sql) return value.string;
-  // ... handle normal values
-}
-```
-
 ### Validate Input
 
-Validate values in `toDriver` to catch errors early:
+Validate scalar values in `toDriverScalar` to catch errors early:
 
 ```typescript
-toDriver(value: MyValueType | Sql | null) {
-  if (value === null) return null;
-  if (value instanceof Sql) return value.string;
-
+toDriverScalar(value: MyValueType) {
   if (!isValidMyValue(value)) {
     throw new Error(`Invalid value for MyColumn: ${value}`);
   }
@@ -316,11 +284,10 @@ toDriver(value: MyValueType | Sql | null) {
 
 ### Keep Types Accurate
 
-Ensure your TypeScript types match what the database returns. Use proper nullable types:
+Ensure your TypeScript types match what the database returns:
 
 ```typescript
-fromDriver(value: unknown): MyValueType | null {
-  if (value === null) return null;
+fromDriverScalar(value: unknown): MyValueType | null {
   // Parse and return the correct type
   return parsedValue;
 }

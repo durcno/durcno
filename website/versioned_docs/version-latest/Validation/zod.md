@@ -15,6 +15,8 @@ Durcno provides two main functions for Zod validation:
 
 Both functions automatically infer the correct schema based on your table's column definitions, handling nullability, defaults, and generated columns appropriately.
 
+Value modes are reflected in generated schemas; for example, string timestamp modes validate strings and `bigint` number modes validate safe integers.
+
 ```typescript
 import { createInsertSchema, createUpdateSchema } from "durcno/validators/zod";
 import { Users } from "./schema.ts";
