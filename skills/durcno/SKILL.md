@@ -1,6 +1,6 @@
 ---
 name: durcno
-description: Durcno usage guide for its PostgreSQL query builder and migration manager. Read first when defining schemas, tables, columns, enums, relations, indexes or constraints; writing SELECT, INSERT, UPDATE, DELETE, relational, join, aggregate, window, CTE, transaction, locking, prepared or raw SQL queries; validating with Zod; inferring types; or generating and applying migrations with the CLI. Points to bundled docs for details.
+description: Durcno usage guide for its PostgreSQL query builder and migration manager. Read first when defining schemas, tables, columns, enums, relations, indexes or constraints; writing SELECT, INSERT, UPDATE, DELETE, UNION, relational, join, aggregate, window, CTE, transaction, locking, prepared or raw SQL queries; validating with Zod; inferring types; or generating and applying migrations with the CLI. Points to bundled docs for details.
 ---
 
 # Durcno
@@ -19,6 +19,7 @@ The query-shape table is the quick decision map. The rest follows the project fl
 | Explicit columns, aggregates, `GROUP BY`, joins, CTEs           | `db.from(T).select(() => ({ ... }))`                        | Precise projection, full SQL control                       |
 | One inline value per row (count, exists, latest row)            | scalar subquery in `select`, `values`, or `set`             | No extra round-trip; stays inside the statement            |
 | Several dependent steps that would otherwise be separate awaits | `db.with()` CTEs                                            | One round-trip; DML and reads in the same statement        |
+| Combine or de-duplicate rows from several SELECTs               | `.union(other)` / `.unionAll(other)`                        | One statement; duplicates removed or kept                  |
 | One-off count, exists, first, distinct, or aggregate            | `$count`, `$exists`, `$first`, `$distinct`, `$sum`, …       | One call, no builder                                       |
 | The same query repeatedly with different values                 | `prepare()`, `Arg.number()`, `Arg.bigint()`, `Column.arg()` | SQL is compiled once and reused                            |
 | Many rows each needing different update values                  | `db.values()` with `update().from()`                        | One `UPDATE ... FROM` instead of a loop                    |
@@ -171,7 +172,7 @@ The examples below assume `db` and the schema above; imports are omitted where o
 
 ### SELECT
 
-Builder methods: `.select`, `.where`, `.orderBy`, `.groupBy`, `.having`, `.limit`, `.offset`, `.distinctOn`, `.innerJoin`, `.leftJoin`, `.crossJoin`, and `.forUpdate` with related lock methods. Projections can include columns, aliases, SQL functions, literals, `sql<T>` fragments, and scalar subqueries.
+Builder methods: `.select`, `.union`, `.unionAll`, `.where`, `.orderBy`, `.groupBy`, `.having`, `.limit`, `.offset`, `.distinctOn`, `.innerJoin`, `.leftJoin`, `.crossJoin`, and `.forUpdate` with related lock methods. Projections can include columns, aliases, SQL functions, literals, `sql<T>` fragments, and scalar subqueries.
 
 ```typescript
 const users = await db
@@ -183,6 +184,29 @@ const users = await db
 ```
 
 `select("*")` with joins includes every table but drops field names shared by two or more tables; project those explicitly. When mixing aggregates with non-aggregate columns, Durcno adds `GROUP BY` automatically; an explicit `.groupBy()` replaces it. An aggregate in `.where()` is rejected, because `WHERE` runs before grouping; use `.having()`.
+
+### Set operations
+
+`.union()` removes duplicate rows and `.unionAll()` keeps them. Both operate on select queries that return the same output columns in the same order; the first query names the result columns and owns row decoding.
+
+```typescript
+const admins = db
+  .from(Users)
+  .select(() => ({ id: Users.id, name: Users.name }))
+  .where(() => eq(Users.role, "admin"));
+
+const members = db
+  .from(Users)
+  .select(() => ({ id: Users.id, name: Users.name }))
+  .where(() => eq(Users.role, "user"));
+
+const rows = await admins
+  .union(members)
+  .orderBy(({ name }) => asc(name))
+  .limit(50);
+```
+
+Clauses added before `.union()` stay on that SELECT; clauses added after apply to the combined result. Order the combined result by output aliases only. A union is itself a select query, so it works as a CTE, scalar subquery, or `isIn` / `exists` source. Prepared operands must share the prepared flag. See `docs/CRUD/union.md`.
 
 ### Filters
 
@@ -267,7 +291,7 @@ const rows = await db.from(Users).leftJoin(Posts).on(() =>
 
 ### Scalar subqueries
 
-A single-column `db.from(...).select(...)` is a scalar expression anywhere a value is accepted: `select`, insert `values`, update `set`, comparisons, and SQL functions.
+A single-column `db.from(...).select(...)` — or a union that resolves to one column — is a scalar expression anywhere a value is accepted: `select`, insert `values`, update `set`, comparisons, and SQL functions.
 
 ```typescript
 const users = await db.from(Users).select(() => ({
@@ -469,6 +493,7 @@ Statements run sequentially and stop at the first error. `--json` prints one JSO
 - **CTEs:** attach with `db.with(cte)` before use; use CTEs as sources, never as write targets.
 - **Writes:** primary keys cannot be updated; `undefined` fields are omitted; aggregates in `set()` need a scalar subquery.
 - **Aggregates:** automatic `GROUP BY` covers non-aggregate projections; aggregates are rejected in `WHERE`, so use `HAVING`.
+- **Unions:** operands must select identical columns in the same order; the first query names the output and controls decoding; after a union, order only by output aliases.
 - **Locking:** only inside a transaction, and not with grouped, distinct, or set-operation queries.
 - **SQL defaults:** `.select()` callbacks build SQL expressions, so `??` and `||` see an object. Use `coalesce(...)` for SQL defaults.
 - **Transactions:** use `tx` for every statement in the callback; `db` runs outside the transaction.
@@ -485,7 +510,7 @@ Statements run sequentially and stop at the first error. `--json` prints one JSO
 
 ### Queries
 
-- SELECT, grouping, HAVING, pagination, DISTINCT ON, scalar subqueries: `docs/CRUD/overview.md`, `docs/CRUD/select.md`.
+- SELECT, grouping, HAVING, pagination, DISTINCT ON, scalar subqueries, set operations: `docs/CRUD/overview.md`, `docs/CRUD/select.md`, `docs/CRUD/union.md`.
 - Joins, JSON aggregation, relational queries: `docs/CRUD/joins.md`, `docs/CRUD/relational-query.md`.
 - Query shortcuts, INSERT, UPDATE, DELETE, upserts, returning: `docs/CRUD/query-shortcuts.md`, `docs/CRUD/insert.md`, `docs/CRUD/update.md`, `docs/CRUD/delete.md`.
 - CTEs, transactions, row locking, prepared statements, raw SQL: `docs/CRUD/with.md`, `docs/CRUD/transaction.md`, `docs/CRUD/locking.md`, `docs/CRUD/prepare.md`, `docs/CRUD/raw-sql.md`.

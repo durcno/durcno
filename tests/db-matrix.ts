@@ -38,6 +38,7 @@ export const databaseMatrix: Record<string, DatabaseMatrixEntry> = {
   "qb/subquery.test.ts": { image: "postgres:16-alpine", template: "qb" },
   "qb/textsearch.test.ts": { image: "postgres:16-alpine", template: "qb" },
   "qb/transactions.test.ts": { image: "postgres:18-alpine", template: "qb" },
+  "qb/union.test.ts": { image: "postgres:16-alpine", template: "qb" },
   "qb/update.test.ts": { image: "postgres:17-alpine", template: "qb" },
 
   "qb/compat/pg14.test.ts": { image: "postgres:14-alpine", template: "qb" },

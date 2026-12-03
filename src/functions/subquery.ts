@@ -2,21 +2,38 @@ import { is } from "../entity";
 import type { Filter } from "../filters";
 import { buildSelectItemConverter } from "../query-builders/helpers";
 import { type AnyArg, Arg } from "../query-builders/prepare";
-import type { Query, QueryContext } from "../query-builders/query";
-import type { WidenedSelectQuery } from "../query-builders/select";
+import type { AnyQuery, Query, QueryContext } from "../query-builders/query";
 import { Sql, toSqlValue } from "../sql";
 import type { AnyColumn, AnyScalarColumn } from "../table";
-import type { AnySubquery } from "../virtual-table";
+import type { RawRow } from "../types";
+import type { AnySelectableSource, AnySubquery } from "../virtual-table";
 import { type AnySqlFn, type InferValueType, SqlFn, setOwn } from "./index";
 
 /**
+ * Structural view of a select query — the parts subquery expressions use.
+ *
+ * Kept structural so both `SelectQuery` and `UnionQuery` satisfy it without
+ * coupling the subquery module to either builder class.
+ */
+export type SelectQueryLike<
+  TArg extends boolean = boolean,
+  TReturn = unknown,
+> = {
+  readonly $isSelectQuery: true;
+  readonly $prepare: TArg;
+  toQuery(parentQuery?: AnyQuery): AnyQuery;
+  getResolvedColumns(): Record<string, AnySelectableSource>;
+  handleRows(rows: RawRow[]): TReturn;
+};
+
+/**
  * Union of valid subquery types accepted by subquery functions:
- * - A `SelectQuery` instance (from `db.from(...).select(...)`)
+ * - A select query (`SelectQuery` or a combined `UnionQuery`)
  * - Any subquery instance satisfying `AnySubquery`
  * - A raw `Sql` instance (e.g. `sql\`SELECT 1 FROM ...\``)
  */
 export type SubqueryInput<TArg extends boolean = boolean> =
-  | WidenedSelectQuery<TArg>
+  | SelectQueryLike<TArg>
   | AnySubquery
   | Sql;
 
@@ -26,16 +43,17 @@ export type SubqueryInput<TArg extends boolean = boolean> =
 export type ExistsSubquery<TArg extends boolean = boolean> =
   SubqueryInput<TArg>;
 
-/**
- * Extracts the `TPrepare` argument flag from a subquery expression.
- */
-export type SubqueryHasArg<TSubquery> =
-  TSubquery extends WidenedSelectQuery<infer TArg> ? TArg : false;
+/** Extracts the prepared-argument flag from a subquery expression. */
+export type SubqueryHasArg<TSubquery> = TSubquery extends {
+  readonly $prepare: infer TArg extends boolean;
+}
+  ? TArg
+  : false;
 
 export type InSelectQuery<
   TArg extends boolean = boolean,
   TReturn = unknown,
-> = WidenedSelectQuery<TArg, Record<string, TReturn>[]>;
+> = SelectQueryLike<TArg, Record<string, TReturn>[]>;
 
 export type InSubquery<TReturn = unknown, TArg extends boolean = boolean> =
   | InSelectQuery<TArg, TReturn>
@@ -391,7 +409,7 @@ export type ScalarQueryOf<TValue, TPrepare extends boolean> = {
 };
 
 /** Input accepted by a scalar subquery expression. */
-export type ScalarSubqueryInput = WidenedSelectQuery<boolean> | Sql;
+export type ScalarSubqueryInput = SelectQueryLike<boolean> | Sql;
 
 /**
  * `(SELECT ...)` expression used as a scalar value; `null` when no row matches.
@@ -444,10 +462,10 @@ export class ScalarSubqueryFn<
   }
 }
 
-/** Detects a `SelectQuery` without importing the query-builder module. */
+/** Detects a select query without importing the query-builder module. */
 export function isSelectQuery(
   value: unknown,
-): value is WidenedSelectQuery<boolean> {
+): value is SelectQueryLike<boolean> {
   return (
     typeof value === "object" &&
     value !== null &&

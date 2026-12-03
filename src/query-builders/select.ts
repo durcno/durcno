@@ -60,6 +60,13 @@ import type { OrderExpression } from "./orderby-clause";
 import { type AnyArg, Arg } from "./prepare";
 import { type AnyQuery, Query } from "./query";
 import { QueryPromise } from "./query-promise";
+import {
+  type UnionEntry,
+  type UnionOperand,
+  UnionQuery,
+  type UnionRowMarker,
+  type UnionRowOf,
+} from "./union";
 
 // ============================================================================
 // View types — shared by all callback-based chain methods
@@ -215,6 +222,17 @@ type MergeJoinedColumns<
             : never
         >
       : Record<never, never>)
+>;
+
+/** Resolved output columns of a select query. */
+type SelectResolvedColumns<
+  TColumns extends Record<string, AnyColumn>,
+  TSelects,
+  TJoins,
+> = Prettify<
+  TSelects extends Record<string, unknown>
+    ? TSelects
+    : MergeJoinedColumns<TColumns, TJoins>
 >;
 
 /** Join flavours. `left` is the only one that makes the joined columns nullable. */
@@ -913,6 +931,9 @@ export class SelectQuery<
     ? InferSelectRow<TSelects>[keyof TSelects] | null
     : unknown;
 
+  /** Phantom row shape, used to type set-operation operands. */
+  declare readonly $selectRow: UnionRowMarker<UnionRowOf<TReturn>>;
+
   readonly #table: TableWithColumns<TTSchema, TTName, TColumns>;
   readonly #$select: TSelects;
   readonly #$distinctOn: StdTableColumn[] | undefined;
@@ -1193,6 +1214,74 @@ export class SelectQuery<
     ) as unknown as Omit<this, "offset">;
   }
 
+  /**
+   * Combines this query with another select query using `UNION`, removing
+   * duplicate rows.
+   *
+   * Both queries must select the same output columns in the same order; the
+   * first query names the result columns and supplies row conversion.
+   *
+   * @example
+   * ```ts
+   * active.union(archived);
+   * ```
+   */
+  union(
+    query: UnionOperand<TPrepare, UnionRowOf<TReturn>>,
+  ): UnionQuery<
+    TPrepare,
+    UnionRowOf<TReturn>,
+    SelectResolvedColumns<TColumns, TSelects, TJoins>
+  > {
+    return this.#union(query, false);
+  }
+
+  /**
+   * Combines this query with another select query using `UNION ALL`, keeping
+   * duplicate rows.
+   *
+   * @example
+   * ```ts
+   * recent.unionAll(archived);
+   * ```
+   */
+  unionAll(
+    query: UnionOperand<TPrepare, UnionRowOf<TReturn>>,
+  ): UnionQuery<
+    TPrepare,
+    UnionRowOf<TReturn>,
+    SelectResolvedColumns<TColumns, TSelects, TJoins>
+  > {
+    return this.#union(query, true);
+  }
+
+  /** Commits a set-operation operand with the chosen operator. */
+  #union(
+    query: UnionOperand<TPrepare, UnionRowOf<TReturn>>,
+    all: boolean,
+  ): UnionQuery<
+    TPrepare,
+    UnionRowOf<TReturn>,
+    SelectResolvedColumns<TColumns, TSelects, TJoins>
+  > {
+    return new UnionQuery<
+      TPrepare,
+      UnionRowOf<TReturn>,
+      SelectResolvedColumns<TColumns, TSelects, TJoins>
+    >(
+      [
+        { query: this as unknown as UnionEntry["query"], all: false },
+        { query: query as unknown as UnionEntry["query"], all },
+      ],
+      this.getResolvedColumns(),
+      undefined,
+      undefined,
+      undefined,
+      this.#executor,
+      this.#prepare,
+    );
+  }
+
   /** Adds `FOR UPDATE` — exclusive locks; conflicts with every other strength. */
   forUpdate(options?: LockOptions): Omit<this, LockMethods> {
     return this.#lock("update", options);
@@ -1451,16 +1540,12 @@ export class SelectQuery<
   /**
    * Returns the resolved output columns of this query.
    */
-  getResolvedColumns(): Prettify<
-    TSelects extends Record<string, unknown>
-      ? TSelects
-      : MergeJoinedColumns<TColumns, TJoins>
-  > {
+  getResolvedColumns(): SelectResolvedColumns<TColumns, TSelects, TJoins> {
     if (this.#$select) {
-      return { ...this.#$select } as Prettify<
-        TSelects extends Record<string, unknown>
-          ? TSelects
-          : MergeJoinedColumns<TColumns, TJoins>
+      return { ...this.#$select } as SelectResolvedColumns<
+        TColumns,
+        TSelects,
+        TJoins
       >;
     }
     const cols: Record<string, AnySelectableSource> = {
@@ -1469,11 +1554,7 @@ export class SelectQuery<
     this.#$joins?.forEach((j) => {
       Object.assign(cols, j.table._.columns);
     });
-    return cols as Prettify<
-      TSelects extends Record<string, unknown>
-        ? TSelects
-        : MergeJoinedColumns<TColumns, TJoins>
-    >;
+    return cols as SelectResolvedColumns<TColumns, TSelects, TJoins>;
   }
 
   handleRows(rows: RawRow[]) {

@@ -253,6 +253,12 @@ export type {
   LockOptions,
   SelectableItem,
 } from "./query-builders/select";
+export {
+  type UnionOperand,
+  type UnionOrderExpression,
+  UnionQuery,
+  type UnionRowOf,
+} from "./query-builders/union";
 export type {
   UpdateableItem,
   UpdateFromSource,
