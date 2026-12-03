@@ -291,19 +291,25 @@ const timeline = await db.from(Orders).select(() => ({
 
 ## String Functions
 
-String functions accept any string column (`varchar`, `text`, `char`) or the result of another string-producing function.
+String functions accept any string column (`varchar`, `text`, `char`), a text array column for the array functions, or the result of another string-producing function.
 
-| Function                  | SQL                    | Returns  | Description                                  |
-| ------------------------- | ---------------------- | -------- | -------------------------------------------- |
-| `length(expr)`            | `length(expr)`         | `number` | Number of characters in the string           |
-| `lower(expr)`             | `lower(expr)`          | `string` | Converts to lowercase                        |
-| `upper(expr)`             | `upper(expr)`          | `string` | Converts to uppercase                        |
-| `trim(expr)`              | `trim(expr)`           | `string` | Removes leading and trailing whitespace      |
-| `left(expr, n)`           | `left(expr, n)`        | `string` | First `n` characters of the string           |
-| `right(expr, n)`          | `right(expr, n)`       | `string` | Last `n` characters of the string            |
-| `position(expr, substr)`  | `strpos(expr, substr)` | `number` | 1-based position of `substr`; 0 if not found |
-| `concat(...exprs)`        | `concat(...)`          | `string` | Concatenates text representations of args    |
-| `concatWs(sep, ...exprs)` | `concat_ws(...)`       | `string` | Concatenates arguments with a separator      |
+| Function                                       | SQL                          | Returns    | Description                                   |
+| ---------------------------------------------- | ---------------------------- | ---------- | --------------------------------------------- |
+| `length(expr)`                                 | `length(expr)`               | `number`   | Number of characters in the string            |
+| `lower(expr)`                                  | `lower(expr)`                | `string`   | Converts to lowercase                         |
+| `upper(expr)`                                  | `upper(expr)`                | `string`   | Converts to uppercase                         |
+| `trim(expr)`                                   | `trim(expr)`                 | `string`   | Removes leading and trailing whitespace       |
+| `left(expr, n)`                                | `left(expr, n)`              | `string`   | First `n` characters of the string            |
+| `right(expr, n)`                               | `right(expr, n)`             | `string`   | Last `n` characters of the string             |
+| `position(expr, substr)`                       | `strpos(expr, substr)`       | `number`   | 1-based position of `substr`; 0 if not found  |
+| `substr(expr, start, count?)`                  | `substr(...)`                | `string`   | Extracts a substring                          |
+| `replace(expr, from, to)`                      | `replace(...)`               | `string`   | Replaces every occurrence of `from` with `to` |
+| `splitPart(expr, delimiter, n)`                | `split_part(...)`            | `string`   | Returns the nth delimited field               |
+| `stringToArray(expr, delimiter, nullString?)`  | `string_to_array(...)`       | `string[]` | Splits text into a text array                 |
+| `arrayToString(array, delimiter, nullString?)` | `array_to_string(...)`       | `string`   | Joins array elements with a delimiter         |
+| `regexpSplitToArray(expr, pattern, flags?)`    | `regexp_split_to_array(...)` | `string[]` | Splits text using a POSIX regular expression  |
+| `concat(...exprs)`                             | `concat(...)`                | `string`   | Concatenates text representations of args     |
+| `concatWs(sep, ...exprs)`                      | `concat_ws(...)`             | `string`   | Concatenates arguments with a separator       |
 
 ### `lower` / `upper`
 
@@ -381,6 +387,84 @@ await db
   .where(() => gt(position(Users.email, "@"), 5));
 ```
 
+### `substr`
+
+Extracts the substring starting at `start` (1-based), optionally limited to `count` characters. A `null` start or count returns `null`.
+
+```typescript
+import { substr } from "durcno";
+
+const result = await db.from(Users).select(() => ({
+  tail: substr(Users.username, 5),
+  prefix: substr(Users.username, 1, 3),
+}));
+```
+
+### `replace`
+
+Replaces every occurrence of `from` with `to`.
+
+```typescript
+import { replace } from "durcno";
+
+const result = await db.from(Users).select(() => ({
+  slug: replace(Users.username, " ", "-"),
+}));
+```
+
+### `splitPart`
+
+Splits `expr` on `delimiter` and returns the `n`th field. Fields are counted from one; a negative `n` counts from the end. A `null` argument returns `null`, and an out-of-range position returns an empty string.
+
+```typescript
+import { splitPart } from "durcno";
+
+const result = await db.from(Users).select(() => ({
+  user: splitPart(Users.email, "@", 1),
+  domain: splitPart(Users.email, "@", 2),
+  lastDomain: splitPart(Users.email, "@", -1),
+}));
+```
+
+### `stringToArray` / `arrayToString`
+
+`stringToArray` splits text into a `text[]`; `arrayToString` joins a text array into a string. Both accept an optional `nullString`. The optional value can be any text expression: a column, SQL function, raw `sql` fragment, prepared `Arg`, or literal.
+
+```typescript
+import { arrayToString, stringToArray } from "durcno";
+
+const result = await db.from(Users).select(() => ({
+  domains: stringToArray(Users.email, "@"),
+  joined: arrayToString(stringToArray(Users.email, "@"), " at "),
+}));
+```
+
+A `null` delimiter in `stringToArray` splits the string into individual characters. A non-null `nullString` turns matching fields into `null` elements, so the return type becomes `(string | null)[]`:
+
+```typescript
+stringToArray("a,,b", ",", ""); // ["a", null, "b"]
+```
+
+For `arrayToString`, `null` entries are omitted unless `nullString` is non-null. A `null` delimiter returns `null`. Text array columns are accepted directly:
+
+```typescript
+arrayToString(Posts.tags, ", "); // "typescript,postgres"
+arrayToString(["a", null, "b"], "-", "(none)"); // "a-(none)-b"
+```
+
+### `regexpSplitToArray`
+
+Splits text using a POSIX regular expression. A `null` pattern or `null` flags returns `null`. The optional `flags` accepts any text expression, including columns and raw `sql` fragments.
+
+```typescript
+import { regexpSplitToArray } from "durcno";
+
+const result = await db.from(Users).select(() => ({
+  words: regexpSplitToArray(Users.username, "[_\\s]+"),
+  caseInsensitive: regexpSplitToArray(Users.username, "USER", "i"),
+}));
+```
+
 ### `concat`
 
 Concatenates the text representations of all arguments into a single string. `null` arguments are ignored, matching PostgreSQL's `concat()` behavior. Arguments can be columns, SQL functions, raw `sql` expressions, prepared `Arg`s, or primitive values.
@@ -419,6 +503,8 @@ await db
   .select("*")
   .where(() => startsWith(lower(trim(Users.email)), "admin"));
 ```
+
+Array-returning functions compose as well: `arrayToString(stringToArray(Users.email, "@"), " at ")`.
 
 ---
 

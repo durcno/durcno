@@ -4,6 +4,7 @@ import {
   Arg,
   add,
   and,
+  arrayToString,
   asc,
   database,
   defineConfig,
@@ -123,6 +124,26 @@ describe("prepare", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].id).toBe(user.id);
     expect(rows[0].idb).toBe(user.id);
+  });
+
+  it("should bind a text array Arg through arrayToString", async () => {
+    await db
+      .insertInto(schema.Users)
+      .values(createTestUser({ username: "array_arg" }));
+
+    const selectPre = prepare({ tags: Arg.textArray() }, (args) =>
+      db
+        .prepare()
+        .from(schema.Users)
+        .select(() => ({ joined: arrayToString(args.tags, "-") }))
+        .limit(1),
+    );
+
+    const rows = await selectPre.run(db, {
+      tags: ["a", "b,c", null],
+    });
+
+    expect(rows[0].joined).toBe("a-b,c");
   });
 
   it("should cast prepared arguments in JSON builders", async () => {

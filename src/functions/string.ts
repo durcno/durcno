@@ -1,8 +1,10 @@
+import { parsePostgresArrayValue } from "../array";
+import type { Dimension } from "../columns/common";
 import { is } from "../entity";
 import { type AnyArg, Arg, type IsArg } from "../query-builders/prepare";
 import type { Query, QueryContext } from "../query-builders/query";
-import { Sql } from "../sql";
-import type { AnyScalarColumn } from "../table";
+import { escLiteral, Sql } from "../sql";
+import type { AnyColumn, AnyScalarColumn } from "../table";
 import type { Or } from "../types";
 import {
   type AnySqlFn,
@@ -15,6 +17,7 @@ import {
 import {
   type NormalizedOperand,
   type NormalizedTypedOperand,
+  normalizeScalar,
   normalizeScalarFn,
   normalizeScalars,
   normalizeTypedScalar,
@@ -32,6 +35,36 @@ export type TextExpr =
   | Sql<string>
   | null;
 
+/** Direct text operands for optional arguments; excludes scalar subqueries. */
+type OptionalTextExpr = Exclude<TextExpr, ScalarQueryLike>;
+
+/** A text-category column with array dimensions. */
+export type TextArrayColumn = AnyColumn & {
+  $: { PgType: "text" };
+  config: { dimension: Dimension<readonly (number | null)[]> };
+};
+
+/** A text array column, expression, literal, placeholder, or raw SQL. */
+export type TextArrayExpr =
+  | TextArrayColumn
+  | (AnySqlFn & { $: { PgType: "text[]" } })
+  | readonly (string | null)[]
+  | Arg<readonly string[]>
+  | Arg<readonly (string | null)[]>
+  | Sql<readonly (string | null)[]>
+  | null;
+
+/** Element type of `string_to_array` after a `null_string` is supplied. */
+type TextArrayElement<TNullString> = [TNullString] extends [null | undefined]
+  ? string
+  : string | null;
+
+/** Whether a text operand embeds, or is, a prepared placeholder. */
+type TextHasArg<T> = Or<IsArg<T>, HasArg<T>>;
+
+/** Columns referenced by a text operand; `never` for literals and placeholders. */
+type TextOperandColumns<T> = Extract<ExprColumns<T>, AnyColumn>;
+
 export type ConcatOperand =
   | AnyScalarColumn
   | AnySqlFn
@@ -46,6 +79,11 @@ export type ConcatOperand =
 
 /** A text operand after scalar-query normalization. */
 type NormalizedText<T> = NormalizedTypedOperand<T, "text">;
+
+/** A text operand after optional normalization. */
+type NormalizedOptionalText<T> = T extends undefined
+  ? undefined
+  : NormalizedText<T>;
 
 /** A concat operand after scalar-query normalization. */
 type NormalizedConcatOperand<T> = NormalizedOperand<T, AnySqlFn>;
@@ -65,6 +103,15 @@ function normalizeText<T extends TextExpr>(
   expr: TypedScalarArg<T, "text">,
 ): NormalizedText<T> {
   return normalizeTypedScalar(expr);
+}
+
+/** Normalizes an optional text operand, preserving `undefined`. */
+function normalizeOptionalText<T extends TextExpr>(
+  expr: T | undefined,
+): NormalizedText<T> | undefined {
+  return expr === undefined
+    ? undefined
+    : (normalizeScalar(expr) as NormalizedText<T>);
 }
 
 /** Normalizes a concat operand. */
@@ -96,6 +143,54 @@ function appendTextExpr(query: Query, expr: ConcatOperand, ctx?: QueryContext) {
     expr.toQuery(query, ctx);
   } else {
     (expr as AnyScalarColumn | AnySqlFn).toQuery(query, ctx);
+  }
+}
+
+/** Appends an integer literal, a prepared placeholder, or `NULL`. */
+function appendIntegerExpr(
+  query: Query,
+  value: number | Arg<number> | null,
+): void {
+  if (value === null) {
+    query.sql += "NULL";
+  } else if (is(value, Arg)) {
+    query.addArg(value);
+  } else {
+    query.sql += value.toString();
+  }
+}
+
+/** Renders a text array as a PostgreSQL array literal. */
+export function textArrayToSQL(
+  value: readonly (string | null)[] | null,
+): string {
+  if (value === null) return "NULL";
+  if (value.length === 0) return "ARRAY[]::text[]";
+  let sql = "ARRAY[";
+  for (let i = 0; i < value.length; i++) {
+    if (i !== 0) sql += ", ";
+    const item = value[i];
+    sql += item === null ? "NULL" : `'${escLiteral(item)}'`;
+  }
+  return `${sql}]`;
+}
+
+/** Appends a text array operand, casting a bare `NULL` to `text[]`. */
+function appendTextArrayExpr(
+  query: Query,
+  expr: TextArrayExpr,
+  ctx?: QueryContext,
+): void {
+  if (expr === null) {
+    query.sql += "NULL::text[]";
+  } else if (is(expr, Arg)) {
+    query.addArg(expr, expr.cast ?? "text[]");
+  } else if (Array.isArray(expr)) {
+    query.sql += textArrayToSQL(expr);
+  } else if (expr instanceof Sql) {
+    expr.toQuery(query, ctx);
+  } else {
+    (expr as TextArrayColumn | AnySqlFn).toQuery(query, ctx);
   }
 }
 
@@ -542,6 +637,519 @@ export function position<
   StrictFnReturn<[NormalizedText<TExpr>, TSearch], number>
 > {
   return new PositionFn(normalizeText(expr), search);
+}
+
+// ============================================================================
+// substr
+// ============================================================================
+
+/** SQL scalar expression `substr(expr, start[, count])`. */
+export class SubstrFn<
+  TExpr extends TextExpr,
+  TStart extends number | Arg<number> | null = number,
+  TCount extends number | Arg<number> | null | undefined = undefined,
+  TTsType = TCount extends undefined
+    ? StrictFnReturn<[TExpr, TStart], string>
+    : StrictFnReturn<[TExpr, TStart, TCount], string>,
+> extends SqlFn<
+  ExprColumns<TExpr>,
+  "scalar",
+  "text",
+  TTsType,
+  Or<TextHasArg<TExpr>, Or<IsArg<TStart>, IsArg<TCount>>>,
+  HasAggregateOf<TExpr>
+> {
+  constructor(
+    private readonly expr: TExpr,
+    private readonly start: TStart,
+    private readonly count?: TCount,
+  ) {
+    super(SqlFn._hasAggregate(expr), SqlFn._hasWindow(expr));
+  }
+
+  toDriverValue(value: TTsType | null): unknown {
+    return value;
+  }
+  toSQLValue(value: TTsType | null): string {
+    return SqlFn._stringToSQL(value as string | null);
+  }
+  fromDriverValue(value: unknown): TTsType | null {
+    return SqlFn._stringFromDriver(value) as TTsType | null;
+  }
+
+  toQuery(query: Query, ctx?: QueryContext): void {
+    query.sql += "substr(";
+    appendTextExpr(query, this.expr, ctx);
+    query.sql += ", ";
+    appendIntegerExpr(query, this.start);
+    const count = this.count;
+    if (count !== undefined) {
+      query.sql += ", ";
+      appendIntegerExpr(query, count as number | Arg<number> | null);
+    }
+    query.sql += ")";
+  }
+}
+
+/** Creates a `substr(expr, start)` expression extending to the end of the string. */
+export function substr<
+  TExpr extends TextExpr,
+  TStart extends number | Arg<number> | null,
+>(
+  expr: TypedScalarArg<TExpr, "text">,
+  start: TStart,
+): SubstrFn<
+  NormalizedText<TExpr>,
+  TStart,
+  undefined,
+  StrictFnReturn<[NormalizedText<TExpr>, TStart], string>
+>;
+/** Creates a `substr(expr, start, count)` expression. */
+export function substr<
+  TExpr extends TextExpr,
+  TStart extends number | Arg<number> | null,
+  TCount extends number | Arg<number> | null,
+>(
+  expr: TypedScalarArg<TExpr, "text">,
+  start: TStart,
+  count: TCount,
+): SubstrFn<
+  NormalizedText<TExpr>,
+  TStart,
+  TCount,
+  StrictFnReturn<[NormalizedText<TExpr>, TStart, TCount], string>
+>;
+export function substr<
+  TExpr extends TextExpr,
+  TStart extends number | Arg<number> | null,
+  TCount extends number | Arg<number> | null | undefined = undefined,
+>(
+  expr: TypedScalarArg<TExpr, "text">,
+  start: TStart,
+  count?: TCount,
+): SubstrFn<
+  NormalizedText<TExpr>,
+  TStart,
+  TCount,
+  TCount extends undefined
+    ? StrictFnReturn<[NormalizedText<TExpr>, TStart], string>
+    : StrictFnReturn<[NormalizedText<TExpr>, TStart, TCount], string>
+> {
+  return new SubstrFn(normalizeText(expr), start, count);
+}
+
+// ============================================================================
+// replace
+// ============================================================================
+
+/** SQL scalar expression `replace(expr, from, to)`. */
+export class ReplaceFn<
+  TExpr extends TextExpr,
+  TFrom extends TextExpr,
+  TTo extends TextExpr,
+  TTsType = StrictFnReturn<[TExpr, TFrom, TTo], string>,
+> extends SqlFn<
+  ExprColumns<TExpr> | ExprColumns<TFrom> | ExprColumns<TTo>,
+  "scalar",
+  "text",
+  TTsType,
+  Or<Or<TextHasArg<TExpr>, TextHasArg<TFrom>>, TextHasArg<TTo>>,
+  HasAggregateOf<TExpr | TFrom | TTo>
+> {
+  constructor(
+    private readonly expr: TExpr,
+    private readonly from: TFrom,
+    private readonly to: TTo,
+  ) {
+    super(
+      SqlFn._hasAggregate(expr) ||
+        SqlFn._hasAggregate(from) ||
+        SqlFn._hasAggregate(to),
+      SqlFn._hasWindow(expr) || SqlFn._hasWindow(from) || SqlFn._hasWindow(to),
+    );
+  }
+
+  toDriverValue(value: TTsType | null): unknown {
+    return value;
+  }
+  toSQLValue(value: TTsType | null): string {
+    return SqlFn._stringToSQL(value as string | null);
+  }
+  fromDriverValue(value: unknown): TTsType | null {
+    return SqlFn._stringFromDriver(value) as TTsType | null;
+  }
+
+  toQuery(query: Query, ctx?: QueryContext): void {
+    query.sql += "replace(";
+    appendTextExpr(query, this.expr, ctx);
+    query.sql += ", ";
+    appendTextExpr(query, this.from, ctx);
+    query.sql += ", ";
+    appendTextExpr(query, this.to, ctx);
+    query.sql += ")";
+  }
+}
+
+/** Creates a `replace(expr, from, to)` expression replacing every occurrence. */
+export function replace<
+  TExpr extends TextExpr,
+  TFrom extends TextExpr,
+  TTo extends TextExpr,
+>(
+  expr: TypedScalarArg<TExpr, "text">,
+  from: TypedScalarArg<TFrom, "text">,
+  to: TypedScalarArg<TTo, "text">,
+): ReplaceFn<
+  NormalizedText<TExpr>,
+  NormalizedText<TFrom>,
+  NormalizedText<TTo>,
+  StrictFnReturn<
+    [NormalizedText<TExpr>, NormalizedText<TFrom>, NormalizedText<TTo>],
+    string
+  >
+> {
+  return new ReplaceFn(
+    normalizeText(expr),
+    normalizeText(from),
+    normalizeText(to),
+  );
+}
+
+// ============================================================================
+// split_part
+// ============================================================================
+
+/** SQL scalar expression `split_part(expr, delimiter, n)`. */
+export class SplitPartFn<
+  TExpr extends TextExpr,
+  TDelimiter extends TextExpr,
+  TN extends number | Arg<number> | null = number,
+  TTsType = StrictFnReturn<[TExpr, TDelimiter, TN], string>,
+> extends SqlFn<
+  ExprColumns<TExpr> | ExprColumns<TDelimiter>,
+  "scalar",
+  "text",
+  TTsType,
+  Or<Or<TextHasArg<TExpr>, TextHasArg<TDelimiter>>, IsArg<TN>>,
+  HasAggregateOf<TExpr | TDelimiter>
+> {
+  constructor(
+    private readonly expr: TExpr,
+    private readonly delimiter: TDelimiter,
+    private readonly n: TN,
+  ) {
+    super(
+      SqlFn._hasAggregate(expr) || SqlFn._hasAggregate(delimiter),
+      SqlFn._hasWindow(expr) || SqlFn._hasWindow(delimiter),
+    );
+  }
+
+  toDriverValue(value: TTsType | null): unknown {
+    return value;
+  }
+  toSQLValue(value: TTsType | null): string {
+    return SqlFn._stringToSQL(value as string | null);
+  }
+  fromDriverValue(value: unknown): TTsType | null {
+    return SqlFn._stringFromDriver(value) as TTsType | null;
+  }
+
+  toQuery(query: Query, ctx?: QueryContext): void {
+    query.sql += "split_part(";
+    appendTextExpr(query, this.expr, ctx);
+    query.sql += ", ";
+    appendTextExpr(query, this.delimiter, ctx);
+    query.sql += ", ";
+    appendIntegerExpr(query, this.n);
+    query.sql += ")";
+  }
+}
+
+/** Creates a `split_part(expr, delimiter, n)` expression returning the nth field. */
+export function splitPart<
+  TExpr extends TextExpr,
+  TDelimiter extends TextExpr,
+  TN extends number | Arg<number> | null,
+>(
+  expr: TypedScalarArg<TExpr, "text">,
+  delimiter: TypedScalarArg<TDelimiter, "text">,
+  n: TN,
+): SplitPartFn<
+  NormalizedText<TExpr>,
+  NormalizedText<TDelimiter>,
+  TN,
+  StrictFnReturn<
+    [NormalizedText<TExpr>, NormalizedText<TDelimiter>, TN],
+    string
+  >
+> {
+  return new SplitPartFn(normalizeText(expr), normalizeText(delimiter), n);
+}
+
+// ============================================================================
+// string_to_array
+// ============================================================================
+
+/** SQL scalar expression `string_to_array(expr, delimiter[, nullString])`. */
+export class StringToArrayFn<
+  TExpr extends TextExpr,
+  TDelimiter extends TextExpr,
+  TNullString extends OptionalTextExpr | undefined = undefined,
+  TElement extends string | null = TextArrayElement<TNullString>,
+  TTsType = StrictFnReturn<[TExpr], TElement[]>,
+> extends SqlFn<
+  | ExprColumns<TExpr>
+  | ExprColumns<TDelimiter>
+  | TextOperandColumns<TNullString>,
+  "scalar",
+  "text[]",
+  TTsType,
+  Or<Or<TextHasArg<TExpr>, TextHasArg<TDelimiter>>, TextHasArg<TNullString>>,
+  HasAggregateOf<TExpr | TDelimiter | TNullString>
+> {
+  constructor(
+    private readonly expr: TExpr,
+    private readonly delimiter: TDelimiter,
+    private readonly nullString?: TNullString,
+  ) {
+    super(
+      SqlFn._hasAggregate(expr) ||
+        SqlFn._hasAggregate(delimiter) ||
+        SqlFn._hasAggregate(nullString),
+      SqlFn._hasWindow(expr) ||
+        SqlFn._hasWindow(delimiter) ||
+        SqlFn._hasWindow(nullString),
+    );
+  }
+
+  toDriverValue(value: TTsType | null): unknown {
+    return value;
+  }
+  toSQLValue(value: TTsType | null): string {
+    return textArrayToSQL(value as readonly (string | null)[] | null);
+  }
+  fromDriverValue(value: unknown): TTsType | null {
+    return parsePostgresArrayValue(value) as TTsType | null;
+  }
+
+  toQuery(query: Query, ctx?: QueryContext): void {
+    query.sql += "string_to_array(";
+    appendTextExpr(query, this.expr, ctx);
+    query.sql += ", ";
+    appendTextExpr(query, this.delimiter, ctx);
+    if (this.nullString !== undefined) {
+      query.sql += ", ";
+      appendTextExpr(query, this.nullString as TextExpr, ctx);
+    }
+    query.sql += ")";
+  }
+}
+
+/**
+ * Creates a `string_to_array(expr, delimiter[, nullString])` expression.
+ *
+ * A `null` delimiter splits into individual characters; a non-null
+ * `nullString` turns matching fields into `null` array elements.
+ */
+export function stringToArray<
+  TExpr extends TextExpr,
+  TDelimiter extends TextExpr,
+  TNullString extends OptionalTextExpr | undefined = undefined,
+>(
+  expr: TypedScalarArg<TExpr, "text">,
+  delimiter: TypedScalarArg<TDelimiter, "text">,
+  nullString?: TNullString,
+): StringToArrayFn<
+  NormalizedText<TExpr>,
+  NormalizedText<TDelimiter>,
+  NormalizedOptionalText<TNullString>,
+  TextArrayElement<NormalizedOptionalText<TNullString>>,
+  StrictFnReturn<
+    [NormalizedText<TExpr>],
+    TextArrayElement<NormalizedOptionalText<TNullString>>[]
+  >
+> {
+  return new StringToArrayFn(
+    normalizeText(expr),
+    normalizeText(delimiter),
+    normalizeOptionalText(nullString) as
+      | NormalizedOptionalText<TNullString>
+      | undefined,
+  );
+}
+
+// ============================================================================
+// array_to_string
+// ============================================================================
+
+/** SQL scalar expression `array_to_string(array, delimiter[, nullString])`. */
+export class ArrayToStringFn<
+  TArray extends TextArrayExpr,
+  TDelimiter extends TextExpr,
+  TNullString extends OptionalTextExpr | undefined = undefined,
+  TTsType = StrictFnReturn<[TArray, TDelimiter], string>,
+> extends SqlFn<
+  | ExprColumns<TArray>
+  | ExprColumns<TDelimiter>
+  | TextOperandColumns<TNullString>,
+  "scalar",
+  "text",
+  TTsType,
+  Or<Or<TextHasArg<TArray>, TextHasArg<TDelimiter>>, TextHasArg<TNullString>>,
+  HasAggregateOf<TArray | TDelimiter | TNullString>
+> {
+  constructor(
+    private readonly array: TArray,
+    private readonly delimiter: TDelimiter,
+    private readonly nullString?: TNullString,
+  ) {
+    super(
+      SqlFn._hasAggregate(array) ||
+        SqlFn._hasAggregate(delimiter) ||
+        SqlFn._hasAggregate(nullString),
+      SqlFn._hasWindow(array) ||
+        SqlFn._hasWindow(delimiter) ||
+        SqlFn._hasWindow(nullString),
+    );
+  }
+
+  toDriverValue(value: TTsType | null): unknown {
+    return value;
+  }
+  toSQLValue(value: TTsType | null): string {
+    return SqlFn._stringToSQL(value as string | null);
+  }
+  fromDriverValue(value: unknown): TTsType | null {
+    return SqlFn._stringFromDriver(value) as TTsType | null;
+  }
+
+  toQuery(query: Query, ctx?: QueryContext): void {
+    query.sql += "array_to_string(";
+    appendTextArrayExpr(query, this.array, ctx);
+    query.sql += ", ";
+    appendTextExpr(query, this.delimiter, ctx);
+    if (this.nullString !== undefined) {
+      query.sql += ", ";
+      appendTextExpr(query, this.nullString as TextExpr, ctx);
+    }
+    query.sql += ")";
+  }
+}
+
+/**
+ * Creates an `array_to_string(array, delimiter[, nullString])` expression.
+ *
+ * A `null` delimiter returns `null`; `null` array entries are omitted unless
+ * a non-null `nullString` replaces them.
+ */
+export function arrayToString<
+  TArray extends TextArrayExpr,
+  TDelimiter extends TextExpr,
+  TNullString extends OptionalTextExpr | undefined = undefined,
+>(
+  array: TArray,
+  delimiter: TypedScalarArg<TDelimiter, "text">,
+  nullString?: TNullString,
+): ArrayToStringFn<
+  TArray,
+  NormalizedText<TDelimiter>,
+  NormalizedOptionalText<TNullString>,
+  StrictFnReturn<[TArray, NormalizedText<TDelimiter>], string>
+> {
+  return new ArrayToStringFn(
+    array,
+    normalizeText(delimiter),
+    normalizeOptionalText(nullString) as
+      | NormalizedOptionalText<TNullString>
+      | undefined,
+  );
+}
+
+// ============================================================================
+// regexp_split_to_array
+// ============================================================================
+
+/** Result type of `regexp_split_to_array` with optional flags. */
+type RegexpSplitReturn<TExpr, TPattern, TFlags> = TFlags extends undefined
+  ? StrictFnReturn<[TExpr, TPattern], string[]>
+  : StrictFnReturn<[TExpr, TPattern, TFlags], string[]>;
+
+/** SQL scalar expression `regexp_split_to_array(expr, pattern[, flags])`. */
+export class RegexpSplitToArrayFn<
+  TExpr extends TextExpr,
+  TPattern extends TextExpr,
+  TFlags extends OptionalTextExpr | undefined = undefined,
+  TTsType = RegexpSplitReturn<TExpr, TPattern, TFlags>,
+> extends SqlFn<
+  ExprColumns<TExpr> | ExprColumns<TPattern> | TextOperandColumns<TFlags>,
+  "scalar",
+  "text[]",
+  TTsType,
+  Or<Or<TextHasArg<TExpr>, TextHasArg<TPattern>>, TextHasArg<TFlags>>,
+  HasAggregateOf<TExpr | TPattern | TFlags>
+> {
+  constructor(
+    private readonly expr: TExpr,
+    private readonly pattern: TPattern,
+    private readonly flags?: TFlags,
+  ) {
+    super(
+      SqlFn._hasAggregate(expr) ||
+        SqlFn._hasAggregate(pattern) ||
+        SqlFn._hasAggregate(flags),
+      SqlFn._hasWindow(expr) ||
+        SqlFn._hasWindow(pattern) ||
+        SqlFn._hasWindow(flags),
+    );
+  }
+
+  toDriverValue(value: TTsType | null): unknown {
+    return value;
+  }
+  toSQLValue(value: TTsType | null): string {
+    return textArrayToSQL(value as readonly (string | null)[] | null);
+  }
+  fromDriverValue(value: unknown): TTsType | null {
+    return parsePostgresArrayValue(value) as TTsType | null;
+  }
+
+  toQuery(query: Query, ctx?: QueryContext): void {
+    query.sql += "regexp_split_to_array(";
+    appendTextExpr(query, this.expr, ctx);
+    query.sql += ", ";
+    appendTextExpr(query, this.pattern, ctx);
+    if (this.flags !== undefined) {
+      query.sql += ", ";
+      appendTextExpr(query, this.flags as TextExpr, ctx);
+    }
+    query.sql += ")";
+  }
+}
+
+/** Creates a `regexp_split_to_array(expr, pattern[, flags])` expression. */
+export function regexpSplitToArray<
+  TExpr extends TextExpr,
+  TPattern extends TextExpr,
+  TFlags extends OptionalTextExpr | undefined = undefined,
+>(
+  expr: TypedScalarArg<TExpr, "text">,
+  pattern: TypedScalarArg<TPattern, "text">,
+  flags?: TFlags,
+): RegexpSplitToArrayFn<
+  NormalizedText<TExpr>,
+  NormalizedText<TPattern>,
+  NormalizedOptionalText<TFlags>,
+  RegexpSplitReturn<
+    NormalizedText<TExpr>,
+    NormalizedText<TPattern>,
+    NormalizedOptionalText<TFlags>
+  >
+> {
+  return new RegexpSplitToArrayFn(
+    normalizeText(expr),
+    normalizeText(pattern),
+    normalizeOptionalText(flags) as NormalizedOptionalText<TFlags> | undefined,
+  );
 }
 
 // ============================================================================

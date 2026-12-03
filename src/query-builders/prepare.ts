@@ -1,3 +1,4 @@
+import { parsePostgresArrayValue, serializePostgresArray } from "../array";
 import type { QueryExecutor } from "../connectors/common";
 import type { AnyDBorTX } from "../db";
 import { entityType } from "../symbols";
@@ -47,6 +48,24 @@ export class Arg<TType> {
       (value) => BigInt(value as string | number),
       "int8",
     );
+  }
+
+  /**
+   * Creates an Arg that accepts an array and serializes it into a PostgreSQL
+   * array literal, casting to the given SQL array type.
+   */
+  static array<TType extends BasicTypes>(cast: string) {
+    return new Arg<readonly TType[]>(
+      serializePostgresArray,
+      cast,
+      parsePostgresArrayValue,
+      cast,
+    );
+  }
+
+  /** Creates an Arg that accepts a `text[]` array. */
+  static textArray() {
+    return Arg.array<string | null>("text[]");
   }
 }
 

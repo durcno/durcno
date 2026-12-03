@@ -3,6 +3,7 @@ import {
   Arg,
   abs,
   add,
+  arrayToString,
   ceil,
   coalesce,
   concat,
@@ -32,16 +33,21 @@ import {
   position,
   power,
   querytree,
+  regexpSplitToArray,
+  replace,
   right,
   round,
   setweight,
   showTrgm,
   similarity,
+  splitPart,
   sql,
   stDistance,
   strictWordSimilarity,
+  stringToArray,
   strip,
   sub,
+  substr,
   sum,
   table,
   text,
@@ -59,7 +65,7 @@ import {
   websearchToTsquery,
   wordSimilarity,
 } from "durcno";
-import { db, Events, Users, XmlDocuments } from "./schema";
+import { db, Events, Posts, Users, XmlDocuments } from "./schema";
 import { type Equal, Expect } from "./utils";
 
 // Reads the inferred TypeScript result of a SQL expression
@@ -254,6 +260,174 @@ Expect<Equal<TsType<typeof concatBasic>, string>>();
 Expect<Equal<TsType<typeof concatWithId>, string>>();
 Expect<Equal<TsType<typeof concatWsBasic>, string>>();
 Expect<Equal<TsType<typeof concatWsNullSep>, null>>();
+
+// -----------------------------------------------------------------------------
+// Split and extract family
+// -----------------------------------------------------------------------------
+
+const splitEmail = splitPart(Users.email, "@", 1);
+const splitUsername = splitPart(Users.username, "_", 2);
+const splitNegative = splitPart(Users.username, "_", -1);
+const splitDelimiterColumn = splitPart(Users.email, Users.username, 1);
+const splitNullDelimiter = splitPart(Users.username, null, 1);
+const splitNullIndex = splitPart(Users.username, "_", null);
+const splitArgIndex = splitPart(Users.username, "_", Arg.number());
+
+Expect<Equal<TsType<typeof splitEmail>, string | null>>();
+Expect<Equal<TsType<typeof splitUsername>, string>>();
+Expect<Equal<TsType<typeof splitNegative>, string>>();
+Expect<Equal<TsType<typeof splitDelimiterColumn>, string | null>>();
+Expect<Equal<TsType<typeof splitNullDelimiter>, null>>();
+Expect<Equal<TsType<typeof splitNullIndex>, null>>();
+Expect<Equal<TsType<typeof splitArgIndex>, string>>();
+Expect<Equal<(typeof splitEmail)["$"]["Columns"], typeof Users.email>>();
+
+const splitParts = stringToArray(Users.username, ",");
+const splitNullableParts = stringToArray(Users.email, ",");
+const splitPartsWithNullString = stringToArray(Users.username, ",", "N/A");
+const splitPartsWithNullLiteral = stringToArray(Users.username, ",", null);
+const splitCharacterParts = stringToArray(Users.username, null);
+const splitWithNullableDelimiter = stringToArray(Users.username, Users.email);
+const splitWithNullStringColumn = stringToArray(
+  Users.username,
+  ",",
+  Users.email,
+);
+const splitWithNullStringSql = stringToArray(
+  Users.username,
+  ",",
+  sql<string>`'N/A'`,
+);
+const splitArgParts = stringToArray(Users.username, ",", strArg);
+
+Expect<Equal<TsType<typeof splitParts>, string[]>>();
+Expect<Equal<TsType<typeof splitNullableParts>, string[] | null>>();
+Expect<Equal<TsType<typeof splitPartsWithNullString>, (string | null)[]>>();
+Expect<Equal<TsType<typeof splitPartsWithNullLiteral>, string[]>>();
+Expect<Equal<TsType<typeof splitCharacterParts>, string[]>>();
+Expect<Equal<TsType<typeof splitWithNullableDelimiter>, string[]>>();
+Expect<Equal<TsType<typeof splitWithNullStringColumn>, (string | null)[]>>();
+Expect<Equal<TsType<typeof splitWithNullStringSql>, (string | null)[]>>();
+Expect<Equal<TsType<typeof splitArgParts>, (string | null)[]>>();
+Expect<Equal<(typeof splitPartsWithNullString)["$"]["HasArg"], false>>();
+Expect<Equal<(typeof splitArgParts)["$"]["HasArg"], true>>();
+Expect<
+  Equal<
+    (typeof splitWithNullStringColumn)["$"]["Columns"],
+    typeof Users.username | typeof Users.email
+  >
+>();
+
+const joinedTags = arrayToString(Posts.tags, ",");
+const joinedLiteral = arrayToString(["a", "b"], "-");
+const joinedLiteralNullString = arrayToString(["a", "b"], "-", null);
+const joinedWithNullStringColumn = arrayToString(Posts.tags, ",", Users.email);
+const joinedFromSplit = arrayToString(stringToArray(Users.username, ","), "-");
+const joinedNullOrEmpty = arrayToString(
+  stringToArray(Users.username, ",", ""),
+  "-",
+);
+const joinedTrigrams = arrayToString(showTrgm(Users.username), " ");
+const joinedNullArray = arrayToString(null, ",");
+const joinedNullDelimiter = arrayToString(Posts.tags, null);
+const joinedNullNullString = arrayToString(Posts.tags, ",", null);
+const joinedTextArrayArg = arrayToString(Arg.textArray(), "-");
+const joinedGenericTextArrayArg = arrayToString(
+  Arg.array<string>("text[]"),
+  "-",
+);
+
+Expect<Equal<TsType<typeof joinedTags>, string | null>>();
+Expect<Equal<TsType<typeof joinedLiteral>, string>>();
+Expect<Equal<TsType<typeof joinedLiteralNullString>, string>>();
+Expect<Equal<TsType<typeof joinedWithNullStringColumn>, string | null>>();
+Expect<Equal<TsType<typeof joinedFromSplit>, string>>();
+Expect<Equal<TsType<typeof joinedNullOrEmpty>, string>>();
+Expect<Equal<TsType<typeof joinedTrigrams>, string>>();
+Expect<Equal<TsType<typeof joinedNullArray>, null>>();
+Expect<Equal<TsType<typeof joinedNullDelimiter>, null>>();
+Expect<Equal<TsType<typeof joinedNullNullString>, string | null>>();
+Expect<Equal<TsType<typeof joinedTextArrayArg>, string>>();
+Expect<Equal<TsType<typeof joinedGenericTextArrayArg>, string>>();
+Expect<Equal<(typeof joinedTags)["$"]["Columns"], typeof Posts.tags>>();
+Expect<Equal<(typeof joinedTextArrayArg)["$"]["HasArg"], true>>();
+
+const regexpParts = regexpSplitToArray(Users.username, "[_\\s]+");
+const regexpNullableParts = regexpSplitToArray(Users.email, "[_\\s]+");
+const regexpPartsWithFlags = regexpSplitToArray(Users.username, "_", "i");
+const regexpNullFlags = regexpSplitToArray(Users.username, "_", null);
+const regexpWithFlagsColumn = regexpSplitToArray(
+  Users.username,
+  "_",
+  Users.email,
+);
+const regexpArgFlags = regexpSplitToArray(Users.username, "_", strArg);
+
+Expect<Equal<TsType<typeof regexpParts>, string[]>>();
+Expect<Equal<TsType<typeof regexpNullableParts>, string[] | null>>();
+Expect<Equal<TsType<typeof regexpPartsWithFlags>, string[]>>();
+Expect<Equal<TsType<typeof regexpNullFlags>, null>>();
+Expect<Equal<TsType<typeof regexpWithFlagsColumn>, string[] | null>>();
+Expect<Equal<TsType<typeof regexpArgFlags>, string[]>>();
+Expect<Equal<(typeof regexpArgFlags)["$"]["HasArg"], true>>();
+
+const substrTail = substr(Users.username, 3);
+const substrSlice = substr(Users.username, 2, 4);
+const substrNullable = substr(Users.email, 2, 4);
+const substrNullStart = substr(Users.username, null);
+const substrNullCount = substr(Users.username, 2, null);
+const substrArgStart = substr(Users.username, Arg.number());
+const substrArgCount = substr(Users.username, 1, Arg.number());
+
+Expect<Equal<TsType<typeof substrTail>, string>>();
+Expect<Equal<TsType<typeof substrSlice>, string>>();
+Expect<Equal<TsType<typeof substrNullable>, string | null>>();
+Expect<Equal<TsType<typeof substrNullStart>, null>>();
+Expect<Equal<TsType<typeof substrNullCount>, null>>();
+Expect<Equal<TsType<typeof substrArgStart>, string>>();
+Expect<Equal<TsType<typeof substrArgCount>, string>>();
+
+const replacedUsername = replace(Users.username, "_", " ");
+const replacedEmail = replace(Users.email, "@", " at ");
+const replacedFromColumn = replace(Users.username, Users.username, Users.email);
+const replacedNullFrom = replace(Users.username, null, "x");
+const replacedNullTo = replace(Users.username, "_", null);
+
+Expect<Equal<TsType<typeof replacedUsername>, string>>();
+Expect<Equal<TsType<typeof replacedEmail>, string | null>>();
+Expect<Equal<TsType<typeof replacedFromColumn>, string | null>>();
+Expect<Equal<TsType<typeof replacedNullFrom>, null>>();
+Expect<Equal<TsType<typeof replacedNullTo>, null>>();
+
+// @ts-expect-error - a text array column is not a scalar text expression
+splitPart(Posts.tags, ",", 1);
+
+// @ts-expect-error - string_to_array expects a scalar text expression
+stringToArray(Posts.tags, ",");
+
+// @ts-expect-error - array_to_string expects a text array
+arrayToString(Users.username, ",");
+
+// @ts-expect-error - splitPart index must be a number
+splitPart(Users.username, "_", "1");
+
+// @ts-expect-error - substr start must be a number
+substr(Users.username, "1");
+
+// @ts-expect-error - replace expects text operands
+replace(Users.username, 1, "x");
+
+// @ts-expect-error - regexpSplitToArray pattern must be text
+regexpSplitToArray(Users.username, 1);
+
+// @ts-expect-error - optional nullString must be text
+stringToArray(Users.username, ",", Users.id);
+
+// @ts-expect-error - optional nullString must be text
+arrayToString(Posts.tags, ",", Users.id);
+
+// @ts-expect-error - optional flags must be text
+regexpSplitToArray(Users.username, "_", Users.id);
 
 // -----------------------------------------------------------------------------
 // Sql and bigint operands

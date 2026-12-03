@@ -153,13 +153,19 @@ export {
 } from "./functions/pgvector";
 export { stDistance } from "./functions/postgis";
 export {
+  arrayToString,
   concat,
   concatWs,
   left,
   length,
   lower,
   position,
+  regexpSplitToArray,
+  replace,
   right,
+  splitPart,
+  stringToArray,
+  substr,
   trim,
   upper,
 } from "./functions/string";

@@ -1,4 +1,5 @@
 import * as z from "zod";
+import { parsePostgresArrayString } from "../array";
 import type { CheckExpression } from "../constraints/check";
 import type { AnyFilter } from "../filters/index";
 import { SqlFn, type StdSqlFn } from "../functions";
@@ -715,79 +716,12 @@ export abstract class Column<
     // PostgreSQL may return arrays as strings for certain types (like enum arrays)
     let arr: unknown[];
     if (typeof value === "string") {
-      arr = this.#parsePostgresArrayString(value);
+      arr = parsePostgresArrayString(value);
     } else {
       arr = value as unknown[];
     }
 
     return this.#fromDriverArray(arr, 0, mode) as this["ValType"] | null;
-  }
-
-  /**
-   * Parses a PostgreSQL array string format like {val1,val2,val3} into a JavaScript array.
-   * Handles nested arrays and quoted strings.
-   */
-  #parsePostgresArrayString(str: string): unknown[] {
-    // Handle empty array
-    if (str === "{}") return [];
-
-    // Remove outer braces
-    const inner = str.slice(1, -1);
-
-    // Parse the elements
-    const result: unknown[] = [];
-    let depth = 0;
-    let current = "";
-    let inQuotes = false;
-
-    for (let i = 0; i < inner.length; i++) {
-      const char = inner[i];
-
-      if (char === '"' && (i === 0 || inner[i - 1] !== "\\")) {
-        inQuotes = !inQuotes;
-        current += char;
-      } else if (!inQuotes && char === "{") {
-        depth++;
-        current += char;
-      } else if (!inQuotes && char === "}") {
-        depth--;
-        current += char;
-      } else if (!inQuotes && char === "," && depth === 0) {
-        result.push(this.#parsePostgresArrayElement(current));
-        current = "";
-      } else {
-        current += char;
-      }
-    }
-
-    if (current) {
-      result.push(this.#parsePostgresArrayElement(current));
-    }
-
-    return result;
-  }
-
-  /**
-   * Parses a single element from a PostgreSQL array string.
-   */
-  #parsePostgresArrayElement(element: string): unknown {
-    // If it's a nested array
-    if (element.startsWith("{") && element.endsWith("}")) {
-      return this.#parsePostgresArrayString(element);
-    }
-
-    // If it's a quoted string, remove quotes and unescape
-    if (element.startsWith('"') && element.endsWith('"')) {
-      return element.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, "\\");
-    }
-
-    // Handle NULL
-    if (element === "NULL") {
-      return null;
-    }
-
-    // Return as-is (for unquoted strings like enum values)
-    return element;
   }
 
   /**

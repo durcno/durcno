@@ -185,6 +185,7 @@ export const ArticlesRelations = relations(Articles, () => ({
 export const Documents = table("public", "documents", {
   id: pk(),
   title: varchar({ length: 100 }),
+  tags: varchar({ length: 50, dimension: array() }),
   stamps: timestamptz({ dimension: array() }),
 });
 

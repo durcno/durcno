@@ -1,6 +1,6 @@
+import { parsePostgresArrayValue } from "../array";
 import type { IsArg } from "../query-builders/prepare";
 import type { Query, QueryContext } from "../query-builders/query";
-import { escLiteral } from "../sql";
 import type { Or } from "../types";
 import {
   appendOperand,
@@ -10,7 +10,7 @@ import {
   SqlFn,
   type StrictFnReturn,
 } from "./index";
-import type { TextExpr } from "./string";
+import { type TextExpr, textArrayToSQL } from "./string";
 import {
   type NormalizedTypedOperand,
   normalizeTypedScalar,
@@ -162,16 +162,10 @@ export class ShowTrgmFn<
     return value;
   }
   toSQLValue(value: TTsType | null): string {
-    if (value === null) return "NULL";
-    const items = value as string[];
-    const literals: string[] = [];
-    for (const item of items) {
-      literals.push(`'${escLiteral(item)}'`);
-    }
-    return `ARRAY[${literals.join(", ")}]`;
+    return textArrayToSQL(value as readonly (string | null)[] | null);
   }
   fromDriverValue(value: unknown): TTsType | null {
-    return (Array.isArray(value) ? value : null) as TTsType | null;
+    return parsePostgresArrayValue(value) as TTsType | null;
   }
 
   toQuery(query: Query, ctx?: QueryContext): void {

@@ -2,6 +2,7 @@ import {
   type $Client,
   abs,
   add,
+  arrayToString,
   caseWhen,
   ceil,
   coalesce,
@@ -24,10 +25,16 @@ import {
   numNulls,
   position,
   power,
+  regexpSplitToArray,
+  replace,
   right,
   round,
+  showTrgm,
+  splitPart,
   sql,
+  stringToArray,
   sub,
+  substr,
   trim,
   trunc,
   upper,
@@ -112,6 +119,115 @@ describe("String and Numeric Functions", () => {
     expect(result[0].l).toBe("tEsT");
     expect(result[0].r).toBe(".com");
     expect(result[0].pos).toBe(5); // 1-indexed in Postgres
+  });
+
+  it("array-returning functions parse PostgreSQL array strings", () => {
+    expect(
+      stringToArray(schema.Users.email, ",").fromDriverValue("{a,b}"),
+    ).toEqual(["a", "b"]);
+    expect(
+      regexpSplitToArray(schema.Users.email, ",").fromDriverValue("{a,b}"),
+    ).toEqual(["a", "b"]);
+    expect(showTrgm(schema.Users.email).fromDriverValue('{"a","b"}')).toEqual([
+      "a",
+      "b",
+    ]);
+    expect(showTrgm(schema.Users.email).toSQLValue([])).toBe("ARRAY[]::text[]");
+    expect(showTrgm(schema.Users.email).toSQLValue(["a", "b"])).toBe(
+      "ARRAY['a', 'b']",
+    );
+  });
+
+  it("Split and extract string functions evaluate correctly", async () => {
+    const [user] = await db
+      .insertInto(schema.Users)
+      .values([
+        createTestUser({
+          username: "split_user",
+          email: "first.last@example.com",
+        }),
+      ])
+      .returning({ id: true });
+
+    const [result] = await db
+      .from(schema.Users)
+      .select(() => ({
+        first: splitPart(schema.Users.email, "@", 1),
+        domain: splitPart(schema.Users.email, "@", 2),
+        lastDomain: splitPart(schema.Users.email, "@", -1),
+        afterDot: splitPart(schema.Users.email, ".", 2),
+        charParts: stringToArray(schema.Users.username, null),
+        emailParts: stringToArray(schema.Users.email, "@"),
+        withNullStrings: stringToArray("a,,b", ",", ""),
+        withColumnNullString: stringToArray(
+          "a,split_user,b",
+          ",",
+          schema.Users.username,
+        ),
+        roundTrip: arrayToString(
+          stringToArray(schema.Users.email, "@"),
+          " at ",
+        ),
+        fromNulls: arrayToString(stringToArray("a,,b", ",", ""), "-"),
+        replacedNulls: arrayToString(
+          stringToArray("a,,b", ",", ""),
+          "-",
+          "(none)",
+        ),
+        joinedWithColumnNullString: arrayToString(
+          ["a", null, "b"],
+          "-",
+          schema.Users.username,
+        ),
+        literalNulls: arrayToString(["a", null, "b"], "-"),
+        literalNullString: arrayToString(["a", null, "b"], "-", null),
+        regexParts: regexpSplitToArray(schema.Users.email, "[@.]"),
+        usernameTail: substr(schema.Users.username, 7),
+        usernamePrefix: substr(schema.Users.username, 1, 5),
+        replaced: replace(schema.Users.username, "_", " "),
+        nullSplit: splitPart(null, "@", 1),
+        nullJoined: arrayToString(null, ","),
+      }))
+      .where(() => eq(schema.Users.id, user.id));
+
+    expect(result.first).toBe("first.last");
+    expect(result.domain).toBe("example.com");
+    expect(result.lastDomain).toBe("example.com");
+    expect(result.afterDot).toBe("last@example");
+    expect(result.charParts).toEqual("split_user".split(""));
+    expect(result.emailParts).toEqual(["first.last", "example.com"]);
+    expect(result.withNullStrings).toEqual(["a", null, "b"]);
+    expect(result.withColumnNullString).toEqual(["a", null, "b"]);
+    expect(result.roundTrip).toBe("first.last at example.com");
+    expect(result.fromNulls).toBe("a-b");
+    expect(result.replacedNulls).toBe("a-(none)-b");
+    expect(result.joinedWithColumnNullString).toBe("a-split_user-b");
+    expect(result.literalNulls).toBe("a-b");
+    expect(result.literalNullString).toBe("a-b");
+    expect(result.regexParts).toEqual(["first", "last", "example", "com"]);
+    expect(result.usernameTail).toBe("user");
+    expect(result.usernamePrefix).toBe("split");
+    expect(result.replaced).toBe("split user");
+    expect(result.nullSplit).toBeNull();
+    expect(result.nullJoined).toBeNull();
+  });
+
+  it("array_to_string evaluates a text array column", async () => {
+    const [doc] = await db
+      .insertInto(schema.Documents)
+      .values({ title: "split-doc", tags: ["alpha", "beta"] })
+      .returning({ id: true });
+
+    const [row] = await db
+      .from(schema.Documents)
+      .select(() => ({
+        joined: arrayToString(schema.Documents.tags, "-"),
+        labelled: arrayToString(schema.Documents.tags, "-", "(none)"),
+      }))
+      .where(() => eq(schema.Documents.id, doc.id));
+
+    expect(row.joined).toBe("alpha-beta");
+    expect(row.labelled).toBe("alpha-beta");
   });
 
   it("Numeric functions evaluate correctly", async () => {

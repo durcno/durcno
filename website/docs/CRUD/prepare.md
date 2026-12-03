@@ -44,7 +44,7 @@ Prepared queries does not provide runtime validation of argument type. Make sure
 
 ## How It Works
 
-1. **Define arguments**: Create argument placeholders using `Column.arg()` or `Arg.number()` / `Arg.bigint()`
+1. **Define arguments**: Create argument placeholders using `Column.arg()`, `Arg.number()`, `Arg.bigint()`, `Arg.array()`, or `Arg.textArray()`
 2. **Build the query**: Use `db.prepare()` with the appropriate builder (`from()`, `insert()`, `update()`, `delete()`, or `query()`)
 3. **Wrap with prepare**: Pass arguments and query builder to `prepare()`
 4. **Execute**: Call `.run(db, values)` to execute with specific values
@@ -438,6 +438,33 @@ const paginatedUsers = prepare(
 const page = await paginatedUsers.run(db, { lim: 10n, off: 20n });
 ```
 
+## Array Arguments
+
+Use `Arg.textArray()` for `text[]` values, or `Arg.array(cast)` for another array type. Values are serialized into a PostgreSQL array literal and cast to the requested SQL array type.
+
+```typescript
+import { Arg, arrayToString, prepare } from "durcno";
+import { db } from "./db/index.ts";
+import { Users } from "./db/schema.ts";
+
+const joinTags = prepare({ tags: Arg.textArray() }, (args) => {
+  return db
+    .prepare()
+    .from(Users)
+    .select(() => ({ tags: arrayToString(args.tags, ", ") }));
+});
+
+const rows = await joinTags.run(db, {
+  tags: ["typescript", "postgres"],
+});
+```
+
+Use `Arg.array()` with an explicit SQL array cast for other element types:
+
+```typescript
+const ids = Arg.array<number | null>("int8[]");
+```
+
 ## Prepared Arguments in `sql` Tagged Templates
 
 You can interpolate prepared arguments (`Arg`) directly into `sql` tagged template expressions when defining a prepared query builder statement:
@@ -514,6 +541,22 @@ Creates an argument placeholder that accepts a JS `bigint`. Use with `.limit()` 
 
 ```typescript
 const arg = Arg.bigint();
+```
+
+### `Arg.array(cast)`
+
+Creates an argument placeholder that accepts an array and serializes it into a PostgreSQL array literal, cast to the given SQL array type.
+
+```typescript
+const ids = Arg.array<number | null>("int8[]");
+```
+
+### `Arg.textArray()`
+
+Creates an argument placeholder that accepts a text array and casts it to `text[]`.
+
+```typescript
+const tags = Arg.textArray();
 ```
 
 ### `PrepareStatement.run(db, values)`
