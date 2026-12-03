@@ -11,8 +11,6 @@ export class BooleanColumn<TConfig extends BooleanConfig> extends Column<
   BooleanValType,
   "boolean"
 > {
-  static readonly id = "Column.Boolean";
-
   get sqlTypeScalar() {
     return "boolean";
   }

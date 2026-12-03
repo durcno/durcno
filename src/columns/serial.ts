@@ -16,8 +16,6 @@ export class SerialColumn<TConfig extends SerialConfig> extends Column<
   SerialValType,
   "numeric"
 > {
-  static readonly id = "Column.Serial";
-
   constructor(config: TConfig) {
     // Pass config with internal type forcing
     super(config as SerialInternalConfig<TConfig>);

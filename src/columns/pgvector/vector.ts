@@ -13,7 +13,6 @@ export class VectorColumn<TConfig extends VectorConfig> extends Column<
   number[],
   "numeric"
 > {
-  static readonly id = "Column.Vector";
   readonly #dimensions: TConfig["dimensions"];
 
   constructor(config: TConfig) {

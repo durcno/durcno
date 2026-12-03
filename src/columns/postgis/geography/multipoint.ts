@@ -38,7 +38,6 @@ export class MultiPointColumn<TConfig extends MultiPointConfig> extends Column<
   GetValType<TConfig["format"]>,
   "geography"
 > {
-  static readonly id = "Column.Geography.MultiPoint";
   readonly #srid: number;
   readonly #as: TConfig["format"];
   readonly #hasZ: boolean;

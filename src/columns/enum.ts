@@ -10,7 +10,6 @@ export class EnumedColumn<
   TValue extends string,
   TConfig extends EnumedConfig,
 > extends Column<TConfig, TValue, "text"> {
-  static readonly id = "Column.Enumed";
   readonly #enum: Enum<TValue>;
 
   constructor(enm: Enum<TValue>, config: TConfig) {

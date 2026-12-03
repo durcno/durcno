@@ -126,7 +126,6 @@ export abstract class BaseTimestampColumn<
 export class TimestampColumn<
   TConfig extends TimestampConfig,
 > extends BaseTimestampColumn<TConfig> {
-  static readonly id = "Column.Timestamp";
   readonly #withTimezone: boolean;
 
   constructor(config: TConfig) {

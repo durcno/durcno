@@ -9,8 +9,6 @@ type DoublePrecisionConfig = ColumnConfig;
 export class DoublePrecisionColumn<
   TConfig extends DoublePrecisionConfig,
 > extends Column<TConfig, DoublePrecisionValType, "float"> {
-  static readonly id = "Column.DoublePrecision";
-
   get sqlTypeScalar() {
     return "double precision";
   }

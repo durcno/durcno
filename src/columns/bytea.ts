@@ -11,8 +11,6 @@ export class ByteaColumn<TConfig extends ByteaConfig> extends Column<
   ByteaValType,
   "bytea"
 > {
-  static readonly id = "Column.Bytea";
-
   get sqlTypeScalar() {
     return "bytea";
   }

@@ -18,8 +18,6 @@ export class SmallserialColumn<
   SmallserialValType,
   "numeric"
 > {
-  static readonly id = "Column.Smallserial";
-
   constructor(config: TConfig) {
     // Pass config with internal type forcing
     super(config as SmallserialInternalConfig<TConfig>);

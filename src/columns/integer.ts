@@ -11,8 +11,6 @@ export class IntegerColumn<TConfig extends IntegerConfig> extends Column<
   IntegerValType,
   "numeric"
 > {
-  static readonly id = "Column.Integer";
-
   get sqlTypeScalar() {
     return "integer";
   }

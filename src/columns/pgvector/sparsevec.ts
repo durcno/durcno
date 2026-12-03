@@ -12,7 +12,6 @@ export class SparsevecColumn<TConfig extends SparsevecConfig> extends Column<
   string,
   "string"
 > {
-  static readonly id = "Column.Sparsevec";
   readonly #dimensions: number | undefined;
 
   constructor(config: TConfig) {

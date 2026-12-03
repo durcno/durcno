@@ -34,7 +34,6 @@ export class DateColumn<TConfig extends DateConfig> extends Column<
   DateValType<TConfig>,
   "datetime"
 > {
-  static readonly id = "Column.Date";
   readonly #mode: DateMode;
 
   constructor(config: TConfig) {

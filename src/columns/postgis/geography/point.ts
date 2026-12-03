@@ -34,7 +34,6 @@ export class PointColumn<TConfig extends PointConfig> extends Column<
   GetValType<TConfig["format"]>,
   "geography"
 > {
-  static readonly id = "Column.Geography.Point";
   readonly #srid: number;
   readonly #format: TConfig["format"];
   readonly #hasZ: boolean;

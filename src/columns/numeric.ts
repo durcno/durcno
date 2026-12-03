@@ -102,7 +102,6 @@ export class NumericColumn<TConfig extends NumericConfig> extends Column<
   NumericValType<TConfig>,
   "numeric"
 > {
-  static readonly id = "Column.Numeric";
   readonly #precision?: number;
   readonly #scale?: number;
   readonly #mode: NumericMode;

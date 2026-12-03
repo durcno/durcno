@@ -11,8 +11,6 @@ export class RealColumn<TConfig extends RealConfig> extends Column<
   RealValType,
   "float"
 > {
-  static readonly id = "Column.Real";
-
   get sqlTypeScalar() {
     return "real";
   }

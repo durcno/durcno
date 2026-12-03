@@ -126,8 +126,6 @@ export abstract class BaseBigintColumn<
 export class BigintColumn<
   TConfig extends BigintConfig,
 > extends BaseBigintColumn<TConfig> {
-  static readonly id = "Column.Bigint";
-
   get sqlTypeScalar() {
     return "bigint";
   }

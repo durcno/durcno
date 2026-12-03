@@ -11,8 +11,6 @@ export class InetColumn<TConfig extends InetConfig> extends Column<
   InetValType,
   "text"
 > {
-  static readonly id = "Column.Inet";
-
   get sqlTypeScalar() {
     return "inet";
   }

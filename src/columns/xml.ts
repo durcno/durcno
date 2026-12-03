@@ -11,8 +11,6 @@ export class XmlColumn<TConfig extends XmlConfig> extends Column<
   XmlValType,
   "xml"
 > {
-  static readonly id = "Column.Xml";
-
   get sqlTypeScalar() {
     return "xml";
   }

@@ -11,8 +11,6 @@ export class SmallintColumn<TConfig extends SmallintConfig> extends Column<
   SmallintValType,
   "numeric"
 > {
-  static readonly id = "Column.Smallint";
-
   get sqlTypeScalar() {
     return "smallint";
   }

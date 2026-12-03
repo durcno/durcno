@@ -6,8 +6,6 @@ type TimestamptzConfig = TimestampBaseConfig;
 export class TimestamptzColumn<
   TConfig extends TimestamptzConfig,
 > extends BaseTimestampColumn<TConfig> {
-  static readonly id = "Column.Timestamptz";
-
   protected get isZoned() {
     return true;
   }

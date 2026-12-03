@@ -11,8 +11,6 @@ export class TextColumn<TConfig extends TextConfig> extends Column<
   TextValType,
   "text"
 > {
-  static readonly id = "Column.Text";
-
   get sqlTypeScalar() {
     return "text";
   }

@@ -14,7 +14,6 @@ export class CharColumn<TConfig extends CharConfig> extends Column<
   CharValType,
   "text"
 > {
-  static readonly id = "Column.Char";
   readonly #length: number;
 
   constructor(config: TConfig) {

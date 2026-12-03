@@ -21,7 +21,6 @@ export class BitColumn<TConfig extends BitConfig> extends Column<
   string,
   "string"
 > {
-  static readonly id = "Column.Bit";
   readonly #length: number | undefined;
 
   constructor(config: TConfig) {

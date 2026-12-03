@@ -24,7 +24,6 @@ export class TimeColumn<TConfig extends TimeConfig> extends Column<
   TimeValType,
   "time"
 > {
-  static readonly id = "Column.Time";
   readonly #withTimezone: boolean;
   readonly #precision: number | undefined;
 

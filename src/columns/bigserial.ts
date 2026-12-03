@@ -12,8 +12,6 @@ type BigserialInternalConfig<TConfig extends BigserialConfig> = TConfig & {
 export class BigserialColumn<
   TConfig extends BigserialConfig,
 > extends BaseBigintColumn<BigserialInternalConfig<TConfig>> {
-  static readonly id = "Column.Bigserial";
-
   constructor(config: TConfig) {
     // Pass config with internal type forcing
     super(config as BigserialInternalConfig<TConfig>);

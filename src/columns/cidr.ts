@@ -11,8 +11,6 @@ export class CidrColumn<TConfig extends CidrConfig> extends Column<
   CidrValType,
   "text"
 > {
-  static readonly id = "Column.Cidr";
-
   get sqlTypeScalar() {
     return "cidr";
   }

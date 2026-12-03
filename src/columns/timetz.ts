@@ -17,7 +17,6 @@ export class TimetzColumn<TConfig extends TimetzConfig> extends Column<
   TimetzValType,
   "time"
 > {
-  static readonly id = "Column.Timetz";
   readonly #precision: number | undefined;
 
   constructor(config: TConfig) {

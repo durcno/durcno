@@ -13,7 +13,6 @@ export class HalfvecColumn<TConfig extends HalfvecConfig> extends Column<
   number[],
   "numeric"
 > {
-  static readonly id = "Column.Halfvec";
   readonly #dimensions: number | undefined;
 
   constructor(config: TConfig) {

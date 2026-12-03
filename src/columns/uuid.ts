@@ -20,8 +20,6 @@ export class UuidColumn<TConfig extends UuidConfig> extends Column<
   UuidValType,
   "text"
 > {
-  static readonly id = "Column.Uuid";
-
   get sqlTypeScalar() {
     return "uuid";
   }

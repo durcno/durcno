@@ -14,7 +14,6 @@ export class VarcharColumn<TConfig extends VarcharConfig> extends Column<
   VarcharValType,
   "text"
 > {
-  static readonly id = "Column.Varchar";
   readonly #length: number;
 
   constructor(config: TConfig) {

@@ -7,8 +7,6 @@ import { BaseJsonColumn, type JsonConfig } from "./json";
 export class JsonbColumn<
   TConfig extends JsonConfig,
 > extends BaseJsonColumn<TConfig> {
-  static readonly id = "Column.Jsonb";
-
   get sqlTypeScalar() {
     return "jsonb";
   }

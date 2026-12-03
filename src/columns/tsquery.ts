@@ -11,8 +11,6 @@ export class TsqueryColumn<TConfig extends TsqueryConfig> extends Column<
   TsqueryValType,
   "tsquery"
 > {
-  static readonly id = "Column.Tsquery";
-
   get sqlTypeScalar() {
     return "tsquery";
   }

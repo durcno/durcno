@@ -11,8 +11,6 @@ export class TsvectorColumn<TConfig extends TsvectorConfig> extends Column<
   TsvectorValType,
   "tsvector"
 > {
-  static readonly id = "Column.Tsvector";
-
   get sqlTypeScalar() {
     return "tsvector";
   }

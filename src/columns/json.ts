@@ -107,8 +107,6 @@ export abstract class BaseJsonColumn<TConfig extends JsonConfig> extends Column<
 export class JsonColumn<
   TConfig extends JsonConfig,
 > extends BaseJsonColumn<TConfig> {
-  static readonly id = "Column.Json";
-
   get sqlTypeScalar() {
     return "json";
   }

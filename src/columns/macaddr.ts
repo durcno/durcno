@@ -11,8 +11,6 @@ export class MacaddrColumn<TConfig extends MacaddrConfig> extends Column<
   MacaddrValType,
   "text"
 > {
-  static readonly id = "Column.Macaddr";
-
   get sqlTypeScalar() {
     return "macaddr";
   }
