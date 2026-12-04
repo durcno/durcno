@@ -2,24 +2,36 @@ import {
   type $Client,
   abs,
   add,
+  age,
   arrayToString,
+  atTimeZone,
   caseWhen,
   ceil,
+  clockTimestamp,
   coalesce,
   concat,
   concatWs,
+  currentDate,
+  currentTime,
+  currentTimestamp,
   database,
+  datePart,
+  dateTrunc,
   defineConfig,
   div,
   eq,
+  extract,
   floor,
   greatest,
   least,
   left,
   length,
+  localTime,
+  localTimestamp,
   lower,
   mod,
   mul,
+  now,
   nullif,
   numNonNulls,
   numNulls,
@@ -32,9 +44,13 @@ import {
   showTrgm,
   splitPart,
   sql,
+  statementTimestamp,
   stringToArray,
   sub,
   substr,
+  timeOfDay,
+  timezone,
+  transactionTimestamp,
   trim,
   trunc,
   upper,
@@ -263,6 +279,92 @@ describe("String and Numeric Functions", () => {
     expect(Number(result[0].f)).toBe(age);
     expect(Number(result[0].t)).toBe(age);
     expect(Number(result[0].p)).toBe(age ** 2);
+  });
+
+  it("Date and time functions evaluate correctly", async () => {
+    await db
+      .insertInto(schema.Users)
+      .values([createTestUser({ username: "ClockUser" })]);
+
+    const before = Date.now();
+    const [row] = await db
+      .from(schema.Users)
+      .select(() => ({
+        now: now(),
+        transactionAt: transactionTimestamp(),
+        currentAt: currentTimestamp(),
+        statementAt: statementTimestamp(),
+        clockAt: clockTimestamp(),
+        currentDay: currentDate(),
+        currentClock: currentTime(),
+        localClock: localTime(),
+        localAt: localTimestamp(),
+        dayText: timeOfDay(),
+      }))
+      .limit(1);
+    const after = Date.now();
+
+    expect(row.now).toBeInstanceOf(Date);
+    expect(row.now.getTime()).toBeGreaterThanOrEqual(before);
+    expect(row.now.getTime()).toBeLessThanOrEqual(after);
+    expect(row.transactionAt).toEqual(row.now);
+    expect(row.currentAt).toEqual(row.now);
+    expect(row.statementAt).toBeInstanceOf(Date);
+    expect(row.clockAt).toBeInstanceOf(Date);
+    expect(row.currentDay).toBeInstanceOf(Date);
+    expect(row.currentClock).toMatch(/^\d{2}:\d{2}:\d{2}/);
+    expect(row.localClock).toMatch(/^\d{2}:\d{2}:\d{2}/);
+    expect(row.localAt).toBeInstanceOf(Date);
+    expect(row.dayText).toMatch(/\d{4}/);
+  });
+
+  it("Date arithmetic functions evaluate correctly", async () => {
+    const createdAt = new Date("2024-06-15T12:00:00.000Z");
+    const finishedAt = new Date("2025-06-15T12:00:00.000Z");
+    const [user] = await db
+      .insertInto(schema.Users)
+      .values({
+        ...createTestUser({
+          username: "TemporalUser",
+          updatedAt: finishedAt,
+        }),
+        createdAt,
+      })
+      .returning({ id: true });
+
+    const [row] = await db
+      .from(schema.Users)
+      .select(() => ({
+        truncatedYear: dateTrunc("year", schema.Users.createdAt),
+        truncatedMonth: dateTrunc(
+          "month",
+          sql<Date>`'2024-06-15T12:00:00'::timestamp`,
+        ),
+        extractedYear: extract("year", schema.Users.createdAt),
+        extractedMonth: datePart("month", schema.Users.createdAt),
+        newYork: atTimeZone(schema.Users.createdAt, "America/New_York"),
+        newYorkFn: timezone("America/New_York", schema.Users.createdAt),
+        elapsed: age(schema.Users.updatedAt, schema.Users.createdAt),
+        elapsedNow: age(schema.Users.createdAt),
+      }))
+      .where(() => eq(schema.Users.id, user.id));
+
+    expect(row.truncatedYear).toBeInstanceOf(Date);
+    expect(row.truncatedMonth.getFullYear()).toBe(2024);
+    expect(row.truncatedMonth.getMonth()).toBe(5);
+    expect(row.truncatedMonth.getDate()).toBe(1);
+    expect(row.extractedYear).toBe(2024);
+    expect(row.extractedMonth).toBe(6);
+    expect(row.newYork).toBeInstanceOf(Date);
+    expect(row.newYork.getFullYear()).toBe(2024);
+    expect(row.newYork.getMonth()).toBe(5);
+    expect(row.newYork.getDate()).toBe(15);
+    expect(row.newYork.getHours()).toBe(8);
+    expect(row.newYork.getMinutes()).toBe(0);
+    expect(row.newYorkFn).toEqual(row.newYork);
+    expect(row.elapsed).toMatch(/1 year/);
+    expect(typeof row.elapsedNow).toBe("string");
+    expect(row.elapsedNow.length).toBeGreaterThan(0);
   });
 
   it("Arithmetic functions (add, sub, mul, div) evaluate correctly", async () => {

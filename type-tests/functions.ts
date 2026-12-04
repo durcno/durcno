@@ -1,28 +1,41 @@
-import type { now, Sql, uuidv4, uuidv7 } from "durcno";
+import type { Sql, uuidv4, uuidv7 } from "durcno";
 import {
   Arg,
   abs,
   add,
+  age,
   arrayToString,
+  atTimeZone,
   ceil,
+  clockTimestamp,
   coalesce,
   concat,
   concatWs,
   count,
+  currentDate,
+  currentTime,
+  currentTimestamp,
+  datePart,
+  dateTrunc,
   desc,
   div,
+  extract,
   floor,
   geography,
   greatest,
+  gt,
   least,
   left,
   length,
+  localTime,
+  localTimestamp,
   lower,
   max,
   min,
   mod,
   mul,
   notNull,
+  now,
   nullif,
   numNonNulls,
   numNulls,
@@ -42,6 +55,7 @@ import {
   similarity,
   splitPart,
   sql,
+  statementTimestamp,
   stDistance,
   strictWordSimilarity,
   stringToArray,
@@ -51,8 +65,12 @@ import {
   sum,
   table,
   text,
+  timeOfDay,
+  timestamptz,
+  timezone,
   toTsquery,
   toTsvector,
+  transactionTimestamp,
   trim,
   trunc,
   tsHeadline,
@@ -72,12 +90,107 @@ import { type Equal, Expect } from "./utils";
 type TsType<T> = T extends { $: { TsType: infer R } } ? R : never;
 
 // -----------------------------------------------------------------------------
-// SQL utility functions
+// SQL utility and date/time functions
 // -----------------------------------------------------------------------------
 
-Expect<Equal<ReturnType<typeof now>, Sql<Date>>>();
 Expect<Equal<ReturnType<typeof uuidv4>, Sql<string>>>();
 Expect<Equal<ReturnType<typeof uuidv7>, Sql<string>>>();
+
+const nowExpr = now();
+const transactionAt = transactionTimestamp();
+const statementAt = statementTimestamp();
+const clockAt = clockTimestamp();
+const currentAt = currentTimestamp();
+const currentDay = currentDate();
+const currentClock = currentTime();
+const localClock = localTime();
+const localAt = localTimestamp();
+const dayText = timeOfDay();
+
+Expect<Equal<TsType<typeof nowExpr>, Date>>();
+Expect<Equal<TsType<typeof transactionAt>, Date>>();
+Expect<Equal<TsType<typeof statementAt>, Date>>();
+Expect<Equal<TsType<typeof clockAt>, Date>>();
+Expect<Equal<TsType<typeof currentAt>, Date>>();
+Expect<Equal<TsType<typeof currentDay>, Date>>();
+Expect<Equal<TsType<typeof currentClock>, string>>();
+Expect<Equal<TsType<typeof localClock>, string>>();
+Expect<Equal<TsType<typeof localAt>, Date>>();
+Expect<Equal<TsType<typeof dayText>, string>>();
+
+Expect<Equal<(typeof nowExpr)["$"]["Columns"], never>>();
+Expect<Equal<(typeof nowExpr)["$"]["HasArg"], false>>();
+
+const latestEvent = greatest(Users.createdAt, now());
+Expect<Equal<TsType<typeof latestEvent>, Date>>();
+
+db.from(Users)
+  .select(() => ({ createdAt: Users.createdAt, fetchedAt: now() }))
+  .where(() => gt(Users.createdAt, now()));
+
+// @ts-expect-error - a timestamp expression is not text
+lower(now());
+
+const TemporalRows = table("public", "temporalRows", {
+  id: pk(),
+  startedAt: timestamptz({}),
+  finishedAt: timestamptz({}),
+});
+
+const truncated = dateTrunc("month", Users.createdAt);
+const truncatedNullable = dateTrunc("year", TemporalRows.startedAt);
+const truncatedLiteral = dateTrunc("day", new Date());
+const extracted = extract("year", Users.createdAt);
+const extractedNullable = extract("epoch", TemporalRows.startedAt);
+const extractedPart = datePart("month", Users.createdAt);
+const extractedPartNullable = datePart("dow", TemporalRows.startedAt);
+const newYork = atTimeZone(Users.createdAt, "America/New_York");
+const newYorkNullable = atTimeZone(TemporalRows.startedAt, "UTC");
+const newYorkZoneNull = atTimeZone(Users.createdAt, null);
+const newYorkFn = timezone("UTC", Users.createdAt);
+const elapsed = age(Users.createdAt);
+const elapsedBetween = age(TemporalRows.startedAt, TemporalRows.finishedAt);
+const elapsedNull = age(Users.createdAt, null);
+const dateArg = new Arg<Date>((value) => value.toISOString());
+const truncatedArg = dateTrunc("month", dateArg);
+
+Expect<Equal<TsType<typeof truncated>, Date>>();
+Expect<Equal<TsType<typeof truncatedNullable>, Date | null>>();
+Expect<Equal<TsType<typeof truncatedLiteral>, Date>>();
+Expect<Equal<TsType<typeof extracted>, number>>();
+Expect<Equal<TsType<typeof extractedNullable>, number | null>>();
+Expect<Equal<TsType<typeof extractedPart>, number>>();
+Expect<Equal<TsType<typeof extractedPartNullable>, number | null>>();
+Expect<Equal<TsType<typeof newYork>, Date>>();
+Expect<Equal<TsType<typeof newYorkNullable>, Date | null>>();
+Expect<Equal<TsType<typeof newYorkZoneNull>, null>>();
+Expect<Equal<TsType<typeof newYorkFn>, Date>>();
+Expect<Equal<TsType<typeof elapsed>, string>>();
+Expect<Equal<TsType<typeof elapsedBetween>, string | null>>();
+Expect<Equal<TsType<typeof elapsedNull>, null>>();
+Expect<Equal<TsType<typeof truncatedArg>, Date>>();
+Expect<Equal<(typeof truncatedArg)["$"]["HasArg"], true>>();
+
+// @ts-expect-error - dateTrunc requires a date or timestamp expression
+dateTrunc("month", Users.username);
+
+// @ts-expect-error - epoch is not a date_trunc field
+dateTrunc("epoch", Users.createdAt);
+
+// @ts-expect-error - extract requires a date or timestamp expression
+extract("year", Users.username);
+
+// @ts-expect-error - datePart only accepts known date fields
+datePart("fortnight", Users.createdAt);
+
+// @ts-expect-error - the time zone must be a text expression
+atTimeZone(Users.createdAt, Users.id);
+
+// @ts-expect-error - the time zone must be a text expression
+timezone(Users.id, Users.createdAt);
+
+// @ts-expect-error - age requires date or timestamp expressions
+age(Users.username);
 
 // -----------------------------------------------------------------------------
 // String functions

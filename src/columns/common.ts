@@ -2,7 +2,7 @@ import * as z from "zod";
 import { parsePostgresArrayString } from "../array";
 import type { CheckExpression } from "../constraints/check";
 import type { AnyFilter } from "../filters/index";
-import { SqlFn, type StdSqlFn } from "../functions";
+import { type NonAggregateSqlFn, SqlFn, type StdSqlFn } from "../functions";
 import { Arg } from "../query-builders/prepare";
 import type { Query, QueryContext } from "../query-builders/query";
 import { Sql } from "../sql";
@@ -356,7 +356,7 @@ export abstract class Column<
   readonly #notNull: boolean;
   #generated: "ALWAYS" | "BY DEFAULT" | undefined;
   #generatedAs: string | Sql | StdSqlFn | undefined;
-  #default: this["ValType"] | Sql | undefined;
+  #default: this["ValType"] | Sql | NonAggregateSqlFn | undefined;
   #insertFn: (() => this["ValType"]) | undefined;
   #updateFn: (() => this["ValType"]) | undefined;
   #references: (() => StdTableColumn) | undefined;
@@ -637,10 +637,11 @@ export abstract class Column<
    * Handles array dimensions with ARRAY[...] syntax if configured.
    */
   toSQL(
-    value: this["ValType"] | Sql | null,
+    value: this["ValType"] | Sql | NonAggregateSqlFn | null,
     options?: { cast?: boolean },
   ): string {
     if (value === null) return "NULL";
+    if (value instanceof SqlFn) return value.toSQL();
     if (value instanceof Sql) return value.string;
 
     if (!this.#dimensions) {
@@ -748,10 +749,10 @@ export abstract class Column<
   /**
    * Sets a default value for this column.
    * SQL equivalent: `DEFAULT <value>`
-   * @param value - The default value or SQL expression
+   * @param value - The default value, raw SQL, or scalar SQL function expression
    * @returns this column instance
    */
-  default(value: this["ValType"] | Sql): HasDefault<this> {
+  default(value: this["ValType"] | Sql | NonAggregateSqlFn): HasDefault<this> {
     this.#default = value;
     return this as HasDefault<this>;
   }

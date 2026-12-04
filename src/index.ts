@@ -89,7 +89,6 @@ export { contains, endsWith, ilike, like, startsWith } from "./filters/string";
 export { tsMatch } from "./filters/textsearch";
 export {
   type InferValueType,
-  now,
   SqlFn,
   type StrictFnReturn,
   uuidv4,
@@ -116,6 +115,28 @@ export {
   least,
   nullif,
 } from "./functions/conditional";
+export {
+  age,
+  atTimeZone,
+  clockTimestamp,
+  currentDate,
+  currentTime,
+  currentTimestamp,
+  type DateTruncField,
+  datePart,
+  dateTrunc,
+  type ExtractField,
+  extract,
+  localTime,
+  localTimestamp,
+  now,
+  statementTimestamp,
+  type TemporalExpr,
+  type TimeZoneExpr,
+  timeOfDay,
+  timezone,
+  transactionTimestamp,
+} from "./functions/datetime";
 export {
   jsonAgg,
   jsonBuildArray,

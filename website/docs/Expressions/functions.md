@@ -779,6 +779,89 @@ const result = await db.from(Products).select(() => ({
 
 ---
 
+## Date and Time Functions
+
+Date and time functions work with PostgreSQL's temporal types. Clock functions take no arguments and read the database clock; date arithmetic functions transform a temporal expression and infer nullability from their operands. Return types are inferred: `Date` for timestamps and dates, `number` for extracted fields, and `string` for time or interval text.
+
+### Clock functions
+
+| Function                 | SQL                       | Returns  | Description                              |
+| ------------------------ | ------------------------- | -------- | ---------------------------------------- |
+| `now()`                  | `now()`                   | `Date`   | Transaction start time                   |
+| `transactionTimestamp()` | `transaction_timestamp()` | `Date`   | Transaction start time; same as `now()`  |
+| `statementTimestamp()`   | `statement_timestamp()`   | `Date`   | Start of the current statement           |
+| `clockTimestamp()`       | `clock_timestamp()`       | `Date`   | Actual current time when evaluated       |
+| `currentTimestamp()`     | `current_timestamp`       | `Date`   | SQL-standard transaction start time      |
+| `currentDate()`          | `current_date`            | `Date`   | Current date, normalized to UTC midnight |
+| `currentTime()`          | `current_time`            | `string` | Current time with time zone              |
+| `localTime()`            | `localtime`               | `string` | Current time without time zone           |
+| `localTimestamp()`       | `localtimestamp`          | `Date`   | Current timestamp without time zone      |
+| `timeOfDay()`            | `timeofday()`             | `string` | Current time as text                     |
+
+`now()` and `transactionTimestamp()` report the transaction start time, so repeated calls in the same transaction return the same instant. `statementTimestamp()` reports the start of the current statement, while `clockTimestamp()` reports the actual time when it is evaluated. `currentTimestamp()` is the SQL-standard spelling of the transaction start time.
+
+```typescript
+import { clockTimestamp, now } from "durcno";
+
+const rows = await db.from(Events).select(() => ({
+  createdAt: Events.createdAt,
+  fetchedAt: now(),
+  completedAt: clockTimestamp(),
+}));
+```
+
+Use them in `.default()` for server-generated values:
+
+```typescript
+import { currentDate, date, notNull, now, table, timestamptz } from "durcno";
+
+export const Reports = table("public", "reports", {
+  createdAt: timestamptz({ notNull }).default(now()),
+  reportDate: date({ notNull }).default(currentDate()),
+});
+```
+
+`currentDate()` returns a `Date` normalized to UTC midnight, matching the `date` column type.
+
+### Date arithmetic
+
+| Function                 | SQL                         | Returns  | Description                                    |
+| ------------------------ | --------------------------- | -------- | ---------------------------------------------- |
+| `dateTrunc(field, expr)` | `date_trunc('field', expr)` | `Date`   | Truncates to the start of the given field      |
+| `extract(field, expr)`   | `extract(field from expr)`  | `number` | Extracts a date or time field                  |
+| `datePart(field, expr)`  | `date_part('field', expr)`  | `number` | Alias of `extract` using the function form     |
+| `atTimeZone(expr, zone)` | `expr AT TIME ZONE zone`    | `Date`   | Converts an instant to a time zone             |
+| `timezone(zone, expr)`   | `timezone(zone, expr)`      | `Date`   | Function form of `AT TIME ZONE`                |
+| `age(expr[, other])`     | `age(...)::text`            | `string` | Difference between timestamps as interval text |
+
+The `field` argument is a literal union (`"year"`, `"month"`, `"day"`, `"epoch"`, and so on), so misspelled fields fail at compile time. `dateTrunc` accepts the fields supported by PostgreSQL's `date_trunc`; `extract` and `datePart` accept the fields supported by `extract`.
+
+```typescript
+import { atTimeZone, datePart, dateTrunc, extract, timezone } from "durcno";
+
+const rows = await db.from(Orders).select(() => ({
+  month: dateTrunc("month", Orders.createdAt),
+  year: extract("year", Orders.createdAt),
+  weekday: datePart("dow", Orders.createdAt),
+  local: atTimeZone(Orders.createdAt, "America/New_York"),
+  localFn: timezone("America/New_York", Orders.createdAt),
+}));
+```
+
+`atTimeZone(expr, zone)` renders the SQL operator form, while `timezone(zone, expr)` renders the equivalent function and keeps the argument order of PostgreSQL's `timezone(zone, timestamp)`.
+
+`age()` returns PostgreSQL's interval text. Interval arithmetic needs a dedicated interval value type, so `age()` is useful for display and reporting until one is added:
+
+```typescript
+import { age } from "durcno";
+
+const rows = await db.from(Users).select(() => ({
+  accountAge: age(Users.createdAt),
+}));
+```
+
+---
+
 ## Arithmetic Operators
 
 Arithmetic operators combine two numeric expressions using standard math operators. Both operands can be a numeric column, the result of another numeric function, a plain number or `bigint` literal, an `Arg`, or a typed `Sql` expression (`Sql<number>` / `Sql<bigint>`).

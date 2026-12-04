@@ -36,7 +36,7 @@ const users = await db
 
 ### Functions
 
-Scalar, aggregate, and window functions that produce values — aggregates (`count`, `sum`), strings (`lower`, `trim`), math (`round`, `add`), conditional expressions (`coalesce`, `caseWhen`), JSON builders, and more.
+Scalar, aggregate, and window functions that produce values — aggregates (`count`, `sum`), strings (`lower`, `trim`), math (`round`, `add`), date and time (`now`, `currentDate`), conditional expressions (`coalesce`, `caseWhen`), JSON builders, and more.
 
 Functions compose, so the result of one can feed another, and the return type is inferred from the inputs:
 

@@ -135,7 +135,9 @@ export const PostsRelations = relations(Posts, () => ({
 | Extensions     | `pgvector.vector({ dimensions })`, `pgvector.halfvec`, `pgvector.sparsevec`, `pgvector.bit`; `geography.point`, `geography.linestring`, `geography.polygon`, `geography.multipoint`, `geography.multilinestring`, `geography.multipolygon` |
 | Custom columns | extend `Column` with SQL type, Zod type, and driver conversion methods; see `docs/Schema/custom-columns.md`                                                                                                                                |
 
-Use `now()`, `uuidv7()`, and `uuidv4()` as typed SQL defaults; `uuid` validates v7 by default.
+Use `now()` and the clock family (`transactionTimestamp()`, `statementTimestamp()`, `clockTimestamp()`, `currentDate()`, `currentTime()`, `localTime()`, ...) as typed SQL defaults; use `uuidv7()` or `uuidv4()` for UUID defaults. `uuid` validates v7 by default.
+
+Use `dateTrunc`, `extract`/`datePart`, `atTimeZone`/`timezone`, and `age` for temporal transformations. `age` returns interval text until an interval value type is added.
 
 ### Column modifiers
 

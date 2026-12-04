@@ -9,7 +9,7 @@ import {
 } from "./columns/common";
 import { timestamptz } from "./columns/timestamptz";
 import { varchar } from "./columns/varchar";
-import { now } from "./functions";
+import { now } from "./functions/datetime";
 import { table } from "./table";
 
 type PkColumn<TMode extends BigintMode | undefined> = TMode extends "number"

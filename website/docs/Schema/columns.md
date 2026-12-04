@@ -718,7 +718,7 @@ Methods called on a column instance after construction. These can be chained tog
 
 #### `.default(value)`
 
-Sets a SQL `DEFAULT` clause for the column. Accepts a literal value or an `Sql` expression. Columns with a default become optional on insert.
+Sets a SQL `DEFAULT` clause for the column. Accepts a literal value, an `Sql` expression, or a scalar `SqlFn` expression such as `now()`. Columns with a default become optional on insert.
 
 ```typescript
 import { boolean, integer, notNull, now, table, timestamp } from "durcno";

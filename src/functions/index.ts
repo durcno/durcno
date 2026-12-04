@@ -615,11 +615,6 @@ export type StrictFnReturn<TTuple extends readonly unknown[], TBase> =
  */
 export type ExprReturnType<TExpr> = InferValueType<TExpr>;
 
-/** Creates a `Sql` object for the SQL function `now()`. */
-export function now(): Sql<Date> {
-  return sql<Date>`now()`;
-}
-
 /**
  * Creates a `gen_random_uuid()` expression (UUID v4). Requires the pgcrypto
  * extension.
