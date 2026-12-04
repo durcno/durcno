@@ -1,6 +1,7 @@
 import { type BigintColumn, type BigintMode, bigint } from "./columns/bigint";
 import {
   type GeneratedAlways,
+  type GeneratedIdentity,
   identity,
   notNull,
   primaryKey,
@@ -12,12 +13,18 @@ import { now } from "./functions";
 import { table } from "./table";
 
 type PkColumn<TMode extends BigintMode | undefined> = TMode extends "number"
-  ? GeneratedAlways<BigintColumn<{ primaryKey: true; mode: "number" }>>
+  ? GeneratedIdentity<
+      GeneratedAlways<BigintColumn<{ primaryKey: true; mode: "number" }>>
+    >
   : TMode extends "string"
-    ? GeneratedAlways<BigintColumn<{ primaryKey: true; mode: "string" }>>
+    ? GeneratedIdentity<
+        GeneratedAlways<BigintColumn<{ primaryKey: true; mode: "string" }>>
+      >
     : TMode extends "bigint"
-      ? GeneratedAlways<BigintColumn<{ primaryKey: true; mode: "bigint" }>>
-      : GeneratedAlways<BigintColumn<{ primaryKey: true }>>;
+      ? GeneratedIdentity<
+          GeneratedAlways<BigintColumn<{ primaryKey: true; mode: "bigint" }>>
+        >
+      : GeneratedIdentity<GeneratedAlways<BigintColumn<{ primaryKey: true }>>>;
 
 /**
  * Returns a BigintColumn identity primary key.

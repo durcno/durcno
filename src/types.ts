@@ -6,10 +6,16 @@ export type RawRow = Record<string, unknown>;
 
 declare const camelCaseBrand: unique symbol;
 declare const snakeCaseBrand: unique symbol;
+declare const pgKeywordBrand: unique symbol;
 
 /** A string branded as being in camelCase form. */
 export type CamelCase<T extends string = string> = T & {
   readonly [camelCaseBrand]: true;
+};
+
+/** A PostgreSQL keyword token recognized by durcno at the type level. */
+export type PgKeyword<T extends string = string> = T & {
+  readonly [pgKeywordBrand]: true;
 };
 
 /** A string branded as being in snake_case form. Produced by {@link camelToSnake}. */

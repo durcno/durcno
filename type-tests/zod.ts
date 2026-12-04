@@ -1,6 +1,9 @@
 import {
+  bigint,
   boolean,
   enumtype,
+  identity,
+  integer,
   notNull,
   now,
   pk,
@@ -25,6 +28,13 @@ const TestTable = table("public", "testTable", {
   booleanField: boolean({ notNull }),
   enumField: TestEnum.enumed({ notNull }),
   timestampField: timestamp({}).default(now()),
+});
+
+const GeneratedTestTable = table("public", "generatedTestTable", {
+  id: pk(),
+  identityAlways: bigint({}).generatedAlways().as(identity),
+  computedNullable: integer({}).generatedAlways().as("1"),
+  identityByDefault: integer({}).generatedByDefault().as(identity),
 });
 
 // -----------------------------------------------------------------------------
@@ -107,6 +117,44 @@ Expect<
       ? true
       : false,
     true
+  >
+>();
+
+const generatedUpdateSchema = createUpdateSchema(GeneratedTestTable);
+
+// Generated ALWAYS columns are excluded
+Expect<
+  Equal<
+    "identityAlways" extends keyof (typeof generatedUpdateSchema)["shape"]
+      ? true
+      : false,
+    false
+  >
+>();
+Expect<
+  Equal<
+    "computedNullable" extends keyof (typeof generatedUpdateSchema)["shape"]
+      ? true
+      : false,
+    false
+  >
+>();
+
+// Identity BY DEFAULT columns stay optional and non-null
+Expect<
+  Equal<
+    (typeof generatedUpdateSchema)["shape"]["identityByDefault"] extends z.ZodOptional<z.ZodTypeAny>
+      ? true
+      : false,
+    true
+  >
+>();
+Expect<
+  Equal<
+    (typeof generatedUpdateSchema)["shape"]["identityByDefault"] extends z.ZodNullable<z.ZodTypeAny>
+      ? true
+      : false,
+    false
   >
 >();
 

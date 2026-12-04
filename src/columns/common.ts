@@ -8,6 +8,7 @@ import type { Query, QueryContext } from "../query-builders/query";
 import { Sql } from "../sql";
 import { entityType } from "../symbols";
 import type { AnyColumn, StdTable, StdTableColumn } from "../table";
+import type { PgKeyword } from "../types";
 import { camelToSnake } from "../utils";
 
 /** Marks a column as `NOT NULL`. */
@@ -17,7 +18,7 @@ export const unique = true as const;
 /** Marks a column as the table's `PRIMARY KEY`. */
 export const primaryKey = true as const;
 /** SQL `IDENTITY` token for `.as(identity)` on generated columns. */
-export const identity = "IDENTITY" as const;
+export const identity = "IDENTITY" as PgKeyword<"IDENTITY">;
 
 /**
  * Represents the dimension configuration for an array column.
@@ -194,6 +195,7 @@ export type GeneratedAlways<C> = C & { isGeneratedAlways: true };
 export type GeneratedByDefault<C> = C & {
   isGeneratedByDefault: true;
 };
+export type GeneratedIdentity<C> = C & { isIdentity: true };
 
 /**
  * Type that augments C with a `hasInsertFn` property set to true.
@@ -334,15 +336,14 @@ export abstract class Column<
     isPrimaryKey: true;
   }
     ? never
-    : this extends { isNotNull: true }
-      ? this["ValType"] | undefined
-      : this["ValType"] | null | undefined;
+    : this extends { isGeneratedAlways: true }
+      ? never
+      : this extends { isNotNull: true } | { isIdentity: true }
+        ? this["ValType"] | undefined
+        : this["ValType"] | null | undefined;
   readonly ValTypeSelect!: this extends
     | {
-        isGeneratedAlways: true;
-      }
-    | {
-        isGeneratedByDefault: true;
+        isIdentity: true;
       }
     | {
         isPrimaryKey: true;
@@ -791,14 +792,24 @@ export abstract class Column<
   }
 
   /**
+   * Marks this column as a PostgreSQL identity column.
+   * SQL equivalent: `GENERATED ALWAYS|BY DEFAULT AS IDENTITY`
+   * @returns this column instance typed as `GeneratedIdentity`
+   */
+  as(as: typeof identity | "IDENTITY"): GeneratedIdentity<this>;
+  /**
    * Sets the SQL expression used for a generated column.
    * SQL equivalent: `GENERATED (ALWAYS|BY DEFAULT) AS (<expression>)`
    * @param as - A SQL string or `Sql` expression that defines the generated value
    * @returns this column instance
    */
+  as(as: string | Sql): this;
   as(as: string | Sql) {
     this.#generatedAs = as;
     return this;
+  }
+  get isIdentity() {
+    return this.#generatedAs === identity;
   }
   get getGeneratedAs() {
     if (this.#generatedAs instanceof Sql) {

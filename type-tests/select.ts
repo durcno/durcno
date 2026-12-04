@@ -5,11 +5,16 @@ import {
   eq,
   type InferSelect,
   type InferSelectModel,
+  type identity,
   lower,
+  type PgKeyword,
   sql,
 } from "durcno";
 import {
+  type AutoIncrementColumns,
   db,
+  type Events,
+  type GeneratedColumns,
   NetworkDevices,
   Posts,
   UserProfiles,
@@ -24,6 +29,11 @@ import { type Equal, Expect } from "./utils";
 
 type UsersModel = InferSelect<typeof Users>;
 Expect<Equal<InferSelectModel<typeof Users>, UsersModel>>();
+
+// PostgreSQL keyword constants are branded
+Expect<Equal<typeof identity, PgKeyword<"IDENTITY">>>();
+// @ts-expect-error - plain strings are not branded keywords
+const _plainIdentity: PgKeyword<"IDENTITY"> = "IDENTITY";
 
 const allUsersQuery = db.from(Users).select("*");
 type AllUsers = Awaited<typeof allUsersQuery>;
@@ -149,6 +159,30 @@ Expect<Equal<(typeof XmlDocuments.content)["ValTypeSelect"], string>>();
 Expect<
   Equal<(typeof XmlDocuments.optionalContent)["ValTypeSelect"], string | null>
 >();
+
+// Identity columns are implicitly NOT NULL; computed generated columns follow notNull
+Expect<
+  Equal<typeof Users.id extends { isIdentity: true } ? true : false, true>
+>();
+Expect<
+  Equal<
+    typeof GeneratedColumns.doubled extends { isIdentity: true } ? true : false,
+    false
+  >
+>();
+Expect<Equal<(typeof GeneratedColumns.code)["ValTypeSelect"], bigint>>();
+Expect<Equal<(typeof GeneratedColumns.codeLiteral)["ValTypeSelect"], bigint>>();
+Expect<Equal<(typeof GeneratedColumns.counter)["ValTypeSelect"], number>>();
+Expect<
+  Equal<(typeof GeneratedColumns.doubled)["ValTypeSelect"], number | null>
+>();
+Expect<Equal<(typeof GeneratedColumns.tripled)["ValTypeSelect"], number>>();
+Expect<Equal<(typeof Events.autoId)["ValTypeSelect"], bigint>>();
+
+// Auto-increment columns are implicitly NOT NULL
+Expect<Equal<(typeof AutoIncrementColumns.small)["ValTypeSelect"], number>>();
+Expect<Equal<(typeof AutoIncrementColumns.normal)["ValTypeSelect"], number>>();
+Expect<Equal<(typeof AutoIncrementColumns.big)["ValTypeSelect"], bigint>>();
 
 db.from(XmlDocuments)
   .select("*")

@@ -372,4 +372,4 @@ export type Config<T extends Connector = Connector> = {
   connector: T;
 };
 
-export type { Key, Prettify, RawRow } from "./types";
+export type { Key, PgKeyword, Prettify, RawRow } from "./types";

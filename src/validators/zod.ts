@@ -78,9 +78,13 @@ type InferColUpdateZodType<
   ZType extends z.ZodType,
 > = TColumn["isPrimaryKey"] extends true
   ? never
-  : TColumn["isNotNull"] extends true
-    ? z.ZodOptional<ZType>
-    : z.ZodOptional<z.ZodNullable<ZType>>;
+  : TColumn["isGeneratedAlways"] extends true
+    ? never
+    : TColumn["isNotNull"] extends true
+      ? z.ZodOptional<ZType>
+      : TColumn["isIdentity"] extends true
+        ? z.ZodOptional<ZType>
+        : z.ZodOptional<z.ZodNullable<ZType>>;
 
 // biome-ignore-start lint/suspicious/noExplicitAny: contravariant params need any[] to infer refine fns
 type InferUpdateZodShape<
@@ -113,7 +117,7 @@ export function createUpdateSchema<
   Object.entries(table._.columns).forEach((entry) => {
     const [columnName, column] = entry as [string, TableAnyColumn];
 
-    if (column.isPrimaryKey) return;
+    if (column.isPrimaryKey || column.isGeneratedAlways) return;
 
     let zodSchema: z.ZodType = column.zodType;
 
@@ -121,7 +125,7 @@ export function createUpdateSchema<
       zodSchema = refine[columnName](column.zodType);
     }
 
-    if (column.isNotNull) {
+    if (column.isNotNull || column.isIdentity) {
       zodSchema = zodSchema.optional();
     } else {
       zodSchema = zodSchema.nullable().optional();
