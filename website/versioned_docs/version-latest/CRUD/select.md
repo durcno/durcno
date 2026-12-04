@@ -29,15 +29,17 @@ Returned by `.innerJoin(table)` / `.leftJoin(table)`. The join is committed once
 
 ### Query methods (SelectQuery)
 
-| Method               | Description                                                        |
-| -------------------- | ------------------------------------------------------------------ |
-| `.where(callback)`   | Filter results via `() => condition`                               |
-| `.groupBy(callback)` | Explicit GROUP BY via `() => [cols]` or `(_, aliases) => [...]`    |
-| `.having(callback)`  | Filter grouped results via `() => condition` (HAVING clause)       |
-| `.orderBy(callback)` | Sort results via `() => order` or `(_, aliases) => order`          |
-| `.limit(n)`          | Limit number of results (`n` can be `number` or `bigint`)          |
-| `.offset(n)`         | Skip n results (`n` can be `number` or `bigint`)                   |
-| `.forUpdate()` etc.  | Row locking (`FOR UPDATE` & co.) — see [Row Locking](./locking.md) |
+| Method               | Description                                                             |
+| -------------------- | ----------------------------------------------------------------------- |
+| `.where(callback)`   | Filter results via `() => condition`                                    |
+| `.groupBy(callback)` | Explicit GROUP BY via `() => [cols]` or `(_, aliases) => [...]`         |
+| `.having(callback)`  | Filter grouped results via `() => condition` (HAVING clause)            |
+| `.orderBy(callback)` | Sort results via `() => order` or `(_, aliases) => order`               |
+| `.limit(n)`          | Limit number of results (`n` can be `number` or `bigint`)               |
+| `.offset(n)`         | Skip n results (`n` can be `number` or `bigint`)                        |
+| `.union(query)`      | Combine with another SELECT using `UNION` — see [Union](./union.md)     |
+| `.unionAll(query)`   | Combine with another SELECT using `UNION ALL` — see [Union](./union.md) |
+| `.forUpdate()` etc.  | Row locking (`FOR UPDATE` & co.) — see [Row Locking](./locking.md)      |
 
 ## Basic Usage
 
@@ -605,5 +607,6 @@ const results = await db
 
 ## Related
 
+- [Union](./union.md) — combine SELECT results with `UNION` and `UNION ALL`.
 - [Row Locking](./locking.md) — `FOR UPDATE` & co. on select queries.
 - [Filters](../Expressions/filters.md) — Complete list of filter operators for `.where()` conditions.

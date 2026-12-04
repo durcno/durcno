@@ -105,7 +105,7 @@ db.from(Users).select("*").forUpdate().limit(10).offset(5); // same SQL
 PostgreSQL accepts locking clauses on plain, non-aggregated selects. It rejects them for:
 
 - `GROUP BY` / aggregates / `HAVING` — rows are collapsed, so there is no row to lock. The `.for*()` methods are removed from the type after `.groupBy()` / `.having()`.
-- `DISTINCT` and set operations (`UNION`, `INTERSECT`, `EXCEPT`).
+- `DISTINCT` and set operations ([`UNION`](./union.md), `INTERSECT`, `EXCEPT`).
 - The nullable side of an outer join — a missing row carries no lock.
 - Relations that are not real tables: subqueries and CTEs cannot be locked; lock their source tables with `of` instead.
 

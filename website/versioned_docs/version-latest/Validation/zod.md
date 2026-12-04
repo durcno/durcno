@@ -84,11 +84,17 @@ if (result.success) {
 
 ## Update Schema
 
-The `createUpdateSchema` function creates a Zod schema optimized for UPDATE operations. It automatically:
+The `createUpdateSchema` function creates a Zod schema optimized for UPDATE operations.
 
-- **Excludes** primary key columns (you typically don't update PKs)
-- **Makes all fields optional** (partial updates are common)
-- **Allows null** for nullable columns
+### Update Schema Rules
+
+| Column Configuration                | Schema Result      |
+| ----------------------------------- | ------------------ |
+| `pk()`                              | Excluded           |
+| `generatedAlways()`                 | Excluded           |
+| `generatedByDefault().as(identity)` | Optional, non-null |
+| `notNull`                           | Optional, non-null |
+| Nullable (no `notNull`)             | Optional, nullable |
 
 ```typescript
 import { createUpdateSchema } from "durcno/validators/zod";

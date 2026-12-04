@@ -50,7 +50,7 @@ const results = await db.from(Users).select(() => ({
 }));
 ```
 
-Built-in date and identifier functions also return typed `Sql` instances: `now()` returns `Sql<Date>`, and `uuidv4()` / `uuidv7()` return `Sql<string>`.
+Built-in date and time functions return typed `SqlFn` expressions, for example `now()` returns a `Date` expression. Identifier functions such as `uuidv4()` and `uuidv7()` return typed `Sql` instances.
 
 ### Nesting `sql` Fragments
 
