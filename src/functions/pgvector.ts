@@ -4,16 +4,6 @@ import type { Query, QueryContext } from "../query-builders/query";
 import type { AnyColumn } from "../table";
 import { SqlFn, type StrictFnReturn } from "./index";
 
-export type VectorCol = AnyColumn & {
-  ValType: number[];
-  $?: { PgType: "numeric" | "float" };
-};
-
-export type BitCol = AnyColumn & {
-  ValType: string;
-  $?: { PgType: "string" };
-};
-
 /** pgvector distance expression between a column and a value. Requires the pgvector extension. */
 export class DistanceFn<
   TCol extends AnyColumn,

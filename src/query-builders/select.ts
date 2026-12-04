@@ -1579,13 +1579,3 @@ export class SelectQuery<
     return applyStarRowsPlan(rows, this.#starRowsPlan) as TReturn;
   }
 }
-
-// biome-ignore-start lint/suspicious/noExplicitAny: table, join, select and filter slots are wildcards by design
-/** A `SelectQuery` with every slot widened except the prepare flag and the return type. */
-export type WidenedSelectQuery<
-  TPrepare extends boolean,
-  TReturn = unknown,
-> = SelectQuery<any, any, any, TPrepare, any, any, any, any, any, any, TReturn>;
-// biome-ignore-end lint/suspicious/noExplicitAny: table, join, select and filter slots are wildcards by design
-
-export type AnySelectQuery = WidenedSelectQuery<boolean>;

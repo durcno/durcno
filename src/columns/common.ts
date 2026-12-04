@@ -1052,5 +1052,3 @@ export class IndexOn<TCol extends AnyColumn = AnyColumn> {
     public readonly opclassStr: string,
   ) {}
 }
-
-export type StdColumn = Column<ColumnConfig, unknown, string>;

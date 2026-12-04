@@ -609,13 +609,6 @@ export type StrictFnReturn<TTuple extends readonly unknown[], TBase> =
       : TBase;
 
 /**
- * Extracts the value/return type of a scalar expression.
- * For a raw column, returns its `ValTypeSelect`.
- * For a `SqlFn`, returns its `TsType`.
- */
-export type ExprReturnType<TExpr> = InferValueType<TExpr>;
-
-/**
  * Creates a `gen_random_uuid()` expression (UUID v4). Requires the pgcrypto
  * extension.
  */

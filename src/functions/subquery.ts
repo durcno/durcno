@@ -1,7 +1,7 @@
 import { is } from "../entity";
 import type { Filter } from "../filters";
 import { buildSelectItemConverter } from "../query-builders/helpers";
-import { type AnyArg, Arg } from "../query-builders/prepare";
+import { Arg } from "../query-builders/prepare";
 import type { AnyQuery, Query, QueryContext } from "../query-builders/query";
 import { Sql, toSqlValue } from "../sql";
 import type { AnyColumn, AnyScalarColumn } from "../table";
@@ -37,12 +37,6 @@ export type SubqueryInput<TArg extends boolean = boolean> =
   | AnySubquery
   | Sql;
 
-/**
- * Convenience alias for `SubqueryInput` in `exists(...)` / `notExists(...)`.
- */
-export type ExistsSubquery<TArg extends boolean = boolean> =
-  SubqueryInput<TArg>;
-
 /** Extracts the prepared-argument flag from a subquery expression. */
 export type SubqueryHasArg<TSubquery> = TSubquery extends {
   readonly $prepare: infer TArg extends boolean;
@@ -58,15 +52,6 @@ export type InSelectQuery<
 export type InSubquery<TReturn = unknown, TArg extends boolean = boolean> =
   | InSelectQuery<TArg, TReturn>
   | Sql;
-
-/**
- * Detects whether an array contains any `Arg` placeholder instances.
- */
-export type ArrayHasArg<TArr> = TArr extends readonly (infer E)[]
-  ? Extract<E, AnyArg> extends never
-    ? false
-    : true
-  : false;
 
 export type InValues<TCol extends AnyColumn, TArg extends boolean = boolean> =
   | readonly (
