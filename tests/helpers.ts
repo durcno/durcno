@@ -1,6 +1,9 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import path from "node:path";
 import type { $Client } from "durcno";
+
+const cliBin = path.resolve(__dirname, "../dist/bin.cjs");
 
 export function rmSync(folderPath: string) {
   if (fs.existsSync(folderPath)) {
@@ -20,7 +23,7 @@ export function runDurcnoRaw(
   cwd?: string,
   input?: string,
 ): RunDurcnoResult {
-  const result = spawnSync("pnpm", ["exec", "durcno", ...args], {
+  const result = spawnSync(process.execPath, [cliBin, ...args], {
     stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
     encoding: "utf8",
     env: env,
