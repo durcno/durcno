@@ -1,7 +1,8 @@
+import { Point } from "geobyte";
 import * as z from "zod";
 import type { SelfOrReadonly } from "../../../types";
-import { Point } from "../../../wkx";
 import { Column, type ColumnConfig } from "../../common";
+import { parseGeoJSON } from "./parse";
 
 type As = "xy" | "xyz" | "xym" | "xyzm";
 
@@ -64,12 +65,12 @@ export class PointColumn<TConfig extends PointConfig> extends Column<
   }
 
   toDriverScalar(value: GetValType<TConfig["format"]>) {
-    const point = Point.parseGeoJSON({ type: "Point", coordinates: value });
+    const point = parseGeoJSON({ type: "Point", coordinates: value });
     return `SRID=${this.#srid};${point.toWkt()}`;
   }
 
   toSQLScalar(value: GetValType<TConfig["format"]>): string {
-    const point = Point.parseGeoJSON({ type: "Point", coordinates: value });
+    const point = parseGeoJSON({ type: "Point", coordinates: value });
     return `'SRID=${this.#srid};${point.toWkt()}'`;
   }
 

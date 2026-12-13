@@ -1,7 +1,8 @@
+import { Polygon } from "geobyte";
 import * as z from "zod";
 import type { SelfOrReadonly } from "../../../types";
-import { Polygon } from "../../../wkx";
 import { Column, type ColumnConfig } from "../../common";
+import { parseGeoJSON } from "./parse";
 
 type As = "xy" | "xyz" | "xym" | "xyzm";
 
@@ -74,7 +75,7 @@ export class PolygonColumn<TConfig extends PolygonConfig> extends Column<
   }
 
   toDriverScalar(value: GetValType<TConfig["format"]>) {
-    const polygon = Polygon.parseGeoJSON({
+    const polygon = parseGeoJSON({
       type: "Polygon",
       coordinates: value,
     });
@@ -82,7 +83,7 @@ export class PolygonColumn<TConfig extends PolygonConfig> extends Column<
   }
 
   toSQLScalar(value: GetValType<TConfig["format"]>): string {
-    const polygon = Polygon.parseGeoJSON({
+    const polygon = parseGeoJSON({
       type: "Polygon",
       coordinates: value,
     });

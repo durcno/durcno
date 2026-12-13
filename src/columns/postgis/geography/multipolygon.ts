@@ -1,7 +1,8 @@
+import { MultiPolygon } from "geobyte";
 import * as z from "zod";
 import type { SelfOrReadonly } from "../../../types";
-import { MultiPolygon } from "../../../wkx";
 import { Column, type ColumnConfig } from "../../common";
+import { parseGeoJSON } from "./parse";
 
 type As = "xy" | "xyz" | "xym" | "xyzm";
 
@@ -78,7 +79,7 @@ export class MultiPolygonColumn<
   }
 
   toDriverScalar(value: GetValType<TConfig["format"]>) {
-    const multiPolygon = MultiPolygon.parseGeoJSON({
+    const multiPolygon = parseGeoJSON({
       type: "MultiPolygon",
       coordinates: value,
     });
@@ -86,7 +87,7 @@ export class MultiPolygonColumn<
   }
 
   toSQLScalar(value: GetValType<TConfig["format"]>): string {
-    const multiPolygon = MultiPolygon.parseGeoJSON({
+    const multiPolygon = parseGeoJSON({
       type: "MultiPolygon",
       coordinates: value,
     });

@@ -1,7 +1,8 @@
+import { MultiPoint } from "geobyte";
 import * as z from "zod";
 import type { SelfOrReadonly } from "../../../types";
-import { MultiPoint } from "../../../wkx";
 import { Column, type ColumnConfig } from "../../common";
+import { parseGeoJSON } from "./parse";
 
 type As = "xy" | "xyz" | "xym" | "xyzm";
 
@@ -69,7 +70,7 @@ export class MultiPointColumn<TConfig extends MultiPointConfig> extends Column<
   }
 
   toDriverScalar(value: GetValType<TConfig["format"]>) {
-    const multiPoint = MultiPoint.parseGeoJSON({
+    const multiPoint = parseGeoJSON({
       type: "MultiPoint",
       coordinates: value,
     });
@@ -77,7 +78,7 @@ export class MultiPointColumn<TConfig extends MultiPointConfig> extends Column<
   }
 
   toSQLScalar(value: GetValType<TConfig["format"]>): string {
-    const multiPoint = MultiPoint.parseGeoJSON({
+    const multiPoint = parseGeoJSON({
       type: "MultiPoint",
       coordinates: value,
     });

@@ -21,6 +21,7 @@ export default defineConfig({
     onlyBundle: ["chalk"],
     neverBundle: [
       "bun",
+      "geobyte",
       "pg",
       "postgres",
       "@electric-sql/pglite",

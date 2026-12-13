@@ -1,7 +1,8 @@
+import { LineString } from "geobyte";
 import * as z from "zod";
 import type { SelfOrReadonly } from "../../../types";
-import { LineString } from "../../../wkx";
 import { Column, type ColumnConfig } from "../../common";
+import { parseGeoJSON } from "./parse";
 
 type As = "xy" | "xyz" | "xym" | "xyzm";
 
@@ -69,7 +70,7 @@ export class LineStringColumn<TConfig extends LineStringConfig> extends Column<
   }
 
   toDriverScalar(value: GetValType<TConfig["format"]>) {
-    const lineString = LineString.parseGeoJSON({
+    const lineString = parseGeoJSON({
       type: "LineString",
       coordinates: value,
     });
@@ -77,7 +78,7 @@ export class LineStringColumn<TConfig extends LineStringConfig> extends Column<
   }
 
   toSQLScalar(value: GetValType<TConfig["format"]>): string {
-    const lineString = LineString.parseGeoJSON({
+    const lineString = parseGeoJSON({
       type: "LineString",
       coordinates: value,
     });

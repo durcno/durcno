@@ -1,7 +1,8 @@
+import { MultiLineString } from "geobyte";
 import * as z from "zod";
 import type { SelfOrReadonly } from "../../../types";
-import { MultiLineString } from "../../../wkx";
 import { Column, type ColumnConfig } from "../../common";
+import { parseGeoJSON } from "./parse";
 
 type As = "xy" | "xyz" | "xym" | "xyzm";
 
@@ -71,7 +72,7 @@ export class MultiLineStringColumn<
   }
 
   toDriverScalar(value: GetValType<TConfig["format"]>) {
-    const multiLineString = MultiLineString.parseGeoJSON({
+    const multiLineString = parseGeoJSON({
       type: "MultiLineString",
       coordinates: value,
     });
@@ -79,7 +80,7 @@ export class MultiLineStringColumn<
   }
 
   toSQLScalar(value: GetValType<TConfig["format"]>): string {
-    const multiLineString = MultiLineString.parseGeoJSON({
+    const multiLineString = parseGeoJSON({
       type: "MultiLineString",
       coordinates: value,
     });
