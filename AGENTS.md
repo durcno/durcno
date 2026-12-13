@@ -22,9 +22,9 @@ Repository: `github.com/durcno/durcno` · Docs: https://durcno.dev
 | `pnpm test-types`                                | Type tests only                                                                 |
 | `pnpm test [path]`                               | Build, then integration tests (Docker); `pnpm test tests/qb/my.test.ts` narrows |
 | `pnpm bench`                                     | Build, then benchmarks in `perf/` (no Docker)                                   |
-| `pnpm lint` · `pnpm fix`                         | Biome lint · Biome check with fixes                                             |
+| `pnpm lint` · `pnpm fix`                         | Biome lint · Biome auto fixes                                                   |
 | `pnpm format` · `pnpm format-dry`                | Format and write · check formatting only                                        |
-| `pnpm build`                                     | `src/` (tsdown) and `src/cli` (esbuild) into `dist/`                            |
+| `pnpm build`                                     | Build `src/` (tsdown) and `src/cli` (esbuild) into `dist/`                      |
 | `pnpm web` · `pnpm build-web`                    | Serve or build the docs site                                                    |
 
 `test` and `bench` build first; no separate build step needed.
@@ -250,7 +250,7 @@ Hot: `toSQL()`, `build()`, SQL generation, column encode/decode, `handleRows`. C
 
 ## Documentation
 
-Docusaurus 3.9 site. Home: `website/src/pages/index.tsx`, docs: `website/docs`, blog: `website/blog`.
+Docusaurus 3.10 site. Home: `website/src/pages/index.tsx`, docs: `website/docs`, blog: `website/blog`.
 
 Do not touch `website/versioned_docs/` unless explicitly told to; "docs" means `website/docs/`.
 
