@@ -1,5 +1,5 @@
-import { cp, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { cp, glob, readFile, rm, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import {
   createChangelogGenerator,
   createChangelogSaver,
@@ -9,7 +9,6 @@ import {
   type DirtyFileAbsPath,
   defineConfig,
 } from "cngpac";
-import { glob } from "glob";
 
 export default defineConfig({
   package: "package.json",
@@ -33,18 +32,10 @@ export default defineConfig({
       const src = join(configDir, "website/docs");
       const dest = join(configDir, "website/versioned_docs/version-latest");
 
-      const filesBefore = await glob("**/*", {
-        cwd: dest,
-        nodir: true,
-        absolute: true,
-      });
+      const filesBefore = await listFiles(dest);
       await rm(dest, { recursive: true, force: true });
       await cp(src, dest, { recursive: true, force: true });
-      const filesAfter = await glob("**/*", {
-        cwd: dest,
-        nodir: true,
-        absolute: true,
-      });
+      const filesAfter = await listFiles(dest);
 
       const versionsInfoPath = join(configDir, "website/versionsInfo.json");
       const versionsInfo = JSON.parse(
@@ -78,3 +69,16 @@ export default defineConfig({
     }),
   ],
 });
+
+async function listFiles(dir: string): Promise<string[]> {
+  const files: string[] = [];
+  for await (const entry of glob("**/*", {
+    cwd: dir,
+    withFileTypes: true,
+  })) {
+    if (!entry.isDirectory()) {
+      files.push(resolve(entry.parentPath, entry.name));
+    }
+  }
+  return files;
+}
