@@ -2,10 +2,9 @@ import type { Config, RawRow } from "durcno";
 
 /**
  * A stub pool for benchmarks that must not talk to a database. Typed
- * structurally rather than by subclassing, because `Connector` and `$Pool` are
- * exported as types only and `database()` calls `config.connector.getPool()`
- * eagerly — without an `is()` check — so a structurally-compatible object is
- * enough.
+ * structurally rather than by subclassing: `database()` calls
+ * `config.connector.getPool()` eagerly — without an `is()` check — so a
+ * structurally-compatible object is enough.
  *
  * @param rows - Rows every `query()` resolves with. Omit it for benchmarks
  *   that only build SQL; any attempt to execute then throws, which turns a

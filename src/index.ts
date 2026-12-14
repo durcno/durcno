@@ -46,7 +46,12 @@ export { tsvector } from "./columns/tsvector";
 export { type UuidVersion, uuid } from "./columns/uuid";
 export { varchar } from "./columns/varchar";
 export { xml } from "./columns/xml";
-export type { $Client, ConnectorOptions } from "./connectors/common";
+export {
+  $Client,
+  $Pool,
+  Connector,
+  type ConnectorOptions,
+} from "./connectors/common";
 export {
   PrimaryKeyConstraint,
   primaryKeyConstraint,

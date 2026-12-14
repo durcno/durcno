@@ -1,4 +1,4 @@
-import type { QueryLogger } from "durcno";
+import { $Client, $Pool, Query, type QueryLogger } from "durcno";
 import {
   createDurcnoLogger,
   createLogger,
@@ -6,8 +6,6 @@ import {
   formatDurcnoLog,
 } from "durcno/logger";
 import { describe, expect, it, vi } from "vitest";
-import { $Client, $Pool } from "../../src/connectors/common";
-import { Query } from "../../src/query-builders/query";
 
 const minimalOptions = { dbCredentials: { url: "postgres://localhost/test" } };
 

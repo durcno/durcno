@@ -1,6 +1,7 @@
 import {
   type $Client,
   asc,
+  type Connector,
   type ConnectorOptions,
   count,
   database,
@@ -11,7 +12,6 @@ import {
 } from "durcno";
 import { pg } from "durcno/connectors/pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { Connector } from "../../../src/connectors/common";
 import * as schema from "../schema";
 import {
   cleanTables,

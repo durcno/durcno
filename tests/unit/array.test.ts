@@ -1,10 +1,10 @@
+import { Arg } from "durcno";
 import { describe, expect, it } from "vitest";
 import {
   parsePostgresArrayString,
   parsePostgresArrayValue,
   serializePostgresArray,
 } from "../../src/array";
-import { Arg } from "../../src/query-builders/prepare";
 
 describe("parsePostgresArrayString", () => {
   it("parses an empty array", () => {
