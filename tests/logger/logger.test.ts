@@ -1,4 +1,4 @@
-import { $Client, $Pool, Query, type QueryLogger } from "durcno";
+import { $Client, $Pool, Query, type QueryLogger, type RawRow } from "durcno";
 import {
   createDurcnoLogger,
   createLogger,
@@ -21,8 +21,8 @@ class TestClient extends $Client {
     return { rows: [] };
   }
   async connect() {}
-  getRows(response: any): any[] {
-    return response.rows;
+  getRows(response: unknown): RawRow[] {
+    return (response as { rows: RawRow[] }).rows;
   }
   async close() {}
 }
@@ -38,8 +38,8 @@ class TestPool extends $Pool {
     return { rows: [] };
   }
   async connect() {}
-  getRows(response: any): any[] {
-    return response.rows;
+  getRows(response: unknown): RawRow[] {
+    return (response as { rows: RawRow[] }).rows;
   }
   async close() {}
   async acquireClient() {

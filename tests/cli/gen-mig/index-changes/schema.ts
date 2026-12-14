@@ -1,15 +1,12 @@
-/** biome-ignore-all lint/correctness/noUnusedImports: <> */
-/** biome-ignore-all lint/suspicious/noExplicitAny: <> */
 import {
   eq,
   index,
-  integer,
   isNull,
   Migrations,
   notNull,
   pk,
+  type StdTableColumn,
   table,
-  text,
   timestamptz,
   uniqueIndex,
   varchar,
@@ -45,11 +42,13 @@ export const Products = table(
       const idxs: ReturnType<typeof index>[] = [];
       // Stage 1-2: index on sku
       if (stage < 3 && "sku" in t) {
-        idxs.push(index([(t as any).sku]));
+        const sku = t.sku as StdTableColumn | undefined;
+        if (sku) idxs.push(index([sku]));
       }
       // Stage 2-3: index on category
       if (stage >= 2 && stage < 4 && "category" in t) {
-        idxs.push(index([(t as any).category]));
+        const category = t.category as StdTableColumn | undefined;
+        if (category) idxs.push(index([category]));
       }
       return idxs;
     },

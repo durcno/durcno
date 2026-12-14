@@ -14,12 +14,12 @@ import {
 import { describe, expect, it } from "vitest";
 
 describe("SQL Injection Protection (String JS Type Columns)", () => {
-  function runCases<T>(
+  function runCases(
     name: string,
-    column: { toSQL: (v: T) => string; toDriver?: (v: any) => any },
+    column: { toSQL(value: unknown): string },
     cases: Array<{
       name: string;
-      input: any;
+      input: unknown;
       expectEq?: string;
       match?: RegExp;
       expectFn?: (res: string) => void;

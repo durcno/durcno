@@ -477,7 +477,7 @@ describe("SELECT with INNER JOIN", () => {
       const result = await db
         .from(schema.Users)
         .innerJoin(schema.Posts)
-        .on(({ users, posts }) => eq(schema.Posts.userId, schema.Users.id))
+        .on(() => eq(schema.Posts.userId, schema.Users.id))
         .select(() => ({
           postTitle: schema.Posts.title,
         }))
@@ -507,7 +507,7 @@ describe("SELECT with INNER JOIN", () => {
       const result = await db
         .from(schema.Users)
         .innerJoin(schema.Posts)
-        .on(({ users, posts }) => eq(schema.Posts.userId, schema.Users.id))
+        .on(() => eq(schema.Posts.userId, schema.Users.id))
         .select(() => ({
           postTitle: schema.Posts.title,
         }))
@@ -543,7 +543,7 @@ describe("SELECT with INNER JOIN", () => {
       const result = await db
         .from(schema.Users)
         .innerJoin(schema.Posts)
-        .on(({ users, posts }) => eq(schema.Posts.userId, schema.Users.id))
+        .on(() => eq(schema.Posts.userId, schema.Users.id))
         .select(() => ({
           username: schema.Users.username,
           postTitle: schema.Posts.title,
@@ -576,7 +576,7 @@ describe("SELECT with INNER JOIN", () => {
       const result = await db
         .from(schema.Users)
         .innerJoin(schema.Posts)
-        .on(({ users, posts }) => eq(schema.Posts.userId, schema.Users.id))
+        .on(() => eq(schema.Posts.userId, schema.Users.id))
         .innerJoin(schema.Comments)
         .on(() => eq(schema.Comments.postId, schema.Posts.id))
         .select(() => ({
