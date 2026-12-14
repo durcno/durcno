@@ -1,6 +1,5 @@
 export type SqlPart =
-  | { type: "sql"; sql: string }
-  | { type: "meta"; command: string };
+  { type: "sql"; sql: string } | { type: "meta"; command: string };
 
 /**
  * Splits a SQL script into executable statements.

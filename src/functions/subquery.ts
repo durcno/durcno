@@ -33,9 +33,7 @@ export type SelectQueryLike<
  * - A raw `Sql` instance (e.g. `sql\`SELECT 1 FROM ...\``)
  */
 export type SubqueryInput<TArg extends boolean = boolean> =
-  | SelectQueryLike<TArg>
-  | AnySubquery
-  | Sql;
+  SelectQueryLike<TArg> | AnySubquery | Sql;
 
 /** Extracts the prepared-argument flag from a subquery expression. */
 export type SubqueryHasArg<TSubquery> = TSubquery extends {
@@ -50,8 +48,7 @@ export type InSelectQuery<
 > = SelectQueryLike<TArg, Record<string, TReturn>[]>;
 
 export type InSubquery<TReturn = unknown, TArg extends boolean = boolean> =
-  | InSelectQuery<TArg, TReturn>
-  | Sql;
+  InSelectQuery<TArg, TReturn> | Sql;
 
 export type InValues<TCol extends AnyColumn, TArg extends boolean = boolean> =
   | readonly (

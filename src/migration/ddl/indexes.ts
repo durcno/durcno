@@ -15,10 +15,7 @@ import { DDLStatement } from "./statement";
  * `[column, opclass]` tuple, or an SQL expression.
  */
 export type CreateIndexColumn =
-  | string
-  | [string, string]
-  | Sql
-  | IndexExpressionFn;
+  string | [string, string] | Sql | IndexExpressionFn;
 
 /**
  * Create an index. Returns a chainable {@link CreateIndexBuilder}.

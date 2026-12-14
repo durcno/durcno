@@ -36,8 +36,7 @@ export type WindowPartitionItem = AnyColumn | NonAggregateSqlFn | Sql;
 
 /** A single `PARTITION BY` item, or a list of them. */
 export type WindowPartitionItems =
-  | WindowPartitionItem
-  | readonly WindowPartitionItem[];
+  WindowPartitionItem | readonly WindowPartitionItem[];
 
 /** Unions the referenced columns across the `PARTITION BY` items. */
 export type WindowPartitionColumns<T> = T extends readonly (infer U)[]

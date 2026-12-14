@@ -551,9 +551,7 @@ export function jsonbAgg<TExpr extends JsonAggOperand>(
 // ============================================================================
 
 type ToJsonTarget =
-  | AnyTableWithColumns
-  | Record<string, AnyColumn>
-  | JsonOperand;
+  AnyTableWithColumns | Record<string, AnyColumn> | JsonOperand;
 
 type InferToJsonRecord<TRecord> = {
   [K in keyof TRecord]: InferValueType<TRecord[K]>;

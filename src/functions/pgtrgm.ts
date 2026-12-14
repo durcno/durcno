@@ -35,9 +35,7 @@ export function appendTextOperand(
 // ============================================================================
 
 export type TrgmSimilarityName =
-  | "similarity"
-  | "word_similarity"
-  | "strict_word_similarity";
+  "similarity" | "word_similarity" | "strict_word_similarity";
 
 /** Trigram similarity score for a text pair. Requires the pg_trgm extension. */
 export class TrgmSimilarityFn<
