@@ -155,7 +155,7 @@ body:
     attributes:
       label: Driver Version
       description: Which version of the underlying driver are you using? (optional)
-      placeholder: e.g., pg 8.19.0, postgres 3.4.9
+      placeholder: e.g., pg 8.19.0, postgres 4.3.0
     validations:
       required: false
 

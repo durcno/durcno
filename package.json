@@ -92,7 +92,7 @@
     "glob": "^14.0.6",
     "oxfmt": "^0.75.0",
     "pg": "^8.23.1",
-    "postgres": "^3.4.9",
+    "postgres": "^4.3.0",
     "prompts": "^2.4.2",
     "tsdown": "^0.23.7",
     "typescript": "7.1.0-beta",
@@ -101,8 +101,14 @@
     "zod": "^4.6.7"
   },
   "peerDependencies": {
+    "postgres": "^4.0.0",
     "winston": "^3.17.0",
     "zod": "^4.3.6"
+  },
+  "peerDependenciesMeta": {
+    "postgres": {
+      "optional": true
+    }
   },
   "inlinedDependencies": {
     "chalk": "5.6.2"

@@ -46,6 +46,11 @@ export const databaseMatrix: Record<string, DatabaseMatrixEntry> = {
   "qb/compat/pg16.test.ts": { image: "postgres:16-alpine", template: "qb" },
   "qb/compat/pg17.test.ts": { image: "postgres:17-alpine", template: "qb" },
   "qb/compat/pg18.test.ts": { image: "postgres:18-alpine", template: "qb" },
+  "qb/compat/postgres18.test.ts": {
+    image: "postgres:18-alpine",
+    template: "qb",
+  },
+  "connectors/postgres.test.ts": { image: "postgres:18-alpine" },
 
   "constraints/check/check.test.ts": { image: "postgres:17-alpine" },
   "pgvector/pgvector.test.ts": { image: "pgvector/pgvector:pg16" },

@@ -1,6 +1,7 @@
 import {
   type $Client,
   asc,
+  type ConnectorOptions,
   count,
   database,
   defineConfig,
@@ -10,6 +11,7 @@ import {
 } from "durcno";
 import { pg } from "durcno/connectors/pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { Connector } from "../../../src/connectors/common";
 import * as schema from "../schema";
 import {
   cleanTables,
@@ -19,7 +21,11 @@ import {
   type TestDatabaseInfo,
 } from "../setup";
 
-export function runCompatSuite(file: string, version: string): void {
+export function runCompatSuite(
+  file: string,
+  version: string,
+  makeConnector: (options: ConnectorOptions) => Connector = pg,
+): void {
   describe(`PostgreSQL ${version} core compatibility`, () => {
     let containerInfo: TestDatabaseInfo;
     let db: ReturnType<typeof database<typeof schema>>;
@@ -31,7 +37,7 @@ export function runCompatSuite(file: string, version: string): void {
         schema,
         defineConfig({
           schema: "./schema.ts",
-          connector: pg({
+          connector: makeConnector({
             pool: { max: 2 },
             dbCredentials: {
               host: "localhost",

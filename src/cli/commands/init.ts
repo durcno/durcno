@@ -43,7 +43,7 @@ const CONNECTOR_LABELS: Record<Connector, string> = {
 
 const CONNECTOR_PACKAGES: Record<Connector, string[]> = {
   pg: ["pg", "@types/pg"],
-  postgres: ["postgres"],
+  postgres: ["postgres@^4"],
   pglite: ["@electric-sql/pglite"],
   bun: [], // Built-in
 };
@@ -247,8 +247,10 @@ export async function init(options: InitOptions): Promise<void> {
 
   const toInstallDrivers: string[] = [];
   CONNECTOR_PACKAGES[config.connector].forEach((pkg) => {
+    const at = pkg.indexOf("@", 1);
+    const packageName = at === -1 ? pkg : pkg.slice(0, at);
     try {
-      require.resolve(pkg);
+      require.resolve(packageName);
     } catch (_) {
       toInstallDrivers.push(pkg);
     }

@@ -13,6 +13,7 @@
     "paths": {
       "durcno": ["../src/"],
       "durcno/connectors/pg": ["../src/connectors/pg"],
+      "durcno/connectors/postgres": ["../src/connectors/postgres"],
       "durcno/migration": ["../src/migration"],
       "durcno/logger": ["../src/logger"],
       "durcno/validators/zod": ["../src/validators/zod"]
@@ -26,6 +27,7 @@
   "include": [
     "./*.ts",
     "./cli/**/*.ts",
+    "./connectors/**/*.ts",
     "./columns/**/*.ts",
     "./constraints/**/*.ts",
     "./pgvector/**/*.ts",

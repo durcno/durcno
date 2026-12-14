@@ -40,7 +40,7 @@ export default defineConfig({
 });
 ```
 
-Connector subpaths: `durcno/connectors/{pg,postgres,bun,pglite}`. Each accepts `dbCredentials` (a `url` or `host`/`port`/`user`/`password`/`database`), `pool`, `ssl`, and `logger`. Use `pglite` for embedded databases and tests.
+Connector subpaths: `durcno/connectors/{pg,postgres,bun,pglite}`. Each accepts `dbCredentials` (a `url` or `host`/`port`/`user`/`password`/`database`), `pool`, `ssl`, and `logger`. Client requirements: `pg` ^8, `postgres` ^4, `@electric-sql/pglite` ^0.5, and Bun 1.4+ for the built-in `bun` connector. Use `pglite` for embedded databases and tests.
 
 ```typescript
 // db/index.ts
