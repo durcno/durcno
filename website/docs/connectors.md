@@ -15,6 +15,8 @@ Durcno supports multiple PostgreSQL drivers through connector modules. Each conn
 | **bun**      | `durcno/connectors/bun`      | [Bun SQL](https://bun.sh/docs/api/sql)              | Bun 1.4+ (built-in)         | Bun runtime applications                |
 | **pglite**   | `durcno/connectors/pglite`   | [@electric-sql/pglite](https://pglite.dev/)         | `@electric-sql/pglite@^0.5` | Embedded PostgreSQL, testing, local dev |
 
+Each driver is an optional peer dependency of `durcno`, so install only the one your connector uses — package managers warn if your installed version is below the required one. The `bun` connector uses Bun's built-in SQL client, so it needs no package.
+
 ## postgres Connector
 
 The `postgres` connector uses [postgres.js](https://github.com/porsager/postgres), a high-performance PostgreSQL client with a focus on speed and modern JavaScript features.
