@@ -1,9 +1,9 @@
-import type { GeographyPointCol } from "../filters/postgis";
-import { pointToQuery } from "../filters/postgis";
-import type { Arg, IsArg } from "../query-builders/prepare";
-import type { Query, QueryContext } from "../query-builders/query";
-import type { Or } from "../types";
-import { SqlFn, type StrictFnReturn } from "./index";
+import { SqlFn, type StrictFnReturn } from "../../functions/index";
+import type { Arg, IsArg } from "../../query-builders/prepare";
+import type { Query, QueryContext } from "../../query-builders/query";
+import type { Or } from "../../types";
+import type { GeographyPointCol } from "./filters";
+import { pointToQuery } from "./filters";
 
 // ============================================================================
 // ST_Distance (SqlFn — value expression, not a boolean filter)

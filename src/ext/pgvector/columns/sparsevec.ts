@@ -1,5 +1,5 @@
 import * as z from "zod";
-import { Column, type ColumnConfig } from "../common";
+import { Column, type ColumnConfig } from "../../../columns/common";
 
 export type SparsevecConfig = ColumnConfig & {
   /** Fixed vector dimension length. */

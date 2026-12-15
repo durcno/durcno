@@ -1,17 +1,9 @@
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import {
-  type $Client,
-  asc,
-  database,
-  defineConfig,
-  eq,
-  hammingDistance,
-  l2Distance,
-  lt,
-} from "durcno";
+import { type $Client, asc, database, defineConfig, eq, lt } from "durcno";
 import { pg as pgConnector } from "durcno/connectors/pg";
+import { hammingDistance, l2Distance } from "durcno/ext/pgvector";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { cleanTables } from "../docker-utils";

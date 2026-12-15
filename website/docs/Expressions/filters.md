@@ -417,7 +417,7 @@ These predicates use PostgreSQL's `pg_trgm` operators. Each compares two text ex
 The thresholds come from the session settings `pg_trgm.similarity_threshold`, `pg_trgm.word_similarity_threshold`, and `pg_trgm.strict_word_similarity_threshold`.
 
 ```typescript
-import { similar, strictWordSimilar, wordSimilar } from "durcno";
+import { similar, strictWordSimilar, wordSimilar } from "durcno/ext/pgtrgm";
 
 // Whole strings above the similarity threshold
 await db

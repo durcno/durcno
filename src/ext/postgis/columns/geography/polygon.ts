@@ -1,12 +1,12 @@
-import { MultiPoint } from "geobyte";
+import { Polygon } from "geobyte";
 import * as z from "zod";
-import type { SelfOrReadonly } from "../../../types";
-import { Column, type ColumnConfig } from "../../common";
+import { Column, type ColumnConfig } from "../../../../columns/common";
+import type { SelfOrReadonly } from "../../../../types";
 import { parseGeoJSON } from "./parse";
 
 type As = "xy" | "xyz" | "xym" | "xyzm";
 
-export type MultiPointConfig = ColumnConfig & {
+export type PolygonConfig = ColumnConfig & {
   /** Spatial reference ID. @default 4326 */
   srid?: number;
   /** Coordinate format. @default "xy" */
@@ -21,7 +21,10 @@ type GetPointType<T extends As | undefined> = T extends "xy"
       ? SelfOrReadonly<[number, number, number, number]>
       : SelfOrReadonly<[number, number]>;
 
-type GetValType<T extends As | undefined> = SelfOrReadonly<GetPointType<T>[]>;
+type GetRingType<T extends As | undefined> = SelfOrReadonly<GetPointType<T>[]>;
+
+// A polygon is an array of rings: [exterior_ring, ...interior_rings]
+type GetValType<T extends As | undefined> = SelfOrReadonly<GetRingType<T>[]>;
 
 type GetPointZodType<T extends As | undefined> = T extends "xy"
   ? z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>
@@ -31,10 +34,12 @@ type GetPointZodType<T extends As | undefined> = T extends "xy"
       ? z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber, z.ZodNumber], null>
       : z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>;
 
-type GetZodType<T extends As | undefined> = z.ZodArray<GetPointZodType<T>>;
+type GetZodType<T extends As | undefined> = z.ZodArray<
+  z.ZodArray<GetPointZodType<T>>
+>;
 
-/** PostGIS `geography(MULTIPOINT)` column. */
-export class MultiPointColumn<TConfig extends MultiPointConfig> extends Column<
+/** PostGIS `geography(POLYGON)` column. */
+export class PolygonColumn<TConfig extends PolygonConfig> extends Column<
   TConfig,
   GetValType<TConfig["format"]>,
   "geography"
@@ -53,7 +58,7 @@ export class MultiPointColumn<TConfig extends MultiPointConfig> extends Column<
   }
 
   get sqlTypeScalar() {
-    return `geography(MULTIPOINT, ${this.#srid})`;
+    return `geography(POLYGON, ${this.#srid})`;
   }
 
   get sqlCastScalar() {
@@ -66,32 +71,32 @@ export class MultiPointColumn<TConfig extends MultiPointConfig> extends Column<
         ? (this.#as.split("").map(() => z.number()) as [z.ZodNumber])
         : [z.number(), z.number()],
     );
-    return z.array(pointTuple) as GetZodType<TConfig["format"]>;
+    return z.array(z.array(pointTuple)) as GetZodType<TConfig["format"]>;
   }
 
   toDriverScalar(value: GetValType<TConfig["format"]>) {
-    const multiPoint = parseGeoJSON({
-      type: "MultiPoint",
+    const polygon = parseGeoJSON({
+      type: "Polygon",
       coordinates: value,
     });
-    return `SRID=${this.#srid};${multiPoint.toWkt()}`;
+    return `SRID=${this.#srid};${polygon.toWkt()}`;
   }
 
   toSQLScalar(value: GetValType<TConfig["format"]>): string {
-    const multiPoint = parseGeoJSON({
-      type: "MultiPoint",
+    const polygon = parseGeoJSON({
+      type: "Polygon",
       coordinates: value,
     });
-    return `'SRID=${this.#srid};${multiPoint.toWkt()}'`;
+    return `'SRID=${this.#srid};${polygon.toWkt()}'`;
   }
 
   fromDriverScalar(value: string): GetValType<TConfig["format"]> | null {
     const buffer = Buffer.from(value, "hex");
-    const geom = MultiPoint.parse(buffer, {
+    const geom = Polygon.parse(buffer, {
       srid: this.#srid,
       hasZ: this.#hasZ,
       hasM: this.#hasM,
-    }) as MultiPoint;
+    }) as Polygon;
     const geoJSON = geom.toGeoJSON();
 
     return geoJSON.coordinates as GetValType<TConfig["format"]>;
@@ -99,15 +104,15 @@ export class MultiPointColumn<TConfig extends MultiPointConfig> extends Column<
 }
 
 /**
- * Creates a PostGIS `geography(MULTIPOINT)` column. Maps to an array of `[lon, lat]` tuples.
+ * Creates a PostGIS `geography(POLYGON)` column. Maps to an array of rings (arrays of `[lon, lat]` tuples).
  *
  * @example
  * ```ts
- * geography.multipoint({ srid: 4326 })
+ * geography.polygon({ srid: 4326 })
  * ```
  */
-export function multipoint<TConfig extends MultiPointConfig>(
+export function polygon<TConfig extends PolygonConfig>(
   config: TConfig,
-): MultiPointColumn<TConfig> {
-  return new MultiPointColumn(config);
+): PolygonColumn<TConfig> {
+  return new PolygonColumn(config);
 }

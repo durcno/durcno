@@ -41,7 +41,6 @@ import {
   replace,
   right,
   round,
-  showTrgm,
   splitPart,
   sql,
   statementTimestamp,
@@ -56,6 +55,7 @@ import {
   upper,
 } from "durcno";
 import { pg } from "durcno/connectors/pg";
+import { showTrgm } from "durcno/ext/pgtrgm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "./schema";
 import {

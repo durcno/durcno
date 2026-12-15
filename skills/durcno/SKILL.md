@@ -123,17 +123,17 @@ export const PostsRelations = relations(Posts, () => ({
 
 ### Column API
 
-| Group          | Constructors                                                                                                                                                                                                                               |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Strings        | `varchar`, `char`, `text`                                                                                                                                                                                                                  |
-| Numbers        | `smallint`, `integer`, `bigint`, `numeric`, `real`, `doublePrecision`                                                                                                                                                                      |
-| Auto-increment | `smallserial`, `serial`, `bigserial`; `pk()`                                                                                                                                                                                               |
-| Temporal       | `date`, `time`, `timetz`, `timestamp`, `timestamptz`                                                                                                                                                                                       |
-| Other scalars  | `boolean`, `uuid`, `json`, `jsonb`, `bytea`, `xml`, `inet`, `cidr`, `macaddr`, `macaddr8`                                                                                                                                                  |
-| Text search    | `tsvector`, `tsquery`                                                                                                                                                                                                                      |
-| Arrays         | any column with `dimension: array()` or `dimension: tuple(n)`; chain `.array()` for more dimensions                                                                                                                                        |
-| Extensions     | `pgvector.vector({ dimensions })`, `pgvector.halfvec`, `pgvector.sparsevec`, `pgvector.bit`; `geography.point`, `geography.linestring`, `geography.polygon`, `geography.multipoint`, `geography.multilinestring`, `geography.multipolygon` |
-| Custom columns | extend `Column` with SQL type, Zod type, and driver conversion methods; see `docs/Schema/custom-columns.md`                                                                                                                                |
+| Group          | Constructors                                                                                                                                                                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Strings        | `varchar`, `char`, `text`                                                                                                                                                                                                                                                                        |
+| Numbers        | `smallint`, `integer`, `bigint`, `numeric`, `real`, `doublePrecision`                                                                                                                                                                                                                            |
+| Auto-increment | `smallserial`, `serial`, `bigserial`; `pk()`                                                                                                                                                                                                                                                     |
+| Temporal       | `date`, `time`, `timetz`, `timestamp`, `timestamptz`                                                                                                                                                                                                                                             |
+| Other scalars  | `boolean`, `uuid`, `json`, `jsonb`, `bytea`, `xml`, `inet`, `cidr`, `macaddr`, `macaddr8`                                                                                                                                                                                                        |
+| Text search    | `tsvector`, `tsquery`                                                                                                                                                                                                                                                                            |
+| Arrays         | any column with `dimension: array()` or `dimension: tuple(n)`; chain `.array()` for more dimensions                                                                                                                                                                                              |
+| Extensions     | `pgvector.vector({ dimensions })`, `pgvector.halfvec`, `pgvector.sparsevec`, `pgvector.bit`; `geography.point`, `geography.linestring`, `geography.polygon`, `geography.multipoint`, `geography.multilinestring`, `geography.multipolygon` (from `durcno/ext/pgvector` and `durcno/ext/postgis`) |
+| Custom columns | extend `Column` with SQL type, Zod type, and driver conversion methods; see `docs/Schema/custom-columns.md`                                                                                                                                                                                      |
 
 Use `now()` and the clock family (`transactionTimestamp()`, `statementTimestamp()`, `clockTimestamp()`, `currentDate()`, `currentTime()`, `localTime()`, ...) as typed SQL defaults; use `uuidv7()` or `uuidv4()` for UUID defaults. `uuid` validates v7 by default.
 
@@ -218,7 +218,7 @@ Clauses added before `.union()` stay on that SELECT; clauses added after apply t
 | Null checks           | `isNull`, `isNotNull`                                                                        |
 | Sets and subqueries   | `isIn`, `notIn`, `exists`, `notExists`                                                       |
 | Text                  | `like`, `ilike`, `startsWith`, `endsWith`, `contains`; chain `.escape(ch)` on `like`/`ilike` |
-| Full-text and trigram | `tsMatch`; `similar`, `wordSimilar`, `strictWordSimilar`                                     |
+| Full-text and trigram | `tsMatch`; `similar`, `wordSimilar`, `strictWordSimilar` (from `durcno/ext/pgtrgm`)          |
 | Arrays                | `arrayContains`, `arrayContainedBy`, `arrayOverlaps`, `arrayHas`, `arrayAll`                 |
 | Logic                 | `and`, `or`; nest them freely                                                                |
 | Raw SQL               | `sql` tagged-template fragments                                                              |
@@ -309,7 +309,7 @@ Select exactly one column. Non-aggregate row subqueries need `.limit(1)`; for ex
 
 ### Full-text search and trigrams
 
-Declare `tsvector` and `tsquery` columns. Build vectors with `toTsvector`; parse queries with `toTsquery`, `plaintoTsquery`, `phrasetoTsquery`, or `websearchToTsquery`; filter with `tsMatch`; rank with `tsRank` or `tsRankCd`; highlight with `tsHeadline`. Use `websearchToTsquery` for untrusted input and a GIN index for the vector column. For trigram matching, use `similar`, `wordSimilar`, and `strictWordSimilar` with the `pg_trgm` extension.
+Declare `tsvector` and `tsquery` columns. Build vectors with `toTsvector`; parse queries with `toTsquery`, `plaintoTsquery`, `phrasetoTsquery`, or `websearchToTsquery`; filter with `tsMatch`; rank with `tsRank` or `tsRankCd`; highlight with `tsHeadline`. Use `websearchToTsquery` for untrusted input and a GIN index for the vector column. For trigram matching, use `similar`, `wordSimilar`, and `strictWordSimilar` from `durcno/ext/pgtrgm` with the `pg_trgm` extension.
 
 ## 5. Write
 
@@ -526,6 +526,6 @@ Statements run sequentially and stop at the first error. `--json` prints one JSO
 
 ## 11. Extras
 
-- **Extensions:** pgvector, PostGIS, and pg_trgm need their PostgreSQL extensions enabled. Durcno provides typed columns and helpers such as `cosineDistance`, `l2Distance`, `innerProduct`, `stDistance`, and `similarity`; see the extension docs above.
+- **Extensions:** pgvector, PostGIS, and pg_trgm need their PostgreSQL extensions enabled. Durcno provides typed columns and helpers such as `cosineDistance`, `l2Distance`, `innerProduct`, `stDistance`, and `similarity`, imported from `durcno/ext/pgvector`, `durcno/ext/postgis`, and `durcno/ext/pgtrgm` respectively. PostGIS columns also require the `geobyte` package; see the extension docs above.
 - **Logging:** pass `logger: createLogger()` from `durcno/logger` to a connector. Any object with `info(message, meta?)` and `error(message, meta?)` works as a `QueryLogger`.
 - **Requirements:** PostgreSQL 14+ and Node.js 26.13+. Let the type system reject invalid SQL rather than casting around it.

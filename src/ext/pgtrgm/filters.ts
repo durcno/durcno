@@ -1,20 +1,20 @@
+import { Filter } from "../../filters/index";
 import {
   type ExprColumns,
   type HasAggregateOf,
   type HasArg,
   SqlFn,
-} from "../functions";
-import { appendTextOperand } from "../functions/pgtrgm";
-import type { TextExpr } from "../functions/string";
+} from "../../functions/index";
+import type { TextExpr } from "../../functions/string";
 import {
   type NormalizedTypedOperand,
   normalizeTypedScalar,
   type TypedScalarArg,
-} from "../functions/subquery";
-import type { IsArg } from "../query-builders/prepare";
-import type { Query, QueryContext } from "../query-builders/query";
-import type { Or } from "../types";
-import { Filter } from "./index";
+} from "../../functions/subquery";
+import type { IsArg } from "../../query-builders/prepare";
+import type { Query, QueryContext } from "../../query-builders/query";
+import type { Or } from "../../types";
+import { appendTextOperand } from "./functions";
 
 type NormalizedText<T> = NormalizedTypedOperand<T, "text">;
 

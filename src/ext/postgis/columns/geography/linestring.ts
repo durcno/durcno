@@ -1,12 +1,12 @@
-import { MultiPolygon } from "geobyte";
+import { LineString } from "geobyte";
 import * as z from "zod";
-import type { SelfOrReadonly } from "../../../types";
-import { Column, type ColumnConfig } from "../../common";
+import { Column, type ColumnConfig } from "../../../../columns/common";
+import type { SelfOrReadonly } from "../../../../types";
 import { parseGeoJSON } from "./parse";
 
 type As = "xy" | "xyz" | "xym" | "xyzm";
 
-export type MultiPolygonConfig = ColumnConfig & {
+export type LineStringConfig = ColumnConfig & {
   /** Spatial reference ID. @default 4326 */
   srid?: number;
   /** Coordinate format. @default "xy" */
@@ -21,14 +21,7 @@ type GetPointType<T extends As | undefined> = T extends "xy"
       ? SelfOrReadonly<[number, number, number, number]>
       : SelfOrReadonly<[number, number]>;
 
-type GetRingType<T extends As | undefined> = SelfOrReadonly<GetPointType<T>[]>;
-
-type GetPolygonType<T extends As | undefined> = SelfOrReadonly<
-  GetRingType<T>[]
->;
-
-// A multipolygon is an array of polygons
-type GetValType<T extends As | undefined> = SelfOrReadonly<GetPolygonType<T>[]>;
+type GetValType<T extends As | undefined> = SelfOrReadonly<GetPointType<T>[]>;
 
 type GetPointZodType<T extends As | undefined> = T extends "xy"
   ? z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>
@@ -38,14 +31,14 @@ type GetPointZodType<T extends As | undefined> = T extends "xy"
       ? z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber, z.ZodNumber], null>
       : z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>;
 
-type GetZodType<T extends As | undefined> = z.ZodArray<
-  z.ZodArray<z.ZodArray<GetPointZodType<T>>>
->;
+type GetZodType<T extends As | undefined> = z.ZodArray<GetPointZodType<T>>;
 
-/** PostGIS `geography(MULTIPOLYGON)` column. */
-export class MultiPolygonColumn<
-  TConfig extends MultiPolygonConfig,
-> extends Column<TConfig, GetValType<TConfig["format"]>, "geography"> {
+/** PostGIS `geography(LINESTRING)` column. */
+export class LineStringColumn<TConfig extends LineStringConfig> extends Column<
+  TConfig,
+  GetValType<TConfig["format"]>,
+  "geography"
+> {
   readonly #srid: number;
   readonly #as: TConfig["format"];
   readonly #hasZ: boolean;
@@ -60,7 +53,7 @@ export class MultiPolygonColumn<
   }
 
   get sqlTypeScalar() {
-    return `geography(MULTIPOLYGON, ${this.#srid})`;
+    return `geography(LINESTRING, ${this.#srid})`;
   }
 
   get sqlCastScalar() {
@@ -73,34 +66,32 @@ export class MultiPolygonColumn<
         ? (this.#as.split("").map(() => z.number()) as [z.ZodNumber])
         : [z.number(), z.number()],
     );
-    return z.array(z.array(z.array(pointTuple))) as GetZodType<
-      TConfig["format"]
-    >;
+    return z.array(pointTuple) as GetZodType<TConfig["format"]>;
   }
 
   toDriverScalar(value: GetValType<TConfig["format"]>) {
-    const multiPolygon = parseGeoJSON({
-      type: "MultiPolygon",
+    const lineString = parseGeoJSON({
+      type: "LineString",
       coordinates: value,
     });
-    return `SRID=${this.#srid};${multiPolygon.toWkt()}`;
+    return `SRID=${this.#srid};${lineString.toWkt()}`;
   }
 
   toSQLScalar(value: GetValType<TConfig["format"]>): string {
-    const multiPolygon = parseGeoJSON({
-      type: "MultiPolygon",
+    const lineString = parseGeoJSON({
+      type: "LineString",
       coordinates: value,
     });
-    return `'SRID=${this.#srid};${multiPolygon.toWkt()}'`;
+    return `'SRID=${this.#srid};${lineString.toWkt()}'`;
   }
 
   fromDriverScalar(value: string): GetValType<TConfig["format"]> | null {
     const buffer = Buffer.from(value, "hex");
-    const geom = MultiPolygon.parse(buffer, {
+    const geom = LineString.parse(buffer, {
       srid: this.#srid,
       hasZ: this.#hasZ,
       hasM: this.#hasM,
-    }) as MultiPolygon;
+    }) as LineString;
     const geoJSON = geom.toGeoJSON();
 
     return geoJSON.coordinates as GetValType<TConfig["format"]>;
@@ -108,15 +99,15 @@ export class MultiPolygonColumn<
 }
 
 /**
- * Creates a PostGIS `geography(MULTIPOLYGON)` column. Maps to an array of polygons.
+ * Creates a PostGIS `geography(LINESTRING)` column. Maps to an array of `[lon, lat]` tuples.
  *
  * @example
  * ```ts
- * geography.multipolygon({ srid: 4326 })
+ * geography.linestring({ srid: 4326 })
  * ```
  */
-export function multipolygon<TConfig extends MultiPolygonConfig>(
+export function linestring<TConfig extends LineStringConfig>(
   config: TConfig,
-): MultiPolygonColumn<TConfig> {
-  return new MultiPolygonColumn(config);
+): LineStringColumn<TConfig> {
+  return new LineStringColumn(config);
 }

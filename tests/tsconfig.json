@@ -14,6 +14,9 @@
       "durcno": ["../src/"],
       "durcno/connectors/pg": ["../src/connectors/pg"],
       "durcno/connectors/postgres": ["../src/connectors/postgres"],
+      "durcno/ext/postgis": ["../src/ext/postgis"],
+      "durcno/ext/pgvector": ["../src/ext/pgvector"],
+      "durcno/ext/pgtrgm": ["../src/ext/pgtrgm"],
       "durcno/migration": ["../src/migration"],
       "durcno/logger": ["../src/logger"],
       "durcno/validators/zod": ["../src/validators/zod"]

@@ -1,8 +1,8 @@
-import { is } from "../entity";
-import { Arg, type IsArg } from "../query-builders/prepare";
-import type { Query, QueryContext } from "../query-builders/query";
-import type { AnyColumn } from "../table";
-import { SqlFn, type StrictFnReturn } from "./index";
+import { is } from "../../entity";
+import { SqlFn, type StrictFnReturn } from "../../functions/index";
+import { Arg, type IsArg } from "../../query-builders/prepare";
+import type { Query, QueryContext } from "../../query-builders/query";
+import type { AnyColumn } from "../../table";
 
 /** pgvector distance expression between a column and a value. Requires the pgvector extension. */
 export class DistanceFn<

@@ -40,6 +40,9 @@
     "./connectors/pg": "./dist/src/connectors/pg.mjs",
     "./connectors/pglite": "./dist/src/connectors/pglite.mjs",
     "./connectors/postgres": "./dist/src/connectors/postgres.mjs",
+    "./ext/pgtrgm": "./dist/src/ext/pgtrgm/index.mjs",
+    "./ext/pgvector": "./dist/src/ext/pgvector/index.mjs",
+    "./ext/postgis": "./dist/src/ext/postgis/index.mjs",
     "./logger": "./dist/src/logger.mjs",
     "./migration": "./dist/src/migration/index.mjs",
     "./validators/zod": "./dist/src/validators/zod.mjs",
@@ -72,7 +75,6 @@
     "build-web": "cd website && pnpm run build"
   },
   "dependencies": {
-    "geobyte": "^1.0.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {
@@ -89,6 +91,7 @@
     "dotenv": "^17.4.2",
     "dprint": "^0.67.1",
     "esbuild": "^0.28.2",
+    "geobyte": "^1.0.0",
     "oxfmt": "^0.82.0",
     "pg": "^8.23.1",
     "postgres": "^4.3.0",
@@ -100,12 +103,16 @@
   },
   "peerDependencies": {
     "@electric-sql/pglite": "^0.5.0",
+    "geobyte": "^1.0.0",
     "pg": "^8.0.0",
     "postgres": "^4.0.0",
     "winston": "^3.17.0"
   },
   "peerDependenciesMeta": {
     "@electric-sql/pglite": {
+      "optional": true
+    },
+    "geobyte": {
       "optional": true
     },
     "pg": {

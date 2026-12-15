@@ -14,12 +14,18 @@ Enable the PostGIS extension in your database:
 CREATE EXTENSION IF NOT EXISTS postgis;
 ```
 
+The geography columns also need the `geobyte` package, an optional peer dependency of durcno:
+
+```sh
+pnpm add geobyte
+```
+
 ## Import
 
 All PostGIS column types are available through the `geography` namespace:
 
 ```typescript
-import { geography } from "durcno";
+import { geography } from "durcno/ext/postgis";
 ```
 
 ## Geography Column Types
@@ -40,7 +46,8 @@ Represents a single geographic point (longitude, latitude).
 - **JS type**: `[number, number]` — `[longitude, latitude]`
 
 ```typescript
-import { geography, notNull, pk, table, varchar } from "durcno";
+import { notNull, pk, table, varchar } from "durcno";
+import { geography } from "durcno/ext/postgis";
 
 export const Locations = table("public", "locations", {
   id: pk(),
@@ -235,7 +242,7 @@ import {
   stDWithin,
   stIntersects,
   stWithin,
-} from "durcno";
+} from "durcno/ext/postgis";
 ```
 
 ### Boolean Predicates

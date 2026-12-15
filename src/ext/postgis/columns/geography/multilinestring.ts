@@ -1,12 +1,12 @@
-import { Polygon } from "geobyte";
+import { MultiLineString } from "geobyte";
 import * as z from "zod";
-import type { SelfOrReadonly } from "../../../types";
-import { Column, type ColumnConfig } from "../../common";
+import { Column, type ColumnConfig } from "../../../../columns/common";
+import type { SelfOrReadonly } from "../../../../types";
 import { parseGeoJSON } from "./parse";
 
 type As = "xy" | "xyz" | "xym" | "xyzm";
 
-export type PolygonConfig = ColumnConfig & {
+export type MultiLineStringConfig = ColumnConfig & {
   /** Spatial reference ID. @default 4326 */
   srid?: number;
   /** Coordinate format. @default "xy" */
@@ -21,10 +21,9 @@ type GetPointType<T extends As | undefined> = T extends "xy"
       ? SelfOrReadonly<[number, number, number, number]>
       : SelfOrReadonly<[number, number]>;
 
-type GetRingType<T extends As | undefined> = SelfOrReadonly<GetPointType<T>[]>;
+type GetLineType<T extends As | undefined> = SelfOrReadonly<GetPointType<T>[]>;
 
-// A polygon is an array of rings: [exterior_ring, ...interior_rings]
-type GetValType<T extends As | undefined> = SelfOrReadonly<GetRingType<T>[]>;
+type GetValType<T extends As | undefined> = SelfOrReadonly<GetLineType<T>[]>;
 
 type GetPointZodType<T extends As | undefined> = T extends "xy"
   ? z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>
@@ -38,12 +37,10 @@ type GetZodType<T extends As | undefined> = z.ZodArray<
   z.ZodArray<GetPointZodType<T>>
 >;
 
-/** PostGIS `geography(POLYGON)` column. */
-export class PolygonColumn<TConfig extends PolygonConfig> extends Column<
-  TConfig,
-  GetValType<TConfig["format"]>,
-  "geography"
-> {
+/** PostGIS `geography(MULTILINESTRING)` column. */
+export class MultiLineStringColumn<
+  TConfig extends MultiLineStringConfig,
+> extends Column<TConfig, GetValType<TConfig["format"]>, "geography"> {
   readonly #srid: number;
   readonly #as: TConfig["format"];
   readonly #hasZ: boolean;
@@ -58,7 +55,7 @@ export class PolygonColumn<TConfig extends PolygonConfig> extends Column<
   }
 
   get sqlTypeScalar() {
-    return `geography(POLYGON, ${this.#srid})`;
+    return `geography(MULTILINESTRING, ${this.#srid})`;
   }
 
   get sqlCastScalar() {
@@ -75,28 +72,28 @@ export class PolygonColumn<TConfig extends PolygonConfig> extends Column<
   }
 
   toDriverScalar(value: GetValType<TConfig["format"]>) {
-    const polygon = parseGeoJSON({
-      type: "Polygon",
+    const multiLineString = parseGeoJSON({
+      type: "MultiLineString",
       coordinates: value,
     });
-    return `SRID=${this.#srid};${polygon.toWkt()}`;
+    return `SRID=${this.#srid};${multiLineString.toWkt()}`;
   }
 
   toSQLScalar(value: GetValType<TConfig["format"]>): string {
-    const polygon = parseGeoJSON({
-      type: "Polygon",
+    const multiLineString = parseGeoJSON({
+      type: "MultiLineString",
       coordinates: value,
     });
-    return `'SRID=${this.#srid};${polygon.toWkt()}'`;
+    return `'SRID=${this.#srid};${multiLineString.toWkt()}'`;
   }
 
   fromDriverScalar(value: string): GetValType<TConfig["format"]> | null {
     const buffer = Buffer.from(value, "hex");
-    const geom = Polygon.parse(buffer, {
+    const geom = MultiLineString.parse(buffer, {
       srid: this.#srid,
       hasZ: this.#hasZ,
       hasM: this.#hasM,
-    }) as Polygon;
+    }) as MultiLineString;
     const geoJSON = geom.toGeoJSON();
 
     return geoJSON.coordinates as GetValType<TConfig["format"]>;
@@ -104,15 +101,15 @@ export class PolygonColumn<TConfig extends PolygonConfig> extends Column<
 }
 
 /**
- * Creates a PostGIS `geography(POLYGON)` column. Maps to an array of rings (arrays of `[lon, lat]` tuples).
+ * Creates a PostGIS `geography(MULTILINESTRING)` column. Maps to an array of linestrings.
  *
  * @example
  * ```ts
- * geography.polygon({ srid: 4326 })
+ * geography.multilinestring({ srid: 4326 })
  * ```
  */
-export function polygon<TConfig extends PolygonConfig>(
+export function multilinestring<TConfig extends MultiLineStringConfig>(
   config: TConfig,
-): PolygonColumn<TConfig> {
-  return new PolygonColumn(config);
+): MultiLineStringColumn<TConfig> {
+  return new MultiLineStringColumn(config);
 }

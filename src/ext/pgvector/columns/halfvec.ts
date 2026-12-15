@@ -1,19 +1,19 @@
 import * as z from "zod";
-import { Column, type ColumnConfig } from "../common";
+import { Column, type ColumnConfig } from "../../../columns/common";
 import { assertFiniteVector } from "./validate";
 
-export type VectorConfig = ColumnConfig & {
+export type HalfvecConfig = ColumnConfig & {
   /** Fixed vector dimension length. */
   dimensions?: number;
 };
 
-/** PostgreSQL pgvector `vector` column. Requires the pgvector extension. */
-export class VectorColumn<TConfig extends VectorConfig> extends Column<
+/** PostgreSQL pgvector `halfvec` column. Requires the pgvector extension. */
+export class HalfvecColumn<TConfig extends HalfvecConfig> extends Column<
   TConfig,
   number[],
   "numeric"
 > {
-  readonly #dimensions: TConfig["dimensions"];
+  readonly #dimensions: number | undefined;
 
   constructor(config: TConfig) {
     super(config);
@@ -21,7 +21,7 @@ export class VectorColumn<TConfig extends VectorConfig> extends Column<
   }
 
   get sqlTypeScalar(): string {
-    return this.#dimensions ? `vector(${this.#dimensions})` : "vector";
+    return this.#dimensions ? `halfvec(${this.#dimensions})` : "halfvec";
   }
 
   get sqlCastScalar(): string {
@@ -57,15 +57,15 @@ export class VectorColumn<TConfig extends VectorConfig> extends Column<
 }
 
 /**
- * Creates a `vector` column. Dense vector, maps to `number[]`.
+ * Creates a `halfvec` column. Half-precision vector, maps to `number[]`.
  *
  * @example
  * ```ts
- * vector({ dimensions: 1536, notNull })
+ * halfvec({ dimensions: 1536, notNull })
  * ```
  */
-export function vector<const TConfig extends VectorConfig>(
+export function halfvec<const TConfig extends HalfvecConfig>(
   config: TConfig = {} as TConfig,
 ) {
-  return new VectorColumn(config);
+  return new HalfvecColumn(config);
 }

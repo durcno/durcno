@@ -1,4 +1,5 @@
-import { index, pgvector, pk, table } from "durcno";
+import { index, pk, table } from "durcno";
+import { pgvector } from "durcno/ext/pgvector";
 
 export { Migrations } from "durcno";
 

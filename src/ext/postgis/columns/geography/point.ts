@@ -1,7 +1,7 @@
 import { Point } from "geobyte";
 import * as z from "zod";
-import type { SelfOrReadonly } from "../../../types";
-import { Column, type ColumnConfig } from "../../common";
+import { Column, type ColumnConfig } from "../../../../columns/common";
+import type { SelfOrReadonly } from "../../../../types";
 import { parseGeoJSON } from "./parse";
 
 type As = "xy" | "xyz" | "xym" | "xyzm";

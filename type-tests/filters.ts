@@ -17,11 +17,9 @@ import {
   notIn,
   or,
   prepare,
-  similar,
   sql,
-  strictWordSimilar,
-  wordSimilar,
 } from "durcno";
+import { similar, strictWordSimilar, wordSimilar } from "durcno/ext/pgtrgm";
 import { db, Posts, Users } from "./schema";
 import { type Equal, Expect } from "./utils";
 

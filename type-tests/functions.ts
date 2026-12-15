@@ -21,7 +21,6 @@ import {
   div,
   extract,
   floor,
-  geography,
   greatest,
   gt,
   least,
@@ -51,13 +50,9 @@ import {
   right,
   round,
   setweight,
-  showTrgm,
-  similarity,
   splitPart,
   sql,
   statementTimestamp,
-  stDistance,
-  strictWordSimilarity,
   stringToArray,
   strip,
   sub,
@@ -81,8 +76,14 @@ import {
   tsvector,
   upper,
   websearchToTsquery,
-  wordSimilarity,
 } from "durcno";
+import {
+  showTrgm,
+  similarity,
+  strictWordSimilarity,
+  wordSimilarity,
+} from "durcno/ext/pgtrgm";
+import { geography, stDistance } from "durcno/ext/postgis";
 import { db, Events, Posts, Users, XmlDocuments } from "./schema";
 import { type Equal, Expect } from "./utils";
 

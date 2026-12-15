@@ -30,8 +30,6 @@ export { jsonb } from "./columns/jsonb";
 export { macaddr } from "./columns/macaddr";
 export { macaddr8 } from "./columns/macaddr8";
 export { numeric } from "./columns/numeric";
-export { pgvector } from "./columns/pgvector/index";
-export { geography } from "./columns/postgis/geography/index";
 export { real } from "./columns/real";
 export { serial } from "./columns/serial";
 export { smallint } from "./columns/smallint";
@@ -79,17 +77,6 @@ export {
   ne,
   or,
 } from "./filters/index";
-export {
-  similar,
-  strictWordSimilar,
-  wordSimilar,
-} from "./filters/pgtrgm";
-export {
-  stContains,
-  stDWithin,
-  stIntersects,
-  stWithin,
-} from "./filters/postgis";
 export { contains, endsWith, ilike, like, startsWith } from "./filters/string";
 export { tsMatch } from "./filters/textsearch";
 export {
@@ -163,21 +150,6 @@ export {
   round,
   trunc,
 } from "./functions/mathematical";
-export {
-  showTrgm,
-  similarity,
-  strictWordSimilarity,
-  wordSimilarity,
-} from "./functions/pgtrgm";
-export {
-  cosineDistance,
-  hammingDistance,
-  innerProduct,
-  jaccardDistance,
-  l1Distance,
-  l2Distance,
-} from "./functions/pgvector";
-export { stDistance } from "./functions/postgis";
 export {
   arrayToString,
   concat,

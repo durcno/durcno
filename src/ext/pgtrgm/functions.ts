@@ -1,7 +1,4 @@
-import { parsePostgresArrayValue } from "../array";
-import type { IsArg } from "../query-builders/prepare";
-import type { Query, QueryContext } from "../query-builders/query";
-import type { Or } from "../types";
+import { parsePostgresArrayValue } from "../../array";
 import {
   appendOperand,
   type ExprColumns,
@@ -9,13 +6,16 @@ import {
   type HasArg,
   SqlFn,
   type StrictFnReturn,
-} from "./index";
-import { type TextExpr, textArrayToSQL } from "./string";
+} from "../../functions/index";
+import { type TextExpr, textArrayToSQL } from "../../functions/string";
 import {
   type NormalizedTypedOperand,
   normalizeTypedScalar,
   type TypedScalarArg,
-} from "./subquery";
+} from "../../functions/subquery";
+import type { IsArg } from "../../query-builders/prepare";
+import type { Query, QueryContext } from "../../query-builders/query";
+import type { Or } from "../../types";
 
 type NormalizedText<T> = NormalizedTypedOperand<T, "text">;
 

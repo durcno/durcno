@@ -1,12 +1,12 @@
-import { LineString } from "geobyte";
+import { MultiPoint } from "geobyte";
 import * as z from "zod";
-import type { SelfOrReadonly } from "../../../types";
-import { Column, type ColumnConfig } from "../../common";
+import { Column, type ColumnConfig } from "../../../../columns/common";
+import type { SelfOrReadonly } from "../../../../types";
 import { parseGeoJSON } from "./parse";
 
 type As = "xy" | "xyz" | "xym" | "xyzm";
 
-export type LineStringConfig = ColumnConfig & {
+export type MultiPointConfig = ColumnConfig & {
   /** Spatial reference ID. @default 4326 */
   srid?: number;
   /** Coordinate format. @default "xy" */
@@ -33,8 +33,8 @@ type GetPointZodType<T extends As | undefined> = T extends "xy"
 
 type GetZodType<T extends As | undefined> = z.ZodArray<GetPointZodType<T>>;
 
-/** PostGIS `geography(LINESTRING)` column. */
-export class LineStringColumn<TConfig extends LineStringConfig> extends Column<
+/** PostGIS `geography(MULTIPOINT)` column. */
+export class MultiPointColumn<TConfig extends MultiPointConfig> extends Column<
   TConfig,
   GetValType<TConfig["format"]>,
   "geography"
@@ -53,7 +53,7 @@ export class LineStringColumn<TConfig extends LineStringConfig> extends Column<
   }
 
   get sqlTypeScalar() {
-    return `geography(LINESTRING, ${this.#srid})`;
+    return `geography(MULTIPOINT, ${this.#srid})`;
   }
 
   get sqlCastScalar() {
@@ -70,28 +70,28 @@ export class LineStringColumn<TConfig extends LineStringConfig> extends Column<
   }
 
   toDriverScalar(value: GetValType<TConfig["format"]>) {
-    const lineString = parseGeoJSON({
-      type: "LineString",
+    const multiPoint = parseGeoJSON({
+      type: "MultiPoint",
       coordinates: value,
     });
-    return `SRID=${this.#srid};${lineString.toWkt()}`;
+    return `SRID=${this.#srid};${multiPoint.toWkt()}`;
   }
 
   toSQLScalar(value: GetValType<TConfig["format"]>): string {
-    const lineString = parseGeoJSON({
-      type: "LineString",
+    const multiPoint = parseGeoJSON({
+      type: "MultiPoint",
       coordinates: value,
     });
-    return `'SRID=${this.#srid};${lineString.toWkt()}'`;
+    return `'SRID=${this.#srid};${multiPoint.toWkt()}'`;
   }
 
   fromDriverScalar(value: string): GetValType<TConfig["format"]> | null {
     const buffer = Buffer.from(value, "hex");
-    const geom = LineString.parse(buffer, {
+    const geom = MultiPoint.parse(buffer, {
       srid: this.#srid,
       hasZ: this.#hasZ,
       hasM: this.#hasM,
-    }) as LineString;
+    }) as MultiPoint;
     const geoJSON = geom.toGeoJSON();
 
     return geoJSON.coordinates as GetValType<TConfig["format"]>;
@@ -99,15 +99,15 @@ export class LineStringColumn<TConfig extends LineStringConfig> extends Column<
 }
 
 /**
- * Creates a PostGIS `geography(LINESTRING)` column. Maps to an array of `[lon, lat]` tuples.
+ * Creates a PostGIS `geography(MULTIPOINT)` column. Maps to an array of `[lon, lat]` tuples.
  *
  * @example
  * ```ts
- * geography.linestring({ srid: 4326 })
+ * geography.multipoint({ srid: 4326 })
  * ```
  */
-export function linestring<TConfig extends LineStringConfig>(
+export function multipoint<TConfig extends MultiPointConfig>(
   config: TConfig,
-): LineStringColumn<TConfig> {
-  return new LineStringColumn(config);
+): MultiPointColumn<TConfig> {
+  return new MultiPointColumn(config);
 }

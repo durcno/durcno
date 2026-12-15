@@ -5,12 +5,12 @@ import {
   inet,
   macaddr,
   numeric,
-  pgvector,
   text,
   time,
   uuid,
   varchar,
 } from "durcno";
+import { pgvector } from "durcno/ext/pgvector";
 import { describe, expect, it } from "vitest";
 
 describe("SQL Injection Protection (String JS Type Columns)", () => {

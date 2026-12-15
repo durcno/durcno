@@ -1,4 +1,5 @@
-import { and, asc, eq, lt, stDistance, stDWithin, stIntersects } from "durcno";
+import { and, asc, eq, lt } from "durcno";
+import { stDistance, stDWithin, stIntersects } from "durcno/ext/postgis";
 import { createInsertSchema } from "durcno/validators/zod";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { destroyTestContext, getDb, initTestContext, schema } from "./setup";

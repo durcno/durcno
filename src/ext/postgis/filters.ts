@@ -11,15 +11,13 @@
  * When an `Arg` is passed the resulting filter carries `THasArg = true`
  * and is only accepted inside prepared queries (`db.prepare()`).
  */
-import type {
-  PointColumn,
-  PointConfig,
-} from "../columns/postgis/geography/point";
-import { is } from "../entity";
-import { Arg, type IsArg } from "../query-builders/prepare";
-import type { Query, QueryContext } from "../query-builders/query";
-import type { Or } from "../types";
-import { Filter } from "./index";
+
+import { is } from "../../entity";
+import { Filter } from "../../filters/index";
+import { Arg, type IsArg } from "../../query-builders/prepare";
+import type { Query, QueryContext } from "../../query-builders/query";
+import type { Or } from "../../types";
+import type { PointColumn, PointConfig } from "./columns/geography/point";
 
 /** Constrains `TCol` to geography point columns only. */
 export type GeographyPointCol = PointColumn<PointConfig>;

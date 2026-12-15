@@ -39,6 +39,7 @@ src/
 ├── entity.ts             # Entity brands and is() helper
 ├── models.ts             # Migration tracking table
 ├── columns/              # Column types (common.ts = base class)
+├── ext/                  # Postgres extensions (postgis, pgvector, pgtrgm)
 ├── query-builders/       # SELECT, INSERT, UPDATE, DELETE builders
 ├── filters/              # Filter builders
 ├── functions/            # SQL function builders
@@ -141,7 +142,7 @@ await db.update(Users).set({ name: "Jane Doe" }).where(eq(Users.id, 1n));
 ### Concepts
 
 - **Tables**: `table(schema, name, columns, extra?)` returns a typed schema object; inference flows from it.
-- **Columns**: `src/columns/` — strings (`char`, `varchar`, `text`), numerics (`integer`, `bigint`, …), `boolean`, `timestamp`, `uuid`, `jsonb`, `xml`, enums, plus `postgis/` and `pgvector/`.
+- **Columns**: `src/columns/` — strings (`char`, `varchar`, `text`), numerics (`integer`, `bigint`, …), `boolean`, `timestamp`, `uuid`, `jsonb`, `xml`, enums, plus extensions under `src/ext/` (`postgis`, `pgvector`, `pgtrgm`), exported as `durcno/ext/*`.
 - **Value modes**: the `mode` option on numeric, datetime, and JSON columns; also `.$mode()`, `defineMode`, and `pk({ mode })`.
 - **Relations**: `relations()` with `many(Table, Table.fkCol)` for one-to-many, `fk(Table.fkCol, Table)` for many-to-one, and `one(Table, Table.fkCol)` for one-to-one.
 - **Queries**: every query is a `QueryPromise<T>` — thenable, so `await` or `.then()` works. Fluent methods: `.select`, `.where`, `.orderBy`, `.groupBy`, `.having`, `.limit`, `.offset`; the `(_, { alias })` callback form reaches joined columns.

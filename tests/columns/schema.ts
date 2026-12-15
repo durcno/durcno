@@ -10,7 +10,6 @@ import {
   defineMode,
   doublePrecision,
   enumtype,
-  geography,
   inet,
   integer,
   json,
@@ -37,6 +36,7 @@ import {
   varchar,
   xml,
 } from "durcno";
+import { geography } from "durcno/ext/postgis";
 import * as z from "zod";
 
 export { Migrations } from "durcno";

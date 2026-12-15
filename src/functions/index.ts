@@ -609,8 +609,7 @@ export type StrictFnReturn<TTuple extends readonly unknown[], TBase> =
       : TBase;
 
 /**
- * Creates a `gen_random_uuid()` expression (UUID v4). Requires the pgcrypto
- * extension.
+ * Creates a `gen_random_uuid()` expression (UUID v4).
  */
 export function uuidv4(): Sql<string> {
   return sql<string>`gen_random_uuid()`;

@@ -8,6 +8,9 @@
       "durcno": ["../src/index"],
       "durcno/migration": ["../src/migration"],
       "durcno/connectors/pg": ["../src/connectors/pg"],
+      "durcno/ext/postgis": ["../src/ext/postgis"],
+      "durcno/ext/pgvector": ["../src/ext/pgvector"],
+      "durcno/ext/pgtrgm": ["../src/ext/pgtrgm"],
       "durcno/validators/zod": ["../src/validators/zod"],
       "durcno/logger": ["../src/logger"]
     }

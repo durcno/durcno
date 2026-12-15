@@ -1,10 +1,6 @@
+import { type $Client, Arg, database, defineConfig, eq, Query } from "durcno";
+import { pg } from "durcno/connectors/pg";
 import {
-  type $Client,
-  Arg,
-  database,
-  defineConfig,
-  eq,
-  Query,
   showTrgm,
   similar,
   similarity,
@@ -12,8 +8,7 @@ import {
   strictWordSimilarity,
   wordSimilar,
   wordSimilarity,
-} from "durcno";
-import { pg } from "durcno/connectors/pg";
+} from "durcno/ext/pgtrgm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "./schema";
 import {
