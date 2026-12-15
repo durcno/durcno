@@ -23,3 +23,11 @@ CREATE EXTENSION IF NOT EXISTS postgis;
 ```
 
 Once enabled, use the extension's column types in your schema just like any built-in column type. Durcno handles serialization, deserialization, and type inference automatically.
+
+Each extension is imported from its own entry point:
+
+```typescript
+import { similarity } from "durcno/ext/pgtrgm";
+import { pgvector } from "durcno/ext/pgvector";
+import { geography } from "durcno/ext/postgis";
+```

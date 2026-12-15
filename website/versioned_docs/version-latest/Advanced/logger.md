@@ -39,10 +39,10 @@ Durcno ships a pre-configured [Winston](https://github.com/winstonjs/winston) lo
 
 ### Installation
 
-Winston is a peer dependency. Install it alongside Durcno:
+Winston is an optional peer dependency, so install it only if you use the built-in logger:
 
 ```bash npm2yarn
-npm install winston
+npm install winston@^3
 ```
 
 ### Usage

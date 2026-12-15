@@ -671,7 +671,7 @@ const results = await db
 ### Inspecting trigrams
 
 ```typescript
-import { showTrgm } from "durcno";
+import { showTrgm } from "durcno/ext/pgtrgm";
 
 const [row] = await db
   .from(Articles)

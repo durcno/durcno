@@ -21,7 +21,7 @@ The pgvector extension requires PostgreSQL 14+. For Docker, use the `pgvector/pg
 All pgvector column types are available through the `pgvector` namespace:
 
 ```typescript
-import { pgvector } from "durcno";
+import { pgvector } from "durcno/ext/pgvector";
 ```
 
 Distance functions are imported directly:
@@ -34,7 +34,7 @@ import {
   jaccardDistance,
   l1Distance,
   l2Distance,
-} from "durcno";
+} from "durcno/ext/pgvector";
 ```
 
 ## Vector Column Types
@@ -49,7 +49,8 @@ Represents a dense vector of floating-point numbers.
 - **JS type**: `number[]`
 
 ```typescript
-import { table, pk, varchar, notNull, pgvector } from "durcno";
+import { table, pk, varchar, notNull } from "durcno";
+import { pgvector } from "durcno/ext/pgvector";
 
 export const Embeddings = table("public", "embeddings", {
   id: pk(),
@@ -155,7 +156,7 @@ import {
   jaccardDistance,
   l1Distance,
   l2Distance,
-} from "durcno";
+} from "durcno/ext/pgvector";
 ```
 
 ### Available Distance Functions
@@ -258,7 +259,8 @@ const results = await db
 pgvector supports specialized index types for fast nearest-neighbor search. Use the `.opclass()` method to specify an operator class when creating indexes:
 
 ```typescript
-import { index, pgvector, pk, table } from "durcno";
+import { index, pk, table } from "durcno";
+import { pgvector } from "durcno/ext/pgvector";
 
 export const Embeddings = table(
   "public",
@@ -288,7 +290,8 @@ export const Embeddings = table(
 | `btree`    | None (use default)                                    | Exact vector matching (rare)       |
 
 ```typescript
-import { asc, eq, index, pgvector, pk, table } from "durcno";
+import { asc, eq, index, pk, table } from "durcno";
+import { pgvector } from "durcno/ext/pgvector";
 
 export const Embeddings = table(
   "public",
@@ -325,15 +328,14 @@ import {
   defineConfig,
   eq,
   index,
-  l2Distance,
   lt,
-  pgvector,
   pk,
   table,
   varchar,
   notNull,
 } from "durcno";
 import { pg } from "durcno/connectors/pg";
+import { l2Distance, pgvector } from "durcno/ext/pgvector";
 
 // Define schema with embeddings and index
 export const Documents = table(

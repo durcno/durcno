@@ -27,7 +27,7 @@ import {
   strictWordSimilarity,
   wordSimilar,
   wordSimilarity,
-} from "durcno";
+} from "durcno/ext/pgtrgm";
 ```
 
 ## Indexing
@@ -55,7 +55,8 @@ export const Articles = table(
 Scores are useful for ranking; predicates filter by the session's similarity thresholds:
 
 ```typescript
-import { desc, similar, similarity } from "durcno";
+import { desc } from "durcno";
+import { similar, similarity } from "durcno/ext/pgtrgm";
 
 const term = "postgres full text";
 
