@@ -38,6 +38,7 @@
 
 ## Features
 
+- **📖 SQL-like Syntax** — Queries that read like SQL, with type safety.
 - **🔗 Relation Mapping** — Intuitive `many`, `one`, and `fk` relations with full type inference.
 - **🦾 Robust Migrations** — Auto-generated, reversible, and squashable migrations for production applications.
 - **⚡ Zero Runtime Overhead** — Thin abstraction layer that compiles to efficient SQL.
