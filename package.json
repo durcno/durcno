@@ -78,7 +78,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
     "@electric-sql/pglite": "^0.5.12",
     "@types/bun": "^1.4.5",
     "@types/geojson": "^7946.0.16",
@@ -92,7 +92,7 @@
     "dprint": "^0.67.1",
     "esbuild": "^0.28.2",
     "geobyte": "^1.0.0",
-    "oxfmt": "^0.82.0",
+    "oxfmt": "^0.84.0",
     "pg": "^8.23.1",
     "postgres": "^4.3.0",
     "prompts": "^2.4.2",
