@@ -19,8 +19,7 @@ import { db, sql } from "durcno";
 import { Users } from "./db/schema.ts";
 
 // Primitive values and column references inside template strings:
-const queryFragment =
-  sql`SELECT ${Users.username} FROM ${Users} WHERE ${Users.age} >= ${30}`;
+const queryFragment = sql`SELECT ${Users.username} FROM ${Users} WHERE ${Users.age} >= ${30}`;
 
 // Lazy evaluation via .toSQL() or .string:
 console.log(queryFragment.toSQL());
@@ -87,7 +86,7 @@ const nullExpr = sql.null;
 import { db } from "./db/index.ts";
 
 // Execute a raw SELECT query
-const result = await db.raw<{ id: bigint; username: string; }[]>(
+const result = await db.raw<{ id: bigint; username: string }[]>(
   "SELECT id, username FROM users",
 );
 ```
@@ -114,7 +113,7 @@ Always use parameterized queries to prevent SQL injection. Use `$1`, `$2`, etc. 
 
 ```typescript
 // Query with parameters
-const result = await db.raw<{ username: string; age: number; }[]>(
+const result = await db.raw<{ username: string; age: number }[]>(
   "SELECT username, age FROM users WHERE age >= $1 AND type = $2",
   [30, "admin"],
 );
@@ -124,7 +123,7 @@ const result = await db.raw<{ username: string; age: number; }[]>(
 
 ```typescript
 // Complex query with multiple parameters
-const result = await db.raw<{ username: string; }[]>(
+const result = await db.raw<{ username: string }[]>(
   `SELECT username FROM users 
    WHERE age > $1 AND "is_active" = $2 AND type = $3`,
   [25, "true", "user"],
@@ -137,18 +136,14 @@ The third parameter allows you to transform query results:
 
 ```typescript
 // Transform usernames to uppercase
-const usernames = await db.raw(
-  "SELECT username FROM users",
-  [],
-  (rows) => rows.map((r) => (r.username as string).toUpperCase()),
+const usernames = await db.raw("SELECT username FROM users", [], (rows) =>
+  rows.map((r) => (r.username as string).toUpperCase()),
 );
 // Returns: ["ALICE", "BOB", "CHARLIE"]
 
 // Extract a single value
-const count = await db.raw(
-  "SELECT COUNT(*) as count FROM users",
-  [],
-  (rows) => Number(rows[0].count),
+const count = await db.raw("SELECT COUNT(*) as count FROM users", [], (rows) =>
+  Number(rows[0].count),
 );
 // Returns: 42
 ```
@@ -161,19 +156,19 @@ Omitting `rowsHandler` returns the rows unchanged.
 
 ```typescript
 // Simple SELECT
-const users = await db.raw<{ username: string; }[]>(
+const users = await db.raw<{ username: string }[]>(
   "SELECT username FROM users",
 );
 
 // SELECT with JOIN
-const postsWithAuthors = await db.raw<{ username: string; title: string; }[]>(
+const postsWithAuthors = await db.raw<{ username: string; title: string }[]>(
   `SELECT u.username, p.title 
    FROM users u 
    JOIN posts p ON u.id = p."user_id"`,
 );
 
 // Aggregate queries
-const result = await db.raw<{ count: string; }[]>(
+const result = await db.raw<{ count: string }[]>(
   "SELECT COUNT(*) as count FROM users",
 );
 const count = Number.parseInt(result[0].count);
@@ -190,7 +185,7 @@ await db.raw(
 );
 
 // Insert with RETURNING
-const inserted = await db.raw<{ id: bigint; }[]>(
+const inserted = await db.raw<{ id: bigint }[]>(
   `INSERT INTO users (username, email, type, status, role) 
    VALUES ($1, $2, $3, $4, $5) 
    RETURNING id`,
@@ -202,16 +197,17 @@ const inserted = await db.raw<{ id: bigint; }[]>(
 
 ```typescript
 // Update by ID
-await db.raw(
-  "UPDATE users SET username = $1 WHERE id = $2",
-  ["updated_name", "123"],
-);
+await db.raw("UPDATE users SET username = $1 WHERE id = $2", [
+  "updated_name",
+  "123",
+]);
 
 // Update with conditions
-await db.raw(
-  "UPDATE users SET status = $1 WHERE type = $2 AND age >= $3",
-  ["inactive", "user", 65],
-);
+await db.raw("UPDATE users SET status = $1 WHERE type = $2 AND age >= $3", [
+  "inactive",
+  "user",
+  65,
+]);
 ```
 
 ### DELETE Queries
@@ -221,10 +217,10 @@ await db.raw(
 await db.raw("DELETE FROM users WHERE id = $1", ["123"], undefined);
 
 // Delete with conditions
-await db.raw(
-  "DELETE FROM users WHERE status = $1 AND last_login < $2",
-  ["inactive", "2024-01-01"],
-);
+await db.raw("DELETE FROM users WHERE status = $1 AND last_login < $2", [
+  "inactive",
+  "2024-01-01",
+]);
 ```
 
 ## Advanced Usage
@@ -243,13 +239,10 @@ await db.raw(
 );
 
 // Insert into temporary table
-await db.raw(
-  "INSERT INTO temp_results (name) VALUES ($1)",
-  ["test"],
-);
+await db.raw("INSERT INTO temp_results (name) VALUES ($1)", ["test"]);
 
 // Query from temporary table
-const results = await db.raw<{ name: string; }[]>(
+const results = await db.raw<{ name: string }[]>(
   "SELECT name FROM temp_results",
 );
 ```
@@ -257,7 +250,7 @@ const results = await db.raw<{ name: string; }[]>(
 ### Complex WHERE Clauses
 
 ```typescript
-const result = await db.raw<{ username: string; }[]>(
+const result = await db.raw<{ username: string }[]>(
   `SELECT username FROM users 
    WHERE (type = $1 AND age >= $2) 
       OR (status = $3 AND created_at > $4)`,
@@ -269,13 +262,13 @@ const result = await db.raw<{ username: string; }[]>(
 
 ```typescript
 // Insert with NULL
-await db.raw(
-  "INSERT INTO users (username, email) VALUES ($1, $2)",
-  ["testuser", null],
-);
+await db.raw("INSERT INTO users (username, email) VALUES ($1, $2)", [
+  "testuser",
+  null,
+]);
 
 // Query NULL values
-const usersWithoutEmail = await db.raw<{ username: string; }[]>(
+const usersWithoutEmail = await db.raw<{ username: string }[]>(
   "SELECT username FROM users WHERE email IS NULL",
 );
 ```
@@ -285,7 +278,7 @@ const usersWithoutEmail = await db.raw<{ username: string; }[]>(
 Raw queries return an empty array when no rows match:
 
 ```typescript
-const result = await db.raw<{ username: string; }[]>(
+const result = await db.raw<{ username: string }[]>(
   "SELECT username FROM users WHERE username = $1",
   ["nonexistent"],
 );
@@ -299,7 +292,7 @@ The generic type parameter `TReturn` allows you to specify the expected return t
 
 ```typescript
 // Specify the return type
-const users = await db.raw<{ id: bigint; username: string; }[]>(
+const users = await db.raw<{ id: bigint; username: string }[]>(
   "SELECT id, username FROM users",
 );
 

@@ -7,10 +7,7 @@
   "[json][jsonc][javascript][typescript][typescriptreact]": {
     "editor.defaultFormatter": "biomejs.biome"
   },
-  "[markdown]": {
-    "editor.defaultFormatter": "dprint.dprint"
-  },
-  "[yaml][css]": {
+  "[markdown][yaml][css]": {
     "editor.defaultFormatter": "oxc.oxc-vscode"
   },
   "editor.codeActionsOnSave": {

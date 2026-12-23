@@ -556,11 +556,9 @@ Populate the column from the text columns with `toTsvector`:
 ```typescript
 import { concat, toTsvector } from "durcno";
 
-await db
-  .update(Articles)
-  .set({
-    search: toTsvector(concat(Articles.title, " ", Articles.body), "english"),
-  });
+await db.update(Articles).set({
+  search: toTsvector(concat(Articles.title, " ", Articles.body), "english"),
+});
 ```
 
 ### Storing search queries
@@ -607,15 +605,13 @@ import { setweight, toTsvector, tsHeadline, websearchToTsquery } from "durcno";
 
 const term = websearchToTsquery("postgres");
 
-const result = await db
-  .from(Articles)
-  .select(() => ({
-    headline: tsHeadline(Articles.body, term, {
-      config: "english",
-      options: "StartSel=<mark>, StopSel=</mark>",
-    }),
-    weighted: setweight(toTsvector(Articles.title, "english"), "A"),
-  }));
+const result = await db.from(Articles).select(() => ({
+  headline: tsHeadline(Articles.body, term, {
+    config: "english",
+    options: "StartSel=<mark>, StopSel=</mark>",
+  }),
+  weighted: setweight(toTsvector(Articles.title, "english"), "A"),
+}));
 ```
 
 `tsHeadline` accepts an options object so the text search configuration and the `ts_headline` options string are not ambiguous. Both are optional.
@@ -1082,7 +1078,7 @@ const authors = await db
         .from(Posts)
         .select("*")
         .where(() => eq(Posts.userId, Users.id)),
-    )
+    ),
   );
 ```
 
@@ -1114,7 +1110,7 @@ const usersWithRecentOrders = await db
     isIn(
       Users.id,
       db.from(Orders).select(() => ({ userId: Orders.userId })),
-    )
+    ),
   );
 
 // In WHERE clause with NOT IN subquery
@@ -1125,7 +1121,7 @@ const usersWithoutOrders = await db
     notIn(
       Users.id,
       db.from(Orders).select(() => ({ userId: Orders.userId })),
-    )
+    ),
   );
 ```
 

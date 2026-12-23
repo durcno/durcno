@@ -293,10 +293,7 @@ export type CreateUserRequest = InferInsert<typeof Users>;
 export async function createUserHandler(
   body: CreateUserRequest,
 ): Promise<UserResponse> {
-  const [created] = await db
-    .insertInto(Users)
-    .values(body)
-    .returning("*");
+  const [created] = await db.insertInto(Users).values(body).returning("*");
 
   return created;
 }

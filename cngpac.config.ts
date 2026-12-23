@@ -56,7 +56,7 @@ export default defineConfig({
   ],
   formatters: [
     createFormatter({ extensions: ["json"], command: "biome format --write" }),
-    createFormatter({ extensions: ["md"], command: "dprint fmt" }),
+    createFormatter({ extensions: ["md"], command: "oxfmt" }),
   ],
   publishers: [
     createNpmPublisher({

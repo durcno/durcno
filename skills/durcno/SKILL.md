@@ -99,7 +99,9 @@ export const Posts = table(
   "posts",
   {
     id: pk(),
-    userId: bigint({ notNull }).references(() => Users.id).onDeleteCascade(),
+    userId: bigint({ notNull })
+      .references(() => Users.id)
+      .onDeleteCascade(),
     title: varchar({ length: 255, notNull }),
     createdAt: timestamptz({ notNull }).default(now()),
   },
@@ -228,9 +230,11 @@ Clauses added before `.union()` stay on that SELECT; clauses added after apply t
 ### Joins
 
 ```typescript
-const rows = await db.from(Users).leftJoin(Posts).on(() =>
-  eq(Posts.userId, Users.id)
-).select(({ posts }) => ({ name: Users.name, title: posts.title }));
+const rows = await db
+  .from(Users)
+  .leftJoin(Posts)
+  .on(() => eq(Posts.userId, Users.id))
+  .select(({ posts }) => ({ name: Users.name, title: posts.title }));
 // title: string | null
 ```
 
@@ -275,17 +279,19 @@ Window expressions use `.over({ partitionBy, orderBy, frame })` and never trigge
 ### JSON aggregation
 
 ```typescript
-const rows = await db.from(Users).leftJoin(Posts).on(() =>
-  eq(Posts.userId, Users.id)
-).select(() => ({
-  id: Users.id,
-  posts: coalesce(
-    jsonAgg(jsonBuildObject({ id: Posts.id, title: Posts.title })).filter(
-      isNotNull(Posts.id),
+const rows = await db
+  .from(Users)
+  .leftJoin(Posts)
+  .on(() => eq(Posts.userId, Users.id))
+  .select(() => ({
+    id: Users.id,
+    posts: coalesce(
+      jsonAgg(jsonBuildObject({ id: Posts.id, title: Posts.title })).filter(
+        isNotNull(Posts.id),
+      ),
+      [],
     ),
-    [],
-  ),
-}));
+  }));
 // posts: { id: bigint; title: string }[]
 ```
 
@@ -298,7 +304,8 @@ A single-column `db.from(...).select(...)` — or a union that resolves to one c
 ```typescript
 const users = await db.from(Users).select(() => ({
   id: Users.id,
-  postCount: db.from(Posts)
+  postCount: db
+    .from(Posts)
     .select(() => ({ total: count("*") }))
     .where(() => eq(Posts.userId, Users.id)),
 }));
@@ -366,12 +373,14 @@ const activeUsers = db.with("activeUsers").as(
 
 await db.with(activeUsers).from(activeUsers).select("*");
 
-const inserted = db.with("inserted").as(
-  db
-    .insertInto(Users)
-    .values({ email: "jane@example.com", name: "Jane", role: "user" })
-    .returning({ id: true }),
-);
+const inserted = db
+  .with("inserted")
+  .as(
+    db
+      .insertInto(Users)
+      .values({ email: "jane@example.com", name: "Jane", role: "user" })
+      .returning({ id: true }),
+  );
 
 await db.with(inserted).from(inserted).select("*");
 ```
@@ -397,7 +406,7 @@ Use `tx` for every statement inside the callback; `db` would run outside the tra
 
 ```typescript
 const [user] = await db.transaction(async (tx) =>
-  tx.from(Users).select("*").forUpdate({ skipLocked: true }).limit(1)
+  tx.from(Users).select("*").forUpdate({ skipLocked: true }).limit(1),
 );
 ```
 
@@ -408,12 +417,12 @@ Strengths: `.forUpdate()`, `.forNoKeyUpdate()`, `.forShare()`, `.forKeyShare()`.
 ```typescript
 import { prepare } from "durcno";
 
-const findByEmail = prepare(
-  { email: Users.email.arg() },
-  (args) =>
-    db.prepare().from(Users).select("*").where(() =>
-      eq(Users.email, args.email)
-    ),
+const findByEmail = prepare({ email: Users.email.arg() }, (args) =>
+  db
+    .prepare()
+    .from(Users)
+    .select("*")
+    .where(() => eq(Users.email, args.email)),
 );
 
 const rows = await findByEmail.run(db, { email: "jane@example.com" });
@@ -426,8 +435,8 @@ Use `Arg.number()` or `Arg.bigint()` for prepared `limit`/`offset` values. Prepa
 ```typescript
 import { sql } from "durcno";
 
-const rows = await db.raw<{ id: bigint; email: string; }[]>(
-  "select id, email from \"users\" where email = $1",
+const rows = await db.raw<{ id: bigint; email: string }[]>(
+  'select id, email from "users" where email = $1',
   ["jane@example.com"],
 );
 

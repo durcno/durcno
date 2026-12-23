@@ -144,9 +144,9 @@ export default defineConfig({
       info(message, meta) {
         if (meta?.query) {
           console.log(
-            `[db] ${message} in ${
-              meta.query.durationMs.toFixed(2)
-            }ms: ${meta.query.sql}`,
+            `[db] ${message} in ${meta.query.durationMs.toFixed(
+              2,
+            )}ms: ${meta.query.sql}`,
           );
         } else {
           console.log(`[db] ${message}`);

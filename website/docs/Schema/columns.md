@@ -748,9 +748,13 @@ export const Posts = table("public", "posts", {
   // No ON DELETE clause — PostgreSQL defaults to NO ACTION
   authorId: bigint({ notNull }).references(() => Users.id),
   // Cascade deletes to posts
-  ownerId: bigint({ notNull }).references(() => Users.id).onDeleteCascade(),
+  ownerId: bigint({ notNull })
+    .references(() => Users.id)
+    .onDeleteCascade(),
   // Set the column to NULL when the referenced row is deleted
-  reviewerId: bigint({}).references(() => Users.id).onDeleteSetNull(),
+  reviewerId: bigint({})
+    .references(() => Users.id)
+    .onDeleteSetNull(),
 });
 ```
 

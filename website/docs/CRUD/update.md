@@ -200,10 +200,7 @@ Columns can be updated using values from other columns on the same table. Column
 
 ```typescript
 // Copy values from another column
-await db
-  .update(Users)
-  .set({ bio: Users.description })
-  .where(eq(Users.id, 1n));
+await db.update(Users).set({ bio: Users.description }).where(eq(Users.id, 1n));
 ```
 
 :::note
@@ -293,13 +290,15 @@ Use `.from()` to update many rows to _different_ values in one statement. A valu
 ```typescript
 import { eq } from "durcno";
 
-const V = db.values("v", {
-  cartItemId: CartItems.id,
-  orderItemId: CartItems.orderItemId,
-}).as([
-  { cartItemId: 1n, orderItemId: 100n },
-  { cartItemId: 2n, orderItemId: 101n },
-]);
+const V = db
+  .values("v", {
+    cartItemId: CartItems.id,
+    orderItemId: CartItems.orderItemId,
+  })
+  .as([
+    { cartItemId: 1n, orderItemId: 100n },
+    { cartItemId: 2n, orderItemId: 101n },
+  ]);
 
 await db
   .update(CartItems)
@@ -336,14 +335,12 @@ A CTE joins by its instance after being attached with `db.with(...)`:
 ```typescript
 import { eq, isNotNull } from "durcno";
 
-const verifiedCte = db
-  .with("verified")
-  .as(
-    db
-      .from(Users)
-      .select(() => ({ id: Users.id, email: Users.email }))
-      .where(() => isNotNull(Users.isVerified)),
-  );
+const verifiedCte = db.with("verified").as(
+  db
+    .from(Users)
+    .select(() => ({ id: Users.id, email: Users.email }))
+    .where(() => isNotNull(Users.isVerified)),
+);
 
 await db
   .with(verifiedCte)
@@ -385,10 +382,7 @@ const patch: InferUpdate<typeof Users> = {
   bio: undefined, // bio is omitted from the SQL SET clause and left unchanged in DB
 };
 
-await db
-  .update(Users)
-  .set(patch)
-  .where(eq(Users.id, 1n));
+await db.update(Users).set(patch).where(eq(Users.id, 1n));
 ```
 
 :::caution
@@ -396,10 +390,7 @@ await db
 
 ```typescript
 // Throws: Error: "No columns to set in UPDATE query."
-await db
-  .update(Users)
-  .set({ bio: undefined })
-  .where(eq(Users.id, 1n));
+await db.update(Users).set({ bio: undefined }).where(eq(Users.id, 1n));
 ```
 
 :::

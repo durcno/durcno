@@ -128,9 +128,9 @@ For expressions not covered by the filter functions, pass a `sql` tagged templat
 ```typescript
 import { sql } from "durcno";
 
-checkConstraints: ((t, check) => [
+checkConstraints: (t, check) => [
   check("check_orders_status_allowed", sql`"status" IN ('active','inactive')`),
-]);
+];
 ```
 
 ### Using `isIn` and `notIn`
@@ -429,14 +429,14 @@ export const Users = table("public", "users", {
 });
 
 // ✅ Correct: table-level for composite (two or more columns)
-uniqueConstraints: ((t, unique) => [
+uniqueConstraints: (t, unique) => [
   unique("unique_user_profiles_user_id_and_platform", [t.userId, t.platform]),
-]);
+];
 
 // ❌ Error: single column not allowed in table-level constraint
-uniqueConstraints: ((t, unique) => [
+uniqueConstraints: (t, unique) => [
   unique("uq_email", [t.email]), // Use `unique` flag instead
-]);
+];
 ```
 
 ### Don't Over-Constrain

@@ -12,7 +12,6 @@ allowBuilds:
   "@swc/core": true
   core-js: true
   cpu-features: true
-  dprint: true
   esbuild: true
   protobufjs: true
   ssh2: true

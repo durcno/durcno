@@ -17,7 +17,8 @@
       "!website/docs/api/**/*",
       "scripts/*.{js,cjs}",
       ".vscode/*",
-      ".changenotes/*.json"
+      ".changenotes/*.json",
+      "logo.svg"
     ]
   },
   "formatter": {
@@ -34,6 +35,14 @@
     },
     "formatter": {
       "trailingCommas": "none"
+    }
+  },
+  "html": {
+    "formatter": {
+      "enabled": true
+    },
+    "linter": {
+      "enabled": false
     }
   },
   "javascript": {

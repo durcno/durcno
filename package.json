@@ -52,8 +52,8 @@
     "durcno": "dist/bin.cjs"
   },
   "scripts": {
-    "format": "biome format --write && dprint fmt && oxfmt '**/*.{yml,yaml,css}'",
-    "format-dry": "biome format && dprint check && oxfmt '**/*.{yml,yaml,css}' --check",
+    "format": "biome format --write && oxfmt '**/*.{md,yml,yaml,css}'",
+    "format-dry": "biome format && oxfmt '**/*.{md,yml,yaml,css}' --check",
     "fix": "biome check --write",
     "lint": "biome lint",
     "tsclint-src": "tsc --noEmit",
@@ -89,7 +89,6 @@
     "cngpac": "1.0.2",
     "commander": "^14.0.3",
     "dotenv": "^17.4.2",
-    "dprint": "^0.67.1",
     "esbuild": "^0.28.2",
     "geobyte": "^1.0.0",
     "oxfmt": "^0.84.0",

@@ -532,9 +532,9 @@ export const Posts = table(
   },
   {
     indexes: (t) => [
-      index("posts_content_tsv_idx", [
-        toTsvector(t.content, "english"),
-      ]).using("gin"),
+      index("posts_content_tsv_idx", [toTsvector(t.content, "english")]).using(
+        "gin",
+      ),
     ],
   },
 );

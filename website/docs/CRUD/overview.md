@@ -94,7 +94,7 @@ For cases where you need to execute raw SQL:
 
 ```typescript
 // Execute raw query with parameterized values
-const result = await db.raw<{ count: string; }[]>(
+const result = await db.raw<{ count: string }[]>(
   "SELECT COUNT(*) as count FROM users WHERE type = $1",
   ["admin"],
   (rows) => rows,

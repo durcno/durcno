@@ -208,7 +208,7 @@ const recentAdmins = await db
   .from(Users)
   .select("*")
   .where(() =>
-    and(eq(Users.type, "admin"), gte(Users.createdAt, new Date("2024-01-01")))
+    and(eq(Users.type, "admin"), gte(Users.createdAt, new Date("2024-01-01"))),
   );
 ```
 

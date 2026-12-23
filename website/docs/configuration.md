@@ -284,15 +284,15 @@ export default defineConfig({
   connector: pg({
     dbCredentials: isDevelopment
       ? {
-        host: "localhost",
-        port: 5432,
-        user: "postgres",
-        password: "devpassword",
-        database: "myapp_dev",
-      }
+          host: "localhost",
+          port: 5432,
+          user: "postgres",
+          password: "devpassword",
+          database: "myapp_dev",
+        }
       : {
-        url: process.env.DATABASE_URL!,
-      },
+          url: process.env.DATABASE_URL!,
+        },
     pool: {
       max: isDevelopment ? 5 : 20,
     },
@@ -314,22 +314,22 @@ type Config<T extends Connector = Connector> = {
 type ConnectorOptions = {
   dbCredentials:
     | {
-      host: string;
-      port?: number;
-      user: string;
-      password?: string;
-      database: string;
-      ssl?:
-        | boolean
-        | "require"
-        | "allow"
-        | "prefer"
-        | "verify-full"
-        | ConnectionOptions;
-    }
+        host: string;
+        port?: number;
+        user: string;
+        password?: string;
+        database: string;
+        ssl?:
+          | boolean
+          | "require"
+          | "allow"
+          | "prefer"
+          | "verify-full"
+          | ConnectionOptions;
+      }
     | {
-      url: string;
-    };
+        url: string;
+      };
   pool?: {
     max?: number;
   };
