@@ -1,3 +1,7 @@
+<p align="center"><img src="logo.svg" width="120" alt="Durcno logo" /></p>
+
+<h1 align="center">Durcno</h1>
+
 <p align="center">
   <img
     alt="NPM Downloads"
@@ -25,8 +29,6 @@
 <p align="center">
   <a href="https://discord.gg/JuVrdjeNeQ">Discord</a> | <a href="https://twitter.com/durcno">X</a>
 </p>
-
-<h1 align="center">Durcno</h1>
 
 <p align="center">
   <strong>A PostgreSQL Query Builder and Migration Manager for TypeScript, from the future.</strong>
