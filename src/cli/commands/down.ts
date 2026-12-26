@@ -1,19 +1,30 @@
-import path, { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import chalk from "chalk";
-import { type Config, database, eq, Migrations } from "durcno";
 import type { DDLStatement, MigrationOptions } from "durcno/migration";
-
 import type { $Client } from "../../connectors/common";
 import type { Options } from "..";
-import {
-  ensureMigrationsDirExists,
-  getMigrationFolderNames,
-  migrationsTableExists,
-} from "../checks";
+import { ensureMigrationsDirExists, migrationsTableExists } from "../checks";
 import { DEFAULT_MIGRATIONS_DIR } from "../consts";
 import { loadConfig, resolveConfigPath } from "../helpers";
+import {
+  evaluateMigration,
+  getRealizedMigrationOrder,
+  loadMigrationGraph,
+} from "../migration-graph";
+import {
+  acquireMigrationLock,
+  deleteMigrationRecord,
+  executeMigrationStatements,
+  getActiveAppliedNames,
+  readMigrationRecords,
+} from "../migration-history";
 
-const { bgGreen, dim, cyan, yellow, red } = chalk;
+const { bgGreen, dim, cyan, yellow, red, gray } = chalk;
+
+function fail(message: string): never {
+  console.error(red(`[ERROR] ${message}`));
+  process.exit(1);
+}
 
 export async function down(m: string, options: Options): Promise<void> {
   const configPath = resolveConfigPath(options.config);
@@ -30,98 +41,103 @@ export async function down(m: string, options: Options): Promise<void> {
   );
 
   ensureMigrationsDirExists(migrationsDir);
-  const migrationDirNames = getMigrationFolderNames(migrationsDir);
+  let graph: ReturnType<typeof loadMigrationGraph>;
+  try {
+    graph = loadMigrationGraph(migrationsDir);
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+  }
+
+  if (!graph.nodes.has(m)) {
+    if (graph.purgedNames.has(m)) {
+      fail(
+        `Migration ${cyan(m)} was purged and can no longer be rolled back individually. Roll back the active squashed migration instead.`,
+      );
+    }
+    fail(
+      `Migration ${cyan(m)} not found.\n  ${gray(
+        `Available migrations: ${graph.active.map((migration) => migration.name).join(", ")}`,
+      )}`,
+    );
+  }
 
   const client = connector.getClient();
   await client.connect();
 
-  if (await migrationsTableExists(client)) {
-    const db = database({ Migrations }, config);
-    const migrations = await db.from(Migrations).select("*");
-    await db.close();
-    const migrationDirsReversed = migrationDirNames.sort().reverse();
-    for (let i = 0; i < migrationDirsReversed.length; i++) {
-      const migrationDirName = migrationDirsReversed[i];
-      const migration = migrations.find(
-        (migration) => migration.name === path.basename(migrationDirName),
-      );
-      if (migration) {
-        const isFirstMigration = i === migrationDirsReversed.length - 1;
-        await runDownMigration(
-          migrationDirName,
-          isFirstMigration,
-          migrationsDir,
-          config,
-          client,
+  try {
+    await acquireMigrationLock(client);
+    let applied = new Set<string>();
+    if (await migrationsTableExists(client)) {
+      const records = await readMigrationRecords(client);
+      applied = getActiveAppliedNames(records);
+    }
+
+    const realized = getRealizedMigrationOrder(graph, applied);
+    const targetIdx = realized.lastIndexOf(m);
+    if (targetIdx === -1) {
+      const node = graph.nodes.get(m);
+      if (node && node.root !== m) {
+        fail(
+          `Migration ${cyan(m)} was squashed into ${cyan(node.root)}. Roll back ${cyan(node.root)} to undo the whole squashed range.`,
         );
-        if (migration.name === m) {
-          await client.close();
-          process.exit(0);
-        }
+      }
+      if (
+        node &&
+        node.replacements.length > 0 &&
+        evaluateMigration(graph, m, applied) === "adoptable"
+      ) {
+        fail(
+          `Migration ${cyan(m)} is ready to be adopted, not applied yet. Run ${cyan("durcno migrate")} first.`,
+        );
+      }
+      fail(`Migration ${cyan(m)} is not applied.`);
+    }
+
+    for (let i = realized.length - 1; i >= targetIdx; i--) {
+      const name = realized[i];
+      if (!name) continue;
+      try {
+        await runDownMigration(name, migrationsDir, client);
+      } catch (error) {
+        console.error(
+          red(`Failed to rollback migration ${yellow(name)}:`),
+          error,
+        );
+        await client.close();
+        process.exit(1);
       }
     }
+  } catch (error) {
+    console.error(red("Failed to rollback migration:"), error);
+    await client.close().catch(() => {});
+    process.exit(1);
   }
+
   await client.close();
   process.exit(0);
 }
 
 export async function runDownMigration(
   migrationDirName: string,
-  isFirstMigration: boolean,
   migrationsDirPath: string,
-  config: Config,
   client: $Client,
 ) {
-  const migrationName = basename(migrationDirName);
-  const downPath = join(migrationsDirPath, migrationName, "down.ts");
+  const downPath = join(migrationsDirPath, migrationDirName, "down.ts");
+  const migrationModule = await import(downPath);
+  const statements: DDLStatement[] = migrationModule.statements ?? [];
+  const options: MigrationOptions = migrationModule.options ?? {};
 
-  try {
-    const migrationModule = await import(downPath);
-    const statements: DDLStatement[] = migrationModule.statements;
-    const options: MigrationOptions = migrationModule.options ?? {};
-
-    // Determine if transaction should be used
-    const useTransaction = options.transaction ?? true;
-    const execution = options.execution ?? "joined";
-
-    try {
-      if (statements.length > 0) {
-        if (execution === "sequential") {
-          if (useTransaction) await client.query("BEGIN;");
-          for (const st of statements) {
-            await client.query(st.toSQL());
-          }
-          if (useTransaction) await client.query("COMMIT;");
-        } else {
-          let sql = "";
-          if (useTransaction) sql += "BEGIN;\n";
-          sql += statements.map((st) => st.toSQL()).join("\n");
-          if (useTransaction) sql += "\nCOMMIT;";
-          await client.query(sql);
-        }
-      }
-    } catch (e) {
-      if (useTransaction && execution === "sequential") {
-        await client.query("ROLLBACK;");
-      }
-      throw e;
+  await executeMigrationStatements(statements, options, client, async () => {
+    // Rolling back the first migration drops the tracking table itself.
+    if (await migrationsTableExists(client)) {
+      await deleteMigrationRecord(client, migrationDirName);
     }
+  });
 
-    if (!isFirstMigration) {
-      const db = database({ Migrations }, config);
-      await db.deleteFrom(Migrations).where(eq(Migrations.name, migrationName));
-      await db.close();
-    }
-    console.log(
-      bgGreen.white.bold("[REVERTED]") +
-        " " +
-        yellow(`Migration ${cyan(migrationName)}`) +
-        dim("."),
-    );
-  } catch (e) {
-    console.error(
-      red(`Failed to rollback migration ${yellow(migrationName)}:`),
-      e,
-    );
-  }
+  console.log(
+    bgGreen.white.bold("[REVERTED]") +
+      " " +
+      yellow(`Migration ${cyan(migrationDirName)}`) +
+      dim("."),
+  );
 }

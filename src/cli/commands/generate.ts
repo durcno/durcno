@@ -1,14 +1,8 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import chalk from "chalk";
-import {
-  createEmptySnapshot,
-  type DDLStatement,
-  type MigrationOptions,
-  snapshot,
-} from "durcno/migration";
+import { type MigrationOptions, snapshot } from "durcno/migration";
 import prompts from "prompts";
-import type { Connector } from "../../connectors/common";
 import type {
   Snapshot,
   SnapshotColumn,
@@ -17,12 +11,23 @@ import type {
   SnapshotTableIndexColumn,
 } from "../../migration/snapshot";
 import type { Options } from "..";
-import { ensureNoEntityCollisions, getMigrationFolderNames } from "../checks";
+import { ensureNoEntityCollisions } from "../checks";
 import { DEFAULT_MIGRATIONS_DIR, POSTGRES_DEFAULT_SCHEMA } from "../consts";
-import { loadConfig, resolveConfigPath } from "../helpers";
+import {
+  getConnectorMigrationOptions,
+  loadConfig,
+  resolveConfigPath,
+} from "../helpers";
+import {
+  createEmptyMigrationGraph,
+  loadMigrationGraph,
+  type MigrationGraph,
+  nextMigrationName,
+  replayActiveMigrations,
+} from "../migration-graph";
 import { getOrderedDependencies } from "../utils";
 
-const { cyan, yellow, red, gray, bgGreen } = chalk;
+const { cyan, yellow, red, gray, green, bgGreen } = chalk;
 
 /** Mapping of `"schema.oldName"` to `"schema.newName"` for renamed tables. */
 export interface RenamedTables {
@@ -41,6 +46,8 @@ export interface GenerateOptions extends Options {
   renameTable?: string[];
   /** Column renames in `schema.table.old=new` form; the schema defaults to `public`. */
   renameColumn?: string[];
+  /** Check migrations against the schema without writing a migration. */
+  check?: boolean;
 }
 
 interface TableRenameCandidate {
@@ -481,6 +488,19 @@ async function resolveRenames(
   return { renamedTables, renamedColumns };
 }
 
+/** Whether `generate` would find nothing to write for the current schema. */
+export async function migrationsMatchSchema(
+  migrationsDir: string,
+  configPath: string,
+  schemaPath: string,
+  graph: MigrationGraph,
+): Promise<boolean> {
+  const migrationState = await replayActiveMigrations(migrationsDir, graph);
+  const exports = await import(resolve(dirname(configPath), schemaPath));
+  const currentState = snapshot(Object.values(exports));
+  return generateMigration(migrationState, currentState, "up") === null;
+}
+
 export async function generate(options: GenerateOptions) {
   const configPath = resolveConfigPath(options.config);
   const config = await loadConfig(configPath);
@@ -489,22 +509,43 @@ export async function generate(options: GenerateOptions) {
     dirname(configPath),
     config.out || DEFAULT_MIGRATIONS_DIR,
   );
+  if (options.check) {
+    let checkGraph: MigrationGraph;
+    if (existsSync(migrationsDir)) {
+      try {
+        checkGraph = loadMigrationGraph(migrationsDir);
+      } catch (error) {
+        fail(error instanceof Error ? error.message : String(error));
+      }
+    } else {
+      checkGraph = createEmptyMigrationGraph();
+    }
+    const matches = await migrationsMatchSchema(
+      migrationsDir,
+      configPath,
+      config.schema,
+      checkGraph,
+    );
+    if (!matches) {
+      fail(
+        "Migrations do not match the current schema. Run durcno generate to create a migration.",
+      );
+    }
+    console.log(green("[OK] Migrations match the current schema."));
+    process.exit(0);
+  }
   if (!existsSync(migrationsDir)) {
     mkdirSync(migrationsDir, { recursive: true });
   }
 
-  const migrationFolderNames = getMigrationFolderNames(migrationsDir);
-  const ssPrevious = createEmptySnapshot();
-
-  // Apply all existing migrations to build the previous snapshot
-  for (const migrationFolder of migrationFolderNames.sort()) {
-    const upTsPath = resolve(migrationsDir, migrationFolder, "up.ts");
-    const upModule = await import(upTsPath);
-    const statements: DDLStatement[] = upModule.statements;
-    for (const statement of statements) {
-      statement.applyToSnapshot(ssPrevious);
-    }
+  let graph: ReturnType<typeof loadMigrationGraph>;
+  try {
+    graph = loadMigrationGraph(migrationsDir);
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
   }
+  // Apply active migrations (squashed originals are skipped) to build the previous snapshot
+  const ssPrevious = await replayActiveMigrations(migrationsDir, graph);
 
   const schemaFile = resolve(
     configPath ? dirname(configPath) : process.cwd(),
@@ -532,9 +573,7 @@ export async function generate(options: GenerateOptions) {
   );
 
   // Read migration option defaults from the connector class (if any)
-  const connectorMigrationOpts = (
-    config.connector.constructor as typeof Connector
-  ).migrationOptions;
+  const connectorMigrationOpts = getConnectorMigrationOptions(config);
 
   const migrationUpTs = generateMigration(
     ssPrevious,
@@ -577,7 +616,7 @@ export async function generate(options: GenerateOptions) {
     process.exit(0);
   }
 
-  const migrationName: string = new Date().toISOString().replaceAll(":", "-");
+  const migrationName: string = nextMigrationName(migrationsDir);
   const migrationDir = resolve(migrationsDir, migrationName);
   mkdirSync(migrationDir, { recursive: true });
 

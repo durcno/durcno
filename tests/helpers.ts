@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { $Client } from "durcno";
 
-const cliBin = path.resolve(__dirname, "../dist/bin.cjs");
+export const cliBin = path.resolve(__dirname, "../dist/bin.cjs");
 
 export function rmSync(folderPath: string) {
   if (fs.existsSync(folderPath)) {

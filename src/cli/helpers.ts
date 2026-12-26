@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 
 import type { Config } from "..";
 import type { Connector } from "../connectors/common";
+import type { MigrationOptions } from "../migration";
 import { DURCNO_CONFIG_NAME } from "./consts";
 
 export function resolveConfigPath(argPath?: string): string {
@@ -18,4 +19,11 @@ export function resolveConfigPath(argPath?: string): string {
 export async function loadConfig(absPath: string): Promise<Config> {
   const mod = (await import(absPath)) as { default: Config<Connector> };
   return mod.default;
+}
+
+/** Migration option defaults declared by the configured connector class, if any. */
+export function getConnectorMigrationOptions(
+  config: Config,
+): MigrationOptions | undefined {
+  return (config.connector.constructor as typeof Connector).migrationOptions;
 }

@@ -60,4 +60,5 @@ export const Migrations = table("durcno", "migrations", {
   id: pk(),
   name: varchar({ length: 100, unique, notNull }),
   createdAt: timestamptz({ notNull }).default(now()),
+  squashedInto: varchar({ length: 100 }),
 });

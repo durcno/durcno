@@ -23,8 +23,9 @@ npm exec durcno <command> [options]
 | `down <migration>`     | Rollback a specific migration                |
 | `squash <start> <end>` | Squash a range of migrations into one        |
 | `status`               | Show migration status                        |
+| `purge [squash]`       | Delete folders already replaced by squashes  |
 
-Migration commands (`generate`, `migrate`, `push`, `down`, `squash`, `status`) are covered in the [Migrations](./Migrations/overview) section.
+Migration commands (`generate`, `migrate`, `push`, `down`, `squash`, `status`, `purge`) are covered in the [Migrations](./Migrations/overview) section.
 
 ---
 

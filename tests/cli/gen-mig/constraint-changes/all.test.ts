@@ -258,6 +258,15 @@ describe("durcno generate - unique/primary key constraint changes", () => {
     expect(getMigrationFolders()).toHaveLength(4);
   });
 
+  it("[stage 4] should pass --check with table-level constraints", () => {
+    const output = runDurcno(
+      ["generate", "--check", "--config", configPath],
+      { ...process.env, STAGE: "4" },
+      process.cwd(),
+    );
+    expect(output).toContain("Migrations match the current schema");
+  });
+
   it("should verify migration folders follow ISO timestamp naming", () => {
     const folders = getMigrationFolders();
     expect(folders.length).toBeGreaterThanOrEqual(4);

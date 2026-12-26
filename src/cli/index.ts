@@ -5,10 +5,11 @@ import { type ExecOptions, exec } from "./commands/exec";
 import { type GenerateOptions, generate } from "./commands/generate";
 import { init } from "./commands/init";
 import { migrate } from "./commands/migrate";
+import { type PurgeOptions, purge } from "./commands/purge";
 import { push } from "./commands/push";
 import { repl } from "./commands/repl";
-import { squash } from "./commands/squash";
-import { status } from "./commands/status";
+import { type SquashOptions, squash } from "./commands/squash";
+import { type StatusOptions, status } from "./commands/status";
 
 program.version(process.env.VERSION ?? "0.0.0");
 
@@ -72,6 +73,10 @@ program
     collectRename,
     [],
   )
+  .option(
+    "--check",
+    "Check migrations against the schema without writing a migration",
+  )
   .description("generate a new migration")
   .action(async (opts: GenerateOptions) => {
     await generate(opts);
@@ -112,8 +117,9 @@ program
   .command("status")
   .alias("stat")
   .option(...Options.config)
+  .option("-a, --all", "show replaced migrations")
   .description("show all migrations status")
-  .action(async (opts: Options) => {
+  .action(async (opts: StatusOptions) => {
     await status(opts);
   });
 
@@ -128,20 +134,20 @@ program
 program
   .command("squash <start> <end>")
   .option(...Options.config)
-  .option("--force", "Squash even if custom statements exist")
-  .option(
-    "--skip-db",
-    "Skip all database interaction (no validation, no tracking update)",
-  )
+  .option("--force", "Squash even if custom statements exist in the range")
+  .option("--dry-run", "Show what would be squashed without writing files")
   .description("squash a range of migrations into a single migration")
-  .action(
-    async (
-      start: string,
-      end: string,
-      opts: Options & { force?: boolean; skipDb?: boolean },
-    ) => {
-      await squash(start, end, opts);
-    },
-  );
+  .action(async (start: string, end: string, opts: SquashOptions) => {
+    await squash(start, end, opts);
+  });
+
+program
+  .command("purge [squash]")
+  .option(...Options.config)
+  .option("--dry-run", "Show what would be purged without deleting files")
+  .description("delete migration folders already replaced by active squashes")
+  .action(async (squashName: string | undefined, opts: PurgeOptions) => {
+    await purge(squashName, opts);
+  });
 
 program.parse();

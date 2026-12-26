@@ -151,9 +151,11 @@ await db.update(Users).set({ name: "Jane Doe" }).where(eq(Users.id, 1n));
 ### Migrations
 
 - `durcno generate` — create a migration from schema changes
+- `durcno generate --check` — fail when migrations do not match the schema (no database)
 - `durcno migrate` — apply pending migrations
 - `durcno down <migration>` — roll back one migration
 - `durcno squash <start> <end>` — squash a range into one
+- `durcno purge [squash]` — delete folders already replaced by a squash
 - `durcno status` — show migration status
 
 Each migration is a folder with `up.ts` (forward) and `down.ts` (rollback).

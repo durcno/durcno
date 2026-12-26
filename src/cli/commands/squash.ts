@@ -1,26 +1,42 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import chalk from "chalk";
-import { database, eq, Migrations } from "durcno";
 import { createEmptySnapshot, type DDLStatement } from "durcno/migration";
 
-import type { $Client } from "../../connectors/common";
 import type { Options } from "..";
-import {
-  ensureMigrationsDirExists,
-  getMigrationFolderNames,
-  migrationsTableExists,
-} from "../checks";
+import { ensureMigrationsDirExists } from "../checks";
 import { DEFAULT_MIGRATIONS_DIR } from "../consts";
-import { loadConfig, resolveConfigPath } from "../helpers";
+import {
+  getConnectorMigrationOptions,
+  loadConfig,
+  resolveConfigPath,
+} from "../helpers";
+import {
+  loadMigrationGraph,
+  type MigrationMeta,
+  squashMigrationName,
+  stringifyMigrationMeta,
+  writeMigrationMeta,
+} from "../migration-graph";
 import { generateMigration } from "./generate";
 
 const { bgGreen, bgRed, yellow, red, green, cyan, gray } = chalk;
 
 export interface SquashOptions extends Options {
   force?: boolean;
-  /** Skip all database interaction (no validation, no tracking update). */
-  skipDb?: boolean;
+  dryRun?: boolean;
+}
+
+function fail(message: string): never {
+  console.error(`${bgRed.white("[ERROR]")} ${red(message)}`);
+  process.exit(1);
 }
 
 export async function squash(
@@ -30,159 +46,118 @@ export async function squash(
 ): Promise<void> {
   const configPath = resolveConfigPath(options.config);
   const config = await loadConfig(configPath);
-  config.connector.options.pool = {
-    ...config.connector.options.pool,
-    max: 1,
-  };
-  config.connector.options.logger = undefined;
   const migrationsDir = resolve(
     dirname(configPath),
     config.out || DEFAULT_MIGRATIONS_DIR,
   );
 
   ensureMigrationsDirExists(migrationsDir);
-  const migrationDirNames = getMigrationFolderNames(migrationsDir).sort();
-
-  // Validate start and end migration names exist
-  if (!migrationDirNames.includes(start)) {
-    console.error(
-      bgRed.white("[ERROR]") +
-        " " +
-        red(`Start migration ${cyan(start)} not found.`) +
-        "\n  " +
-        gray(`Available migrations: ${migrationDirNames.join(", ")}`),
-    );
-    process.exit(1);
-  }
-  if (!migrationDirNames.includes(end)) {
-    console.error(
-      bgRed.white("[ERROR]") +
-        " " +
-        red(`End migration ${cyan(end)} not found.`) +
-        "\n  " +
-        gray(`Available migrations: ${migrationDirNames.join(", ")}`),
-    );
-    process.exit(1);
+  let graph: ReturnType<typeof loadMigrationGraph>;
+  try {
+    graph = loadMigrationGraph(migrationsDir);
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
   }
 
-  // Validate start <= end chronologically
-  const startIdx = migrationDirNames.indexOf(start);
-  const endIdx = migrationDirNames.indexOf(end);
+  const activeNames = graph.active.map((migration) => migration.name);
+  const resolveBoundary = (label: string, name: string): number => {
+    const node = graph.nodes.get(name);
+    if (!node) {
+      fail(
+        `${label} migration ${cyan(name)} not found.\n  ${gray(
+          `Available migrations: ${activeNames.join(", ")}`,
+        )}`,
+      );
+    }
+    if (node.root !== name) {
+      fail(
+        `Migration ${cyan(name)} was squashed into ${cyan(node.root)}. Use ${cyan(node.root)} as the range boundary.`,
+      );
+    }
+    const index = activeNames.indexOf(name);
+    if (index === -1) {
+      fail(`Migration ${cyan(name)} is not an active migration.`);
+    }
+    return index;
+  };
+
+  const startIdx = resolveBoundary("Start", start);
+  const endIdx = resolveBoundary("End", end);
   if (startIdx > endIdx) {
-    console.error(
-      bgRed.white("[ERROR]") +
-        " " +
-        red(
-          `Start migration ${cyan(start)} must come before end migration ${cyan(end)}.`,
-        ),
+    fail(
+      `Start migration ${cyan(start)} must come before end migration ${cyan(end)}.`,
     );
-    process.exit(1);
   }
 
-  // Partition migrations into: before, range, after
-  const before = migrationDirNames.slice(0, startIdx);
-  const range = migrationDirNames.slice(startIdx, endIdx + 1);
-  // const after = migrationDirNames.slice(endIdx + 1); // not needed
-
-  // Early exit if range has <= 1 migration
+  const range = graph.active.slice(startIdx, endIdx + 1);
   if (range.length <= 1) {
     console.log(yellow("Only one migration in range. Nothing to squash."));
     process.exit(0);
   }
 
-  // DB-state validation: check for mixed applied/unapplied range
-  let client: $Client | null = null;
-  let rangeAllApplied = false;
-
-  if (!options.skipDb) {
-    client = config.connector.getClient();
-    await client.connect();
-
-    if (await migrationsTableExists(client)) {
-      const db = database({ Migrations }, config);
-      const records = await db.from(Migrations).select("*");
-      await db.close();
-
-      const appliedNames = new Set(records.map((r) => r.name));
-      const appliedInRange = range.filter((m) => appliedNames.has(m));
-      const unappliedInRange = range.filter((m) => !appliedNames.has(m));
-
-      if (appliedInRange.length > 0 && unappliedInRange.length > 0) {
-        await client.close();
-        console.error(
-          bgRed.white("[ERROR]") +
-            " " +
-            red("Cannot squash a mix of applied and unapplied migrations.") +
-            gray(`\n  Applied in range:   ${appliedInRange.join(", ")}`) +
-            gray(`\n  Unapplied in range: ${unappliedInRange.join(", ")}`),
-        );
-        process.exit(1);
-      }
-
-      rangeAllApplied = unappliedInRange.length === 0;
-    }
-    // If migrations table doesn't exist → treat as all-unapplied (rangeAllApplied stays false)
-  }
-
-  // Scan for custom statements in range
-  let hasCustomStatements = false;
-  for (const migrationDirName of range) {
-    const upPath = join(migrationsDir, migrationDirName, "up.ts");
+  const customMigrations = new Set<string>();
+  for (const migration of range) {
+    const upPath = join(migrationsDir, migration.name, "up.ts");
     const upModule = await import(upPath);
-    const statements: DDLStatement[] = upModule.statements;
-    if (statements.some((st) => st.isCustom)) {
-      hasCustomStatements = true;
-      break;
+    const statements: DDLStatement[] = upModule.statements ?? [];
+    if (statements.some((statement) => statement.isCustom)) {
+      customMigrations.add(migration.name);
     }
   }
 
-  if (hasCustomStatements && !options.force) {
+  if (customMigrations.size > 0 && !options.force) {
     console.error(
       bgRed.white("[ERROR]") +
         " " +
         red("Custom statements detected in migration range.") +
         "\n  " +
         yellow(
-          "Custom statements (ddl.custom(...)) cannot be preserved during squash.",
+          "Custom statements (ddl.custom(...)) cannot be preserved in the squashed migration.",
         ) +
         "\n  " +
-        gray("Use --force to squash anyway (custom statements will be lost)."),
+        gray(
+          "Use --force to squash anyway (original migration folders stay intact).",
+        ),
     );
     process.exit(1);
   }
 
-  // Build "before" snapshot by replaying all migrations before the range
   const beforeSnapshot = createEmptySnapshot();
-  for (const migrationDirName of before) {
-    const upPath = join(migrationsDir, migrationDirName, "up.ts");
+  for (const migration of graph.active.slice(0, startIdx)) {
+    const upPath = join(migrationsDir, migration.name, "up.ts");
     const upModule = await import(upPath);
     const statements: DDLStatement[] = upModule.statements;
-    for (const statement of statements) {
+    for (const statement of statements)
       statement.applyToSnapshot(beforeSnapshot);
-    }
   }
 
-  // Build "after-range" snapshot by replaying before + range migrations
-  const afterRangeSnapshot = createEmptySnapshot();
-  for (const migrationDirName of [...before, ...range]) {
-    const upPath = join(migrationsDir, migrationDirName, "up.ts");
+  const afterSnapshot = createEmptySnapshot();
+  for (const migration of graph.active.slice(0, endIdx + 1)) {
+    const upPath = join(migrationsDir, migration.name, "up.ts");
     const upModule = await import(upPath);
     const statements: DDLStatement[] = upModule.statements;
-    for (const statement of statements) {
-      statement.applyToSnapshot(afterRangeSnapshot);
-    }
+    for (const statement of statements)
+      statement.applyToSnapshot(afterSnapshot);
   }
 
-  // Generate squashed migration
+  // Only connector defaults apply: the SQL is regenerated from snapshots, so
+  // per-migration options (e.g. for concurrent indexes) no longer matter.
+  const migrationOptions = getConnectorMigrationOptions(config);
   const squashedUpTs = generateMigration(
     beforeSnapshot,
-    afterRangeSnapshot,
+    afterSnapshot,
     "up",
+    {},
+    {},
+    migrationOptions,
   );
   const squashedDownTs = generateMigration(
-    afterRangeSnapshot,
+    afterSnapshot,
     beforeSnapshot,
     "down",
+    {},
+    {},
+    migrationOptions,
   );
 
   if (squashedUpTs === null || squashedDownTs === null) {
@@ -192,38 +167,86 @@ export async function squash(
     process.exit(0);
   }
 
-  // Delete all migration folders in range
-  for (const migrationDirName of range) {
-    const migrationPath = join(migrationsDir, migrationDirName);
-    rmSync(migrationPath, { recursive: true, force: true });
+  const lastMigration = range[range.length - 1];
+  if (!lastMigration) {
+    console.log(yellow("Only one migration in range. Nothing to squash."));
+    process.exit(0);
+  }
+  const newName = squashMigrationName(
+    migrationsDir,
+    lastMigration.name,
+    graph.nodes.keys(),
+  );
+
+  if (options.dryRun) {
+    console.log(
+      yellow(
+        `[DRY RUN] Would squash ${range.length} migrations into ${cyan(newName)}.`,
+      ),
+    );
+    process.exit(0);
   }
 
-  // Write new single folder using the start migration's timestamp
-  const squashedDir = join(migrationsDir, start);
-  mkdirSync(squashedDir, { recursive: true });
-  writeFileSync(join(squashedDir, "up.ts"), squashedUpTs);
-  writeFileSync(join(squashedDir, "down.ts"), squashedDownTs);
+  const newMeta: MigrationMeta = {
+    squashedFrom: range.map((migration) => migration.name),
+  };
 
-  // Update durcno.migrations tracking if the range was fully applied
-  if (client !== null && rangeAllApplied) {
-    const db = database({ Migrations }, config);
-    for (const migrationName of range) {
-      await db.deleteFrom(Migrations).where(eq(Migrations.name, migrationName));
+  const tempDir = join(
+    migrationsDir,
+    `.tmp-squash-${process.pid}-${Date.now()}`,
+  );
+  const newDir = join(migrationsDir, newName);
+  try {
+    mkdirSync(tempDir, { recursive: true });
+    writeFileSync(join(tempDir, "up.ts"), squashedUpTs);
+    writeFileSync(join(tempDir, "down.ts"), squashedDownTs);
+    writeFileSync(join(tempDir, "meta.json"), stringifyMigrationMeta(newMeta));
+    renameSync(tempDir, newDir);
+
+    const backups = range.map((migration) => {
+      const metaPath = join(migration.node.dirPath, "meta.json");
+      return {
+        node: migration.node,
+        metaPath,
+        content: existsSync(metaPath) ? readFileSync(metaPath, "utf8") : null,
+      };
+    });
+
+    try {
+      for (const backup of backups) {
+        writeMigrationMeta(backup.node.dirPath, {
+          ...backup.node.meta,
+          squashedInto: newName,
+        });
+      }
+    } catch (error) {
+      for (const backup of backups) {
+        if (backup.content === null) {
+          rmSync(backup.metaPath, { force: true });
+        } else {
+          writeFileSync(backup.metaPath, backup.content);
+        }
+      }
+      rmSync(newDir, { recursive: true, force: true });
+      throw error;
     }
-    await db
-      .insertInto(Migrations)
-      .values({ name: start, createdAt: new Date() });
-    await db.close();
-  }
-
-  if (client !== null) {
-    await client.close();
+  } catch (error) {
+    rmSync(tempDir, { recursive: true, force: true });
+    fail(
+      `Failed to write squashed migration: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    );
   }
 
   console.log(
     bgGreen.white.bold("[SQUASHED]") +
       " " +
-      green(`${cyan(String(range.length))} migrations into ${cyan(start)}.`),
+      green(`${cyan(String(range.length))} migrations into ${cyan(newName)}.`) +
+      " " +
+      gray(
+        "Original migration folders remain intact and are marked squashed into the new migration.",
+      ),
   );
   process.exit(0);
 }

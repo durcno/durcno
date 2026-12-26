@@ -6,20 +6,34 @@ sidebar_position: 1
 
 Generate a new migration that represents the difference between your current schema and the last recorded state. Each migration includes a forward (`up.ts`) and a rollback (`down.ts`) file, so changes can be applied and reverted reliably.
 
-Usage
+## What it touches
+
+- **Database:** Does not connect to or change the database.
+- **Filesystem:** Reads your schema and migration files; writes a new migration folder when changes are detected.
+- **With `--check`:** Reads files and exits with a result without writing anything.
+
+## Usage
 
 ```bash npm2yarn
-npm exec durcno generate [--config path/to/durcno.config.ts]
+npm exec durcno generate [--check] [--config path/to/durcno.config.ts]
 ```
 
-Common options
+### Options
 
 - `--config <path>` — Path to config file (defaults to `durcno.config.ts`).
 - `-y, --yes` — Treat unconfirmed potential renames as drop + create instead of prompting.
 - `--rename-table <old=new>` — Declare a table rename; repeat for multiple tables. The schema defaults to `public`.
 - `--rename-column <table.old=new>` — Declare a column rename; repeat for multiple columns. The schema defaults to `public`.
+- `--check` — Compare active migrations with the current schema and exit `0` when consistent or `1` when a migration is needed. Does not create files or connect to the database.
 
-Renames and non-interactive runs
+## What it does
+
+- Compares your schema definition with the changes recorded by active migrations.
+- Skips folders already squashed into another migration.
+- Creates a new timestamped migration folder containing `up.ts` and `down.ts` when the schema differs.
+- Never modifies existing migrations.
+
+## Renames and non-interactive runs
 
 When a table or column is dropped while another is added in the same schema, Durcno cannot tell a rename from a delete + create. In an interactive terminal it asks you to confirm each pair.
 
@@ -35,14 +49,16 @@ npm exec durcno generate --yes
 
 Rename flags also work in an interactive terminal; only the remaining ambiguous pairs are prompted.
 
-What it produces
+## What it produces
 
 After running the command you should see a new folder in your configured `out` directory (commonly `migrations/`) that contains:
 
 - `up.ts` — exports DDL statements to apply the migration
 - `down.ts` — exports DDL statements to roll back the migration
 
-Example
+If there are no schema changes, no folder is created.
+
+## Example
 
 1. Update your schema in `db/schema.ts` (add or change tables/columns).
 2. Run:
@@ -53,7 +69,15 @@ npm exec durcno generate
 
 3. Review the generated `up.ts` and `down.ts` in the new migration folder. Edit the generated DDL statements if you need to tweak or add data migrations.
 
-Tips
+## Checking migrations in CI
+
+```bash npm2yarn
+npm exec durcno generate --check
+```
+
+Use `--check` in CI to fail when the schema file and active migrations diverge. It works without a database connection and writes no files.
+
+## Tips
 
 - Review `up.ts` and `down.ts` carefully before applying to production.
 - If a generated migration contains undesired changes, adjust the DDL statements or fix your schema and re-run `generate`.

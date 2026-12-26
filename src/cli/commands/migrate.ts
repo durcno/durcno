@@ -1,23 +1,39 @@
 import { dirname, join, resolve } from "node:path";
 import chalk from "chalk";
-import { type Config, database, Migrations } from "durcno";
 
 import type { $Client } from "../../connectors/common";
 import type { DDLStatement, MigrationOptions } from "../../migration";
 import type { Options } from "..";
 import {
   ensureMigrationsDirExists as checkMigrationsDirExists,
-  getMigrationFolderNames,
   migrationsTableExists,
 } from "../checks";
 import { DEFAULT_MIGRATIONS_DIR } from "../consts";
 import { loadConfig, resolveConfigPath } from "../helpers";
+import {
+  countOriginals,
+  getKnownReplacementNames,
+  loadMigrationGraph,
+  type MigrationAction,
+  planMigrations,
+} from "../migration-graph";
+import {
+  acquireMigrationLock,
+  adoptMigration,
+  executeMigrationStatements,
+  getActiveAppliedNames,
+  getMigrationTableColumns,
+  insertMigrationRecord,
+  MISSING_SQUASH_COLUMN_MESSAGE,
+  readMigrationRecords,
+  revertAdoption,
+} from "../migration-history";
 import { runDownMigration } from "./down";
+import { migrationsMatchSchema } from "./generate";
 
-const { bgGreen, bgYellow, dim, gray, yellow, green, cyan } = chalk;
+const { bgGreen, bgYellow, dim, gray, yellow, green, cyan, red } = chalk;
 
 export async function migrate(options: Options): Promise<void> {
-  // normalize configuration file path so we can reuse it multiple times
   const configPath = resolveConfigPath(options.config);
   const config = await loadConfig(configPath);
   config.connector.options.pool = {
@@ -32,31 +48,117 @@ export async function migrate(options: Options): Promise<void> {
   );
 
   checkMigrationsDirExists(migrationsDir);
-  const migrationDirNames = getMigrationFolderNames(migrationsDir);
+  let graph: ReturnType<typeof loadMigrationGraph>;
+  try {
+    graph = loadMigrationGraph(migrationsDir);
+  } catch (error) {
+    console.error(
+      red(`[ERROR] ${error instanceof Error ? error.message : String(error)}`),
+    );
+    process.exit(1);
+  }
 
   const client = connector.getClient();
   await client.connect();
-
-  const appliedMigrations: string[] = [];
+  try {
+    const matches = await migrationsMatchSchema(
+      migrationsDir,
+      configPath,
+      config.schema,
+      graph,
+    );
+    if (!matches) {
+      console.log(
+        yellow(
+          "[WARN] Active migrations do not match the current schema. Run durcno generate to add a migration.",
+        ),
+      );
+    }
+  } catch (error) {
+    console.log(
+      yellow(
+        `[WARN] Could not compare migrations with the current schema: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      ),
+    );
+  }
+  const executedActions: MigrationAction[] = [];
 
   try {
-    let previouslyApplied: string[] = [];
-    if (await migrationsTableExists(client)) {
-      const db = database({ Migrations }, config);
-      const records = await db.from(Migrations).select("*");
-      await db.close();
-      previouslyApplied = records.map((r) => r.name);
+    await acquireMigrationLock(client);
+    const tableExists = await migrationsTableExists(client);
+    let applied = new Set<string>();
+    if (tableExists) {
+      const records = await readMigrationRecords(client);
+      applied = getActiveAppliedNames(records);
+    }
+    const knownReplacements = getKnownReplacementNames(graph);
+    const stale = [...applied].filter(
+      (name) => !graph.nodes.has(name) && !knownReplacements.has(name),
+    );
+    if (stale.length > 0) {
+      console.log(
+        yellow(
+          `[WARN] Applied migrations not found in the migrations directory: ${stale.join(", ")}`,
+        ),
+      );
+    }
+    let actions: MigrationAction[];
+    try {
+      actions = planMigrations(graph, applied);
+    } catch (error) {
+      console.error(
+        red(
+          `[ERROR] ${error instanceof Error ? error.message : String(error)}`,
+        ),
+      );
+      await client.close();
+      process.exit(1);
+    }
+    if (actions.length > 0 && stale.length > 0) {
+      console.error(
+        red(
+          `[ERROR] Cannot apply pending migrations because the database has active applied migrations not found in the migrations directory: ${stale.join(", ")}. Restore the missing migration folders or resolve the database state before migrating.`,
+        ),
+      );
+      await client.close();
+      process.exit(1);
+    }
+    if (tableExists && actions.some((action) => action.type === "adopt")) {
+      const columns = await getMigrationTableColumns(client);
+      if (!columns.has("squashed_into")) {
+        console.error(red(`[ERROR] ${MISSING_SQUASH_COLUMN_MESSAGE}`));
+        await client.close();
+        process.exit(1);
+      }
     }
 
-    for (const migrationDirName of migrationDirNames.sort()) {
-      if (!previouslyApplied.includes(migrationDirName)) {
-        await runUpMigration(migrationDirName, migrationsDir, client, config);
-        appliedMigrations.push(migrationDirName);
+    for (const action of actions) {
+      if (action.type === "apply") {
+        await runUpMigration(action.name, migrationsDir, client);
+        executedActions.push(action);
+      } else {
+        await adoptMigration(client, graph, action.name);
+        executedActions.push(action);
+        const { total } = countOriginals(graph, action.name, applied);
+        console.log(
+          bgGreen.white.bold("[APPLIED]") +
+            " " +
+            green(`Migration ${cyan(action.name)}`) +
+            dim(
+              ` (adopted squash of ${total} migration${total === 1 ? "" : "s"}).`,
+            ),
+        );
       }
+    }
+
+    if (actions.length === 0) {
+      console.log(gray("No pending migrations. Database is up to date."));
     }
   } catch (e) {
     console.error(e);
-    if (appliedMigrations.length > 0) {
+    if (executedActions.length > 0) {
       console.log(
         "\n" +
           bgYellow.black.bold("[ROLLBACK]") +
@@ -64,23 +166,22 @@ export async function migrate(options: Options): Promise<void> {
           yellow("Migration failed. Reverting applied migrations...") +
           "\n",
       );
-      for (const migrationFolder of appliedMigrations.reverse()) {
-        const isFirstMigration = migrationFolder === migrationDirNames[0];
-        await runDownMigration(
-          migrationFolder,
-          isFirstMigration,
-          migrationsDir,
-          config,
-          client,
-        );
+      for (const action of [...executedActions].reverse()) {
+        try {
+          if (action.type === "apply") {
+            await runDownMigration(action.name, migrationsDir, client);
+          } else {
+            await revertAdoption(client, graph, action.name);
+          }
+        } catch (revertError) {
+          console.error(revertError);
+        }
       }
     }
     await client.close();
     process.exit(1);
   }
-  if (appliedMigrations.length === 0) {
-    console.log(gray("No pending migrations. Database is up to date."));
-  }
+
   await client.close();
   process.exit(0);
 }
@@ -89,51 +190,20 @@ export async function runUpMigration(
   migrationDirName: string,
   migrationsDir: string,
   client: $Client,
-  config: Config,
 ) {
   const upPath = join(migrationsDir, migrationDirName, "up.ts");
   const migrationModule = await import(upPath);
-  const statements: DDLStatement[] = migrationModule.statements;
+  const statements: DDLStatement[] = migrationModule.statements ?? [];
   const options: MigrationOptions = migrationModule.options ?? {};
 
-  // Determine if transaction should be used
-  const useTransaction = options.transaction ?? true;
-  const execution = options.execution ?? "joined";
+  await executeMigrationStatements(statements, options, client, () =>
+    insertMigrationRecord(client, migrationDirName),
+  );
 
-  try {
-    if (statements.length > 0) {
-      if (execution === "sequential") {
-        if (useTransaction) await client.query("BEGIN;");
-        for (const st of statements) {
-          await client.query(st.toSQL());
-        }
-        if (useTransaction) await client.query("COMMIT;");
-      } else {
-        let sql = "";
-        if (useTransaction) sql += "BEGIN;\n";
-        sql += statements.map((st) => st.toSQL()).join("\n");
-        if (useTransaction) sql += "\nCOMMIT;";
-        await client.query(sql);
-      }
-    }
-
-    console.log(
-      bgGreen.white.bold("[APPLIED]") +
-        " " +
-        green(`Migration ${cyan(migrationDirName)}`) +
-        dim("."),
-    );
-
-    const db = database({ Migrations }, config);
-    await db.insertInto(Migrations).values({
-      name: migrationDirName,
-      createdAt: new Date(),
-    });
-    await db.close();
-  } catch (e) {
-    if (useTransaction && execution === "sequential") {
-      await client.query("ROLLBACK;");
-    }
-    throw e;
-  }
+  console.log(
+    bgGreen.white.bold("[APPLIED]") +
+      " " +
+      green(`Migration ${cyan(migrationDirName)}`) +
+      dim("."),
+  );
 }
