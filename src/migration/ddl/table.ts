@@ -133,7 +133,7 @@ export function createTable(schema: string, name: string): CreateTableBuilder {
  *   .column('id', 'serial', { primaryKey: true })
  *   .column('name', 'varchar(255)', { notNull: true })
  *   .column('email', 'varchar(255)', { notNull: true, unique: true })
- *   .check('name_length', { column: 'name', op: '>', value: 0 })
+ *   .check('name_length', 'length("name") > 0')
  *   .uniqueConstraint('users_name_email_unique', ['name', 'email']);
  * ```
  */

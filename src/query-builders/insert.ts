@@ -97,7 +97,7 @@ export type ConflictUpdateableItem<
 
 /**
  * Column values payload for `ConflictBuilder.doUpdateSet()`.
- * Excludes primary key columns.
+ * Excludes primary key and generated-always columns.
  */
 export type ConflictUpdateValues<
   TTableWC extends AnyTableWithColumns,

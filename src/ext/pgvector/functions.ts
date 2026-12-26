@@ -88,7 +88,7 @@ export function l2Distance<TCol extends AnyColumn>(
   return new DistanceFn(col, val, "<->");
 }
 
-/** Creates an inner-product expression using `<#>`. */
+/** Creates a negative inner-product expression using `<#>`. */
 export function innerProduct<TCol extends AnyColumn>(
   col: TCol,
   val: TCol["ValType"],

@@ -1288,15 +1288,15 @@ export class SelectQuery<
   }
 
   /**
-   * Adds `FOR NO KEY UPDATE` — like `FOR UPDATE`, but leaves the unique-key
-   * lock weak enough that concurrent `FOR SHARE`/`FOR KEY SHARE` queries stay
-   * allowed (an update that touches no unique keys).
+   * Adds `FOR NO KEY UPDATE` — like `FOR UPDATE`, but weak enough that
+   * concurrent `FOR KEY SHARE` queries stay allowed (an update that touches no
+   * unique keys).
    */
   forNoKeyUpdate(options?: LockOptions): Omit<this, LockMethods> {
     return this.#lock("noKeyUpdate", options);
   }
 
-  /** Adds `FOR SHARE` — shared locks; conflicts only with `FOR UPDATE`. */
+  /** Adds `FOR SHARE` — shared locks; conflicts with `FOR UPDATE` and `FOR NO KEY UPDATE`. */
   forShare(options?: LockOptions): Omit<this, LockMethods> {
     return this.#lock("share", options);
   }

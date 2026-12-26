@@ -616,7 +616,7 @@ export function uuidv4(): Sql<string> {
 }
 
 /**
- * Creates a `uuid_generate_v7()` expression (UUID v7). Requires the uuid-ossp
+ * Creates a `uuid_generate_v7()` expression (UUID v7). Requires the pg_uuidv7
  * extension.
  */
 export function uuidv7(): Sql<string> {

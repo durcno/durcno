@@ -1044,7 +1044,7 @@ export function resolveFromDriver(
     value === null ? null : column._fromDriverScalar(value);
 }
 
-/** Column and operator class pair returned by `.indexOn()`. */
+/** Column and operator class pair returned by `.opclass()`. */
 export class IndexOn<TCol extends AnyColumn = AnyColumn> {
   static readonly [entityType] = "IndexOn";
   constructor(

@@ -204,7 +204,7 @@ export class CountFn<TExpr extends AnyColumn> extends AggregateSqlFn<
   }
 }
 
-/** SQL aggregate expression `count("*")`. */
+/** SQL aggregate expression `count(*)`. */
 export class CountStarFn extends AggregateSqlFn<
   never,
   "numeric",
@@ -259,7 +259,7 @@ export class CountDistinctFn<TExpr extends AnyColumn> extends AggregateSqlFn<
   }
 }
 
-/** Creates a `count("*")` aggregate counting all rows. */
+/** Creates a `count(*)` aggregate counting all rows. */
 export function count(star: "*"): CountStarFn;
 /** Creates a `count(col)` aggregate counting non-null values. */
 export function count<TExpr extends AnyColumn>(expr: TExpr): CountFn<TExpr>;

@@ -112,7 +112,7 @@ export type UpdateableItem<
 
 /**
  * Column values payload for `UpdateBuilder.set()`.
- * Excludes primary key columns.
+ * Excludes primary key and generated-always columns.
  */
 export type UpdateValues<
   TTableWC extends AnyTableWithColumns,

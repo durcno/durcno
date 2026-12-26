@@ -105,7 +105,7 @@ class Base<
   /**
    * Start building a SELECT query from the specified table.
    * @param table The table to select from
-   * @returns A FromBuilder instance to chain `.select()`, `.where()`, `.orderBy()`, etc.
+   * @returns A SelectBuilder instance to chain `.select()`, `.where()`, `.orderBy()`, etc.
    */
   from<
     UTSchema extends string,
@@ -570,8 +570,8 @@ class DB<
   }
 
   /**
-   * Execute multiple queries within a single database transaction in a new connection.
-   * @param callback Function that receives a transaction context and to be used instead of db.
+   * Execute multiple queries within a single database transaction on one pooled connection.
+   * @param callback Function that receives a transaction context to use instead of `db`.
    * @returns Promise that resolves to the callback's return value
    */
   async transaction<T>(

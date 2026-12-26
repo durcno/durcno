@@ -29,7 +29,7 @@ export class ByteaColumn<TConfig extends ByteaConfig> extends Column<
   }
 
   toSQLScalar(value: ByteaValType): string {
-    // Convert Buffer to PostgreSQL hex format: E'\\x...'
+    // Convert Buffer to PostgreSQL hex format: '\x...'
     return `'\\x${value.toString("hex")}'`;
   }
 

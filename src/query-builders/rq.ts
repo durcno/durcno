@@ -971,7 +971,7 @@ function buildRelationSubquery(
     }
   } else if (relation.t === "Fk") {
     // For Fk: relation.col is the FK column on the parent, relation.table is the referenced table
-    // We need to find the primary key of the referenced table (relation.table)
+    // We need to find the column the FK references on relation.table
     let referencedCol = relation.col.getReferencesCol;
     if (!referencedCol) {
       const tableExtraFks =
@@ -1019,8 +1019,7 @@ function buildRelationSubquery(
 
 /**
  * Appends a `LIMIT` and/or `OFFSET` clause to `query.sql`, resolving prepared
- * `Arg` placeholders to their `$N` binding. Emits `OFFSET` only after `LIMIT`,
- * as required by PostgreSQL when both are present.
+ * `Arg` placeholders to their `$N` binding.
  */
 function appendLimitOffset(
   query: Query,

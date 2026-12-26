@@ -85,8 +85,8 @@ export function ensureMigrationsDirExists(migrationsDir: string) {
 }
 
 /**
- * Retrieves and validates migration folders from the migrations directory.
- * Exits the process if no valid migration folders are found.
+ * Retrieves migration folder names from the migrations directory, skipping
+ * entries that do not match the migration name format.
  * @param migrationsDir - The absolute path to the migrations directory.
  * @returns An array of migration folder names (ISO timestamp format).
  */

@@ -144,8 +144,8 @@ export function formatDurcnoLog(info: Record<string, unknown>): string {
 /**
  * Custom Winston printf format for Durcno query and lifecycle logging.
  *
- * Reads `sql`, `arguments`, `durationMs`, and `error` from the info object metadata
- * and renders them in a box-drawing style.
+ * Reads `query` (`sql`, `arguments`, `durationMs`) and `error` from the info
+ * object metadata and renders them in a box-drawing style.
  */
 const durcnoFormat = printf((info) => formatDurcnoLog(info));
 

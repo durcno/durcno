@@ -134,7 +134,7 @@ export class Table<
     inferSelect: Prettify<{
       [ColName in keyof TColumns]: TColumns[ColName]["ValTypeSelect"];
     }>;
-    /** Inferred insert model shape (required columns mandatory; columns with defaults, generated columns, and nullable columns are optional). */
+    /** Inferred insert model shape (generated-always columns omitted; columns with defaults, generated-by-default columns, and nullable columns are optional). */
     inferInsert: Prettify<
       {
         [ColName in keyof TColumns as TColumns[ColName]["ValTypeInsert"] extends never
@@ -150,7 +150,7 @@ export class Table<
             : never]?: Exclude<TColumns[ColName]["ValTypeInsert"], undefined>;
       }
     >;
-    /** Inferred update model shape (primary key columns omitted; all other columns optional). */
+    /** Inferred update model shape (primary key and generated-always columns omitted; all other columns optional). */
     inferUpdate: Prettify<{
       [ColName in keyof TColumns as TColumns[ColName]["ValTypeUpdate"] extends never
         ? never
@@ -235,8 +235,8 @@ export type InferSelectModel<T> = InferSelect<T>;
 
 /**
  * Infers the insert model shape of a table.
- * Required columns must be specified; columns with defaults, generated columns,
- * and nullable columns are optional.
+ * Generated-always columns are omitted; columns with defaults,
+ * generated-by-default columns, and nullable columns are optional.
  *
  * @example
  * ```typescript
@@ -251,7 +251,8 @@ export type InferInsertModel<T> = InferInsert<T>;
 
 /**
  * Infers the update model shape of a table.
- * Primary key columns are omitted; all other columns are optional.
+ * Primary key and generated-always columns are omitted; all other columns are
+ * optional.
  *
  * @example
  * ```typescript

@@ -44,7 +44,7 @@ export type ConnectorOptions = {
   pool?: {
     /**
      * Maximum number of connections in the pool.
-     * @default 10
+     * @default 5
      */
     max?: number;
   };

@@ -22,7 +22,7 @@ import type { PointColumn, PointConfig } from "./columns/geography/point";
 /** Constrains `TCol` to geography point columns only. */
 export type GeographyPointCol = PointColumn<PointConfig>;
 
-/** Writes `ST_PointFromText(point)` into `query.sql`, supporting `Arg<string>` for point. */
+/** Writes `ST_PointFromText(point)` into `query.sql`, supporting an `Arg` for `point`. */
 export function pointToQuery(
   query: Query,
   point: GeographyPointCol["ValType"] | Arg<GeographyPointCol["ValType"]>,
@@ -42,8 +42,8 @@ export function pointToQuery(
 // ============================================================================
 
 /**
- * Spatial filter: `ST_DWithin(col, ST_SetSRID(ST_MakePoint(lon, lat), srid), radius)`
- * Returns true if the geometry column is within `radius` meters of the given point.
+ * Spatial filter: `ST_DWithin(col, ST_PointFromText(point), radius)`
+ * Returns true if the geography column is within `radius` meters of the given point.
  */
 export class StDWithinFilter<
   TCol extends GeographyPointCol,
@@ -103,8 +103,8 @@ export function stDWithin<
 // ============================================================================
 
 /**
- * Spatial filter: `ST_Intersects(col, ST_SetSRID(ST_MakePoint(lon, lat), srid))`
- * Returns true if the geometry column intersects the given point.
+ * Spatial filter: `ST_Intersects(col, ST_PointFromText(point))`
+ * Returns true if the geography column intersects the given point.
  */
 export class StIntersectsFilter<
   TCol extends GeographyPointCol,
@@ -143,8 +143,8 @@ export function stIntersects<
 // ============================================================================
 
 /**
- * Spatial filter: `ST_Contains(col, ST_SetSRID(ST_MakePoint(lon, lat), srid))`
- * Returns true if the geometry column contains the given point.
+ * Spatial filter: `ST_Contains(col, ST_PointFromText(point))`
+ * Returns true if the geography column contains the given point.
  */
 export class StContainsFilter<
   TCol extends GeographyPointCol,
@@ -183,8 +183,8 @@ export function stContains<
 // ============================================================================
 
 /**
- * Spatial filter: `ST_Within(col, ST_SetSRID(ST_MakePoint(lon, lat), srid))`
- * Returns true if the geometry column is within the given point geometry.
+ * Spatial filter: `ST_Within(col, ST_PointFromText(point))`
+ * Returns true if the geography column is within the given point.
  */
 export class StWithinFilter<
   TCol extends GeographyPointCol,
