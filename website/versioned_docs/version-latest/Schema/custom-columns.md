@@ -117,8 +117,8 @@ Durcno's `Column` now exposes _scalar_ abstract methods and helpers. The `Column
 
 Additional helpers available on every `Column` instance:
 
-- `default(value)` and `hasDefault` — set and inspect column defaults. Use `defaultToSQL()` to get a SQL literal for the default.
-- `$insertFn(fn)` / `$updateFn(fn)` and the corresponding `hasInsertFn` / `hasUpdateFn` / `insertFnVal()` / `updateFnVal()` helpers.
+- `default(value)` and `hasDefault` — set and inspect column defaults. Use `getDefaultSqlStr` to get a SQL literal for the default.
+- `$insertFn(fn)` / `$updateFn(fn)` and the corresponding `hasInsertFn` / `hasUpdateFn` / `getInsertFnVal` / `getUpdateFnVal` helpers.
 - `$type<T>()` — a compile-time only helper to override the TypeScript value type for the column.
 - `$mode(mode)` — replaces the runtime value representation with a custom `ColumnMode` (see [Value Modes](./columns.md#value-modes)).
 - `arg()` — returns an `Arg` helper that binds the column's driver conversion and its `sqlCast` type (useful for prepared statements). The generated placeholder is automatically suffixed with `::type` when `sqlCastScalar` is non-null.
@@ -126,7 +126,9 @@ Additional helpers available on every `Column` instance:
 - `toSQLExpression(value)` — returns the value as a SQL literal for an expression (e.g. the value side of a comparison or function argument). Array literals are typed by PostgreSQL, so they are cast to the column's array type (`ARRAY['a']::varchar(100)[]`).
 - `fullName` — returns the quoted `"schema"."column"` style name when the column is attached to a table.
 
-Note: the `Column` generic order is `Column<TConfig extends ColumnConfig, TColVal>` (first is config type, second is the value type). For examples see the built-in `varchar` and `json` column implementations.
+:::note
+The `Column` generic order is `Column<TConfig extends ColumnConfig, TColVal>` (first is config type, second is the value type). For examples see the built-in `varchar` and `json` column implementations.
+:::
 
 ## Example: Case-Insensitive Text (citext) Column
 
@@ -264,7 +266,9 @@ export const Articles = table("public", "articles", {
 });
 ```
 
-> **Note:** Storing lists in a CSV text column is useful for small, infrequently queried tag lists. For more advanced querying and indexing use a proper array column (`text[]`) or a separate tags table.
+:::note
+Storing lists in a CSV text column is useful for small, infrequently queried tag lists. For more advanced querying and indexing use a proper array column (`text[]`) or a separate tags table.
+:::
 
 ## Best Practices
 

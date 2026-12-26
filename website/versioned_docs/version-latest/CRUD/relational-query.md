@@ -366,7 +366,8 @@ const users = await db.query(Users).findMany({
 Attach CTEs to relational queries with `db.with(...)`:
 
 ```typescript
-import { db, eq, isIn } from "durcno";
+import { eq, isIn } from "durcno";
+import { db } from "./db/index.ts";
 import { Users } from "./db/schema.ts";
 
 const activeUsers = db.with("activeUsers").as(
@@ -393,7 +394,8 @@ const users = await db
 You can also use subquery SQL functions like `exists(...)` and `isIn(...)` directly inside the `select` option to project boolean flags computed from a CTE:
 
 ```typescript
-import { db, eq, exists, isIn, lower } from "durcno";
+import { eq, exists, isIn, lower } from "durcno";
+import { db } from "./db/index.ts";
 import { Posts, Users } from "./db/schema.ts";
 
 const users = await db

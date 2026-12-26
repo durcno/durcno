@@ -43,7 +43,7 @@ Durcno provides a set of type-safe filter operators for building WHERE and CHECK
 Check if a column equals a value:
 
 ```typescript
-import { eq } from "durcno";
+import { eq, gt } from "durcno";
 
 // Filter by exact value
 await db
@@ -70,7 +70,7 @@ await db
         .select(() => ({ score: Users.score }))
         .where(() => eq(Users.username, "benchmark"))
         .limit(1),
-    )
+    ),
   );
 ```
 
@@ -235,7 +235,7 @@ await db
     notIn(
       Users.id,
       db.from(Orders).select(() => ({ userId: Orders.userId })),
-    )
+    ),
   );
 ```
 
@@ -256,7 +256,7 @@ const authors = await db
         .from(Posts)
         .select("*")
         .where(() => eq(Posts.userId, Users.id)),
-    )
+    ),
   );
 
 // Find users who have no posts
@@ -269,12 +269,13 @@ const nonAuthors = await db
         .from(Posts)
         .select("*")
         .where(() => eq(Posts.userId, Users.id)),
-    )
+    ),
   );
 ```
 
-> [!NOTE]
-> `isIn`, `notIn`, `exists`, and `notExists` are PostgreSQL **Subquery Functions**. In addition to `.where()`, they can be used directly in `.select()` projections as boolean columns and inside `caseWhen(...)`. See [Subquery Functions](./functions#subquery-functions) for details.
+:::note
+`isIn`, `notIn`, `exists`, and `notExists` are PostgreSQL **Subquery Functions**. In addition to `.where()`, they can be used directly in `.select()` projections as boolean columns and inside `caseWhen(...)`. See [Subquery Functions](./functions#subquery-functions) for details.
+:::
 
 ### String Filters
 
@@ -365,14 +366,12 @@ await db
 ```typescript
 import { Arg, like, prepare } from "durcno";
 
-const search = prepare(
-  { escape: new Arg<string>((value) => value) },
-  (args) =>
-    db
-      .prepare()
-      .from(Products)
-      .select("*")
-      .where(() => like(Products.code, "100!%%").escape(args.escape)),
+const search = prepare({ escape: new Arg<string>((value) => value) }, (args) =>
+  db
+    .prepare()
+    .from(Products)
+    .select("*")
+    .where(() => like(Products.code, "100!%%").escape(args.escape)),
 );
 
 const rows = await search.run(db, { escape: "!" });
@@ -451,10 +450,7 @@ const result = await db
   .from(Users)
   .select("*")
   .where(() =>
-    and(
-      eq(Users.type, "admin"),
-      status ? eq(Users.status, "active") : true,
-    )
+    and(eq(Users.type, "admin"), status ? eq(Users.status, "active") : true),
   );
 ```
 
@@ -463,14 +459,14 @@ const result = await db
 Combine multiple conditions with AND logic:
 
 ```typescript
-import { and, eq, gte } from "durcno";
+import { and, eq, gte, isNotNull } from "durcno";
 
 // Multiple conditions - all must be true
 await db
   .from(Users)
   .select("*")
   .where(() =>
-    and(eq(Users.type, "admin"), gte(Users.createdAt, new Date("2024-01-01")))
+    and(eq(Users.type, "admin"), gte(Users.createdAt, new Date("2024-01-01"))),
   );
 
 // Combine more than two conditions
@@ -478,7 +474,7 @@ await db
   .from(Users)
   .select("*")
   .where(() =>
-    and(eq(Users.type, "admin"), gte(Users.id, 10n), isNotNull(Users.email))
+    and(eq(Users.type, "admin"), gte(Users.id, 10n), isNotNull(Users.email)),
   );
 ```
 
@@ -511,7 +507,7 @@ await db
     and(
       or(eq(Users.type, "admin"), eq(Users.type, "moderator")),
       gte(Users.createdAt, new Date("2024-01-01")),
-    )
+    ),
   );
 ```
 
@@ -521,7 +517,10 @@ Pass `true` or `false` anywhere a filter expression is accepted — `.where()`, 
 
 ```typescript
 // Matches every row
-await db.from(Users).select("*").where(() => true);
+await db
+  .from(Users)
+  .select("*")
+  .where(() => true);
 
 // `false` makes an AND impossible and an OR neutral
 await db

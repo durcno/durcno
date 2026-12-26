@@ -29,7 +29,7 @@ Keep `pk()` (auto-incrementing bigint) as your primary key and use UUID columns 
 Use `pk()` for your primary key and add a UUID column as a public-facing identifier. The `uuid()` column defaults to v7 Zod validation. Pair it with `uuidv7()` for server-side generation or `.$insertFn()` for application-side generation:
 
 ```typescript
-import { notNull, pk, table, uuid, uuidv7, varchar } from "durcno";
+import { notNull, pk, table, unique, uuid, uuidv7, varchar } from "durcno";
 
 export const Orders = table("public", "orders", {
   id: pk(),
@@ -42,12 +42,13 @@ export const Orders = table("public", "orders", {
 Or generate in the application:
 
 ```typescript
-import { notNull, pk, table, uuid, varchar } from "durcno";
+import { randomUUIDv7 } from "node:crypto";
+import { notNull, pk, table, unique, uuid, varchar } from "durcno";
 
 export const Orders = table("public", "orders", {
   id: pk(),
   // Public identifier — UUIDv7, application-generated
-  publicId: uuid({ notNull, unique }).$insertFn(() => crypto.randomUUID()),
+  publicId: uuid({ notNull, unique }).$insertFn(() => randomUUIDv7()),
   product: varchar({ length: 255, notNull }),
 });
 ```
@@ -59,7 +60,7 @@ Expose `publicId` in APIs and URLs instead of the internal integer `id`.
 When you specifically need UUIDv4, set the `version` option and use the `uuidv4()` server function:
 
 ```typescript
-import { notNull, pk, table, uuid, uuidv4 } from "durcno";
+import { notNull, pk, table, unique, uuid, uuidv4 } from "durcno";
 
 export const ApiKeys = table("public", "apiKeys", {
   id: pk(),
@@ -71,7 +72,16 @@ export const ApiKeys = table("public", "apiKeys", {
 ### Mixing both in one table
 
 ```typescript
-import { notNull, pk, table, uuid, uuidv4, uuidv7, varchar } from "durcno";
+import {
+  notNull,
+  pk,
+  table,
+  unique,
+  uuid,
+  uuidv4,
+  uuidv7,
+  varchar,
+} from "durcno";
 
 export const Sessions = table("public", "sessions", {
   id: pk(),
@@ -99,14 +109,12 @@ The `version` option only affects Zod schema validation. PostgreSQL's `uuid` typ
 
 ## PostgreSQL extensions
 
-Server-side UUID generation requires a PostgreSQL extension:
+`uuidv4()` compiles to `gen_random_uuid()`, which is built into PostgreSQL and needs no extension.
+
+`uuidv7()` compiles to `uuid_generate_v7()`, which comes from the [pg_uuidv7](https://github.com/fboulnois/pg_uuidv7) extension:
 
 ```sql
--- For gen_random_uuid() (v4) — built-in since PostgreSQL 13
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
-
--- For uuid_generate_v7() — requires the uuid-ossp extension
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS pg_uuidv7;
 ```
 
 ## Recommendation

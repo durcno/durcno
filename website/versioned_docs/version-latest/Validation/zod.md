@@ -267,6 +267,7 @@ Define schemas once and reuse them across your application:
 ```typescript
 // schemas/user.ts
 import { createInsertSchema, createUpdateSchema } from "durcno/validators/zod";
+import type { z } from "zod";
 import { Users } from "../db/schema";
 
 export const insertUserSchema = createInsertSchema(Users, {

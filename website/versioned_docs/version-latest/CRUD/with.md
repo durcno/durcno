@@ -14,7 +14,8 @@ CTEs can be defined from `SELECT` queries as well as `INSERT`, `UPDATE`, and `DE
 Use `db.with(name).as(query)` to define a CTE. The query can be a `SELECT`, `INSERT`, `UPDATE`, or `DELETE` builder.
 
 ```typescript
-import { asc, db, eq } from "durcno";
+import { asc, eq } from "durcno";
+import { db } from "./db/index.ts";
 import { Users } from "./db/schema.ts";
 
 const activeUsers = db.with("activeUsers").as(
@@ -72,7 +73,8 @@ const rows = await db
 You can use a CTE as a subquery in `isIn(...)` filters and also create an `UPDATE` CTE using `.returning(...)`.
 
 ```typescript
-import { db, eq, isIn } from "durcno";
+import { eq, isIn } from "durcno";
+import { db } from "./db/index.ts";
 import { Users } from "./db/schema.ts";
 
 const inactiveUsers = db.with("inactiveUsers").as(
@@ -162,7 +164,8 @@ const rows = await db
 You can attach CTEs to relational queries using `db.with(cte).query(Table)`. This allows you to filter the queried table or its relations using CTE subqueries in `where`, while still leveraging the relational query builder API (`.findMany()` and `.findFirst()`):
 
 ```typescript
-import { db, eq, isIn } from "durcno";
+import { eq, isIn } from "durcno";
+import { db } from "./db/index.ts";
 import { Users } from "./db/schema.ts";
 
 const activeUsers = db.with("activeUsers").as(
@@ -189,7 +192,8 @@ const users = await db
 You can also use subquery SQL functions like `exists(...)` and `isIn(...)` directly inside the `select` option to project boolean flags computed from a CTE:
 
 ```typescript
-import { db, eq, exists, isIn, lower } from "durcno";
+import { eq, exists, isIn, lower } from "durcno";
+import { db } from "./db/index.ts";
 import { Posts, Users } from "./db/schema.ts";
 
 const usersWithAliases = await db

@@ -24,7 +24,7 @@ Check constraints are a lightweight, flexible alternative to PostgreSQL ENUM typ
 Use `$type` on the column to get full TypeScript inference matching your allowed values:
 
 ```typescript
-import { notNull, pk, table, varchar } from "durcno";
+import { isIn, notNull, pk, table, varchar } from "durcno";
 
 export const Users = table(
   "public",
@@ -34,7 +34,7 @@ export const Users = table(
     status: varchar({ length: 20, notNull }).$type<"active" | "inactive">(),
   },
   {
-    checkConstraints: (t, check, { in: isIn }) => [
+    checkConstraints: (t, check) => [
       check("status_allowed", isIn(t.status, ["active", "inactive"])),
     ],
   },
@@ -46,16 +46,20 @@ Now `Users.status` is typed as `"active" | "inactive"` in selects, inserts, and 
 ### 2) Alternative: OR of equality checks (when you need more complex logic)
 
 ```typescript
-checkConstraints: (t, check, { or, eq }) => [
+import { eq, or } from "durcno";
+
+checkConstraints: (t, check) => [
   check("status_allowed", or(eq(t.status, "active"), eq(t.status, "inactive"))),
 ],
 ```
 
-### 3) Use `raw` for compact IN-list checks (for complex expressions)
+### 3) Use `sql` for compact IN-list checks (for complex expressions)
 
 ```typescript
-checkConstraints: (t, check, { raw }) => [
-  check("status_allowed", raw(`"status" IN ('active','inactive')`)),
+import { sql } from "durcno";
+
+checkConstraints: (t, check) => [
+  check("status_allowed", sql`"status" IN ('active','inactive')`),
 ],
 ```
 

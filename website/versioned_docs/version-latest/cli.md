@@ -15,6 +15,7 @@ npm exec durcno <command> [options]
 | Command                | Description                                  |
 | ---------------------- | -------------------------------------------- |
 | `init`                 | Initialize a new Durcno project              |
+| `skills`               | Install the agent skill for this version     |
 | `repl`                 | Open an interactive SQL REPL                 |
 | `exec`                 | Execute SQL non-interactively                |
 | `generate`             | Generate a new migration from schema changes |
@@ -23,8 +24,9 @@ npm exec durcno <command> [options]
 | `down <migration>`     | Rollback a specific migration                |
 | `squash <start> <end>` | Squash a range of migrations into one        |
 | `status`               | Show migration status                        |
+| `purge [squash]`       | Delete folders already replaced by squashes  |
 
-Migration commands (`generate`, `migrate`, `push`, `down`, `squash`, `status`) are covered in the [Migrations](./Migrations/overview) section.
+Migration commands (`generate`, `migrate`, `push`, `down`, `squash`, `status`, `purge`) are covered in the [Migrations](./Migrations/overview) section.
 
 ---
 
@@ -88,6 +90,40 @@ After initialization, follow the next steps printed in the terminal to generate 
 
 :::tip
 In non-interactive environments (CI, piped input), `init` uses default values automatically.
+:::
+
+---
+
+## skills
+
+Install the official Durcno [agent skill](https://agentskills.io), which teaches coding agents such as Claude Code, Codex, and Cursor how to use Durcno.
+
+```bash npm2yarn
+npm exec durcno skills
+```
+
+The skill and its bundled docs come from the release tag of your installed Durcno version, so they match the API you are using. No config file or database connection is needed, but the command needs network access: it runs the [`skills`](https://www.npmjs.com/package/skills) CLI, which prompts for the agents and scope.
+
+### Options
+
+- `-g, --global` — Install for your user instead of the current project.
+- `-a, --agent <agents...>` — Install for specific agents, e.g. `claude-code codex`. Use `'*'` for all agents.
+- `-y, --yes` — Skip all prompts. Installs into the project unless `--global` is set.
+
+With npm, put `--` before `durcno` when passing options, or npm reads them as its own.
+
+### Example
+
+```bash
+# Install into the project for two agents, without prompts
+npm exec -- durcno skills -a claude-code codex -y
+
+# Install for your user
+npm exec -- durcno skills --global
+```
+
+:::tip
+The skill is pinned to one version, so `skills update` does not move it to a newer release. Run `durcno skills` again after upgrading Durcno.
 :::
 
 ---

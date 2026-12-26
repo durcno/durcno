@@ -40,24 +40,20 @@ Columns are nullable by default unless `notNull` is specified.
 - SQL type: `varchar(n)`
 - JS type: `string`
 - Column-specific options: length (default: 255)
-- Notes: length range 1–10,485,760; use for bounded variable-length strings.
+- Notes: length range 1–10,485,760.
 
 #### `text`
 
 - SQL type: `text`
 - JS type: `string`
-- Notes: unlimited length. Use for large text content.
+- Notes: unlimited length.
 
 #### `char`
 
 - SQL type: `char(n)`
 - JS type: `string`
 - Column-specific options: length (default: 1)
-- Notes: fixed-length; values are padded with spaces. Use for codes (ISO country codes, currency codes).
-
-:::tip
-Use `char` for fixed-length codes like ISO country codes (2 chars) or currency codes (3 chars). For variable-length strings, prefer `varchar`.
-:::
+- Notes: fixed-length; values are padded with spaces.
 
 ### Full-Text Search Columns
 
@@ -116,13 +112,13 @@ The TypeScript value is PostgreSQL's textual `tsquery` representation (for examp
 
 - SQL type: `bigint` (64-bit)
 - JS type: `bigint` (default), `number`, or `string` (see [Value Modes](#value-modes))
-- Notes: preferred for primary keys / large numbers. `number` mode rejects unsafe integers.
+- Notes: `number` mode rejects unsafe integers.
 
 #### `smallint`
 
 - SQL type: `smallint` (16-bit)
 - JS type: `number`
-- Notes: range: -32,768 to 32,767. Use when values fit in a small range.
+- Notes: range: -32,768 to 32,767.
 
 #### `numeric`
 
@@ -155,10 +151,6 @@ db.insertInto(Products).values({
 });
 ```
 
-:::tip
-Use `numeric` when you need exact decimal precision, such as for monetary values or scientific calculations. The string representation ensures no precision is lost due to JavaScript's floating-point limitations.
-:::
-
 #### `real`
 
 - SQL type: `real` (single precision floating-point)
@@ -179,7 +171,9 @@ Serial columns are PostgreSQL's legacy auto-incrementing integer types.
 - JS type: `number` (`serial`/`smallserial`) or `bigint` (`bigserial`; `number`/`string` with `mode`) — treated as NOT NULL for SELECT, optional on INSERT
 - Supported Options: primaryKey, unique; `mode` on `bigserial`.
 
-> Note: Do not set `.default()`, `.$insertFn()`, or `.$updateFn()` on serial columns — sequences managed by PostgreSQL provide the auto-generated values.
+:::note
+Do not set `.default()`, `.$insertFn()`, or `.$updateFn()` on serial columns — sequences managed by PostgreSQL provide the auto-generated values.
+:::
 
 #### `serial`
 
@@ -209,10 +203,6 @@ export const Categories = table("public", "categories", {
 });
 ```
 
-:::tip
-Use `smallserial` for tables with a known small number of rows (under 32,767). It uses less storage than `serial` (2 bytes vs 4 bytes).
-:::
-
 #### `bigserial`
 
 ```typescript
@@ -228,10 +218,10 @@ export const Events = table("public", "events", {
 
 - SQL type: `uuid`
 - JS type: `string`
-- Notes: Commonly used for immutable identifiers. UUID values can be generated either by the database (server-side DEFAULT clauses) or in your application before insertion.
+- Notes: UUID values can be generated either by the database (server-side DEFAULT clauses) or in your application before insertion.
 
 ```typescript
-import { notNull, primaryKey, table, uuid, varchar } from "durcno";
+import { notNull, primaryKey, table, unique, uuid, varchar } from "durcno";
 
 export const Users = table("public", "users", {
   id: uuid({ primaryKey, notNull }),
@@ -263,16 +253,13 @@ The `version` option only affects Zod schema validation (via `createInsertSchema
 :::
 
 - Insert behavior: UUID columns with a server `.default()` or `.$insertFn()` are optional on insert; otherwise provide a value or mark `notNull` accordingly.
-- Best practices: Prefer server-side generation for primary keys (so the DB controls uniqueness/creation), or use `.$insertFn()` for application-generated UUIDs (e.g., `crypto.randomUUID()`).
 
 :::info
 
-**Extension note** — To use PostgreSQL server-side generators, enable the appropriate extension:
+**Extension note** — `uuidv4()` uses PostgreSQL's built-in `gen_random_uuid()`. `uuidv7()` uses `uuid_generate_v7()`, which needs the [pg_uuidv7](https://github.com/fboulnois/pg_uuidv7) extension:
 
 ```sql
-CREATE EXTENSION IF NOT EXISTS pgcrypto; -- for gen_random_uuid()
--- or
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp"; -- for uuid_generate_v4()
+CREATE EXTENSION IF NOT EXISTS pg_uuidv7;
 ```
 
 :::
@@ -283,7 +270,6 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp"; -- for uuid_generate_v4()
 
 - SQL type: `boolean`
 - JS type: `boolean`
-- Notes: Use for true/false flags.
 
 ### Date & Time Columns
 
@@ -292,7 +278,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp"; -- for uuid_generate_v4()
 - SQL type: `timestamp with time zone` (PostgreSQL's `timestamptz`)
 - JS type: `Date` (default) or ISO 8601 UTC `string`
 - Column-specific options: precision (0–6), mode
-- Notes: Recommended for UTC handling. String mode returns UTC ISO.
+- Notes: String mode returns UTC ISO.
 
 ```typescript
 import { notNull, now, table, timestamptz } from "durcno";
@@ -311,7 +297,7 @@ export const Posts = table("public", "posts", {
 - SQL type: `timestamp [with time zone]` / `timestamp [without time zone]`
 - JS type: `Date` (default) or wall-clock `string`
 - Column-specific options: withTimezone (default false), precision (0–6), mode
-- Notes: `withTimezone: false` by default, meaning it uses `timestamp without time zone`. Set `withTimezone: true` if you want the legacy behavior, but preferring `timestamptz` is recommended. Use server-side DEFAULT clauses in migrations when you want database-generated timestamps.
+- Notes: `withTimezone: false` by default, meaning it uses `timestamp without time zone`. Set `withTimezone: true` for `timestamp with time zone`.
 
 ```typescript
 import { notNull, table, timestamp } from "durcno";
@@ -343,7 +329,7 @@ export const SchedulesTz = table("public", "schedulesTz", {
 - SQL type: `time [with time zone]` / `time [without time zone]`
 - JS type: `string`
 - Column-specific options: withTimezone (default false), precision (0–6)
-- Notes: Stores time-of-day without date. `withTimezone: false` by default. Using `timetz` is recommended if you need timezone offsets.
+- Notes: Stores time-of-day without date. `withTimezone: false` by default.
 
 ```typescript
 import { notNull, table, time } from "durcno";
@@ -358,7 +344,7 @@ export const Schedules = table("public", "schedules", {
 
 - SQL type: `date`
 - JS type: `Date` (default) or `YYYY-MM-DD` `string`
-- Notes: Use for calendar dates without time information.
+- Notes: Stores a calendar date without time.
 
 ### Enum Column
 
@@ -366,7 +352,6 @@ export const Schedules = table("public", "schedules", {
 
 - SQL type: `CREATE TYPE ... AS ENUM` / `enum`
 - JS type: `string` (one of allowed values)
-- Notes: Use when allowed values are stable. For frequently-changing allowed values consider check constraints.
 
 ```typescript
 import { enumtype, notNull, pk, table } from "durcno";
@@ -395,7 +380,6 @@ export const Users = table("public", "users", {
 
 - SQL type: `bytea`
 - JS type: `Buffer`
-- Notes: Use for binary blobs, encrypted tokens, or file content. For large files prefer external storage.
 
 ### JSON & JSONB Columns
 
@@ -404,7 +388,6 @@ export const Users = table("public", "users", {
 - SQL type: `json` or `jsonb`
 - JS type: `unknown` (default), `T` with `$type`, or raw `string`
 - Column-specific options: mode
-- Notes: `jsonb` is generally recommended over `json` for its indexing capabilities and efficiency.
 
 Use the `.$type<T>()` chainable modifier to specify the TypeScript type of the JSON data.
 
@@ -480,7 +463,7 @@ PostgreSQL provides specialized column types for storing network addresses, maki
 
 - SQL type: `inet`
 - JS type: `string`
-- Notes: Stores IPv4 or IPv6 host addresses with optional subnet mask. Use for individual host addresses.
+- Notes: Stores IPv4 or IPv6 host addresses with optional subnet mask.
 
 ```typescript
 import { inet, notNull, pk, table, unique } from "durcno";
@@ -515,7 +498,7 @@ await db.insertInto(Servers).values({
 
 - SQL type: `cidr`
 - JS type: `string`
-- Notes: Stores IPv4 or IPv6 network addresses. CIDR requires network prefix notation (e.g., `192.168.0.0/24`). Use for defining network ranges and subnets.
+- Notes: Stores IPv4 or IPv6 network addresses. CIDR requires network prefix notation (e.g., `192.168.0.0/24`). Host bits must be zero (e.g., `192.168.1.0/24`, not `192.168.1.5/24`).
 
 ```typescript
 import { cidr, notNull, pk, table } from "durcno";
@@ -541,12 +524,6 @@ await db.insertInto(Networks).values({
   networkRange: "2001:db8::/32", // IPv6 network
 });
 ```
-
-:::tip
-
-**INET vs CIDR** — Use `inet` for individual host addresses (with optional netmask for routing info). Use `cidr` for network addresses where the host bits must be zero (e.g., `192.168.1.0/24` not `192.168.1.5/24`).
-
-:::
 
 #### `macaddr`
 
@@ -724,8 +701,8 @@ Sets a SQL `DEFAULT` clause for the column. Accepts a literal value, an `Sql` ex
 import { boolean, integer, notNull, now, table, timestamp } from "durcno";
 
 export const Posts = table("public", "posts", {
-  viewCount: integer().default(0),
-  isPublished: boolean().default(false),
+  viewCount: integer({}).default(0),
+  isPublished: boolean({}).default(false),
   createdAt: timestamp({ notNull }).default(now()),
 });
 ```
@@ -748,9 +725,13 @@ export const Posts = table("public", "posts", {
   // No ON DELETE clause — PostgreSQL defaults to NO ACTION
   authorId: bigint({ notNull }).references(() => Users.id),
   // Cascade deletes to posts
-  ownerId: bigint({ notNull }).references(() => Users.id).onDeleteCascade(),
+  ownerId: bigint({ notNull })
+    .references(() => Users.id)
+    .onDeleteCascade(),
   // Set the column to NULL when the referenced row is deleted
-  reviewerId: bigint({}).references(() => Users.id).onDeleteSetNull(),
+  reviewerId: bigint({})
+    .references(() => Users.id)
+    .onDeleteSetNull(),
 });
 ```
 
@@ -807,10 +788,10 @@ Sets the expression or keyword that follows `GENERATED (ALWAYS|BY DEFAULT) AS`. 
 import { integer, identity, sql } from "durcno";
 
 // Identity column
-id = integer({ primaryKey }).generatedAlways().as(identity),
+id: integer({ primaryKey }).generatedAlways().as(identity),
 
 // Computed column (expression)
-fullName = text({}).generatedAlways().as(sql`first_name || ' ' || last_name`),
+fullName: text({}).generatedAlways().as(sql`first_name || ' ' || last_name`),
 ```
 
 :::tip
@@ -822,7 +803,7 @@ Use `.generatedAlways().as(identity)` for surrogate primary keys that are entire
 Sets a JavaScript function called during `INSERT` when no explicit value is provided. The column becomes optional on insert. Runs in JS at runtime (not a SQL default).
 
 ```typescript
-createdAt = timestamp({ notNull }).$insertFn(() => new Date()),
+createdAt: timestamp({ notNull }).$insertFn(() => new Date()),
 ```
 
 #### `.$updateFn(fn)`
@@ -943,48 +924,6 @@ const users = await db.from(Users).select("*");
 //   isActive: boolean;
 //   createdAt: Date;
 // }[]
-```
-
-## Best Practices
-
-### Naming Conventions
-
-- Use camelCase for column names in TypeScript
-- Use descriptive names that indicate the column's purpose
-
-```typescript
-export const Users = table("public", "users", {
-  id: pk(),
-  firstName: varchar({ length: 100 }), // Becomes first_name in SQL
-  lastName: varchar({ length: 100 }), // Becomes last_name in SQL
-  emailAddress: varchar({ length: 255 }), // Becomes email_address in SQL
-});
-```
-
-### Always Use `notNull` for Required Fields
-
-Be explicit about which fields are required:
-
-```typescript
-export const Users = table("public", "users", {
-  id: pk(),
-  username: varchar({ length: 50, notNull }), // Required
-  email: varchar({ length: 255, notNull }), // Required
-  bio: varchar({ length: 500 }), // Optional
-});
-```
-
-### Set Sensible Defaults
-
-Provide default values where appropriate:
-
-```typescript
-export const Posts = table("public", "posts", {
-  id: pk(),
-  viewCount: integer().default(0),
-  isPublished: boolean().default(false),
-  createdAt: timestamp({ notNull }).default(now()),
-});
 ```
 
 ## Next Steps

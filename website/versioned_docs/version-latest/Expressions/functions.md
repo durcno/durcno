@@ -222,7 +222,15 @@ An aggregate's inline `.orderBy()` (the `ORDER BY` _inside_ the aggregate parens
 Frame endpoints are `unboundedPreceding()`, `preceding(offset)`, `currentRow()`, `following(offset)` and `unboundedFollowing()`. Without an end, the frame runs up to `CURRENT ROW`; an optional third argument renders `EXCLUDE`.
 
 ```typescript
-import { following, preceding, rows, sum } from "durcno";
+import {
+  asc,
+  currentRow,
+  following,
+  preceding,
+  rows,
+  sum,
+  unboundedFollowing,
+} from "durcno";
 
 const totals = await db.from(Orders).select(() => ({
   // SQL: sum(amount) OVER (ORDER BY id ROWS BETWEEN 1 PRECEDING AND CURRENT ROW)
@@ -495,13 +503,13 @@ const result = await db.from(Users).select(() => ({
 String functions that return a string can be passed as the input to another string function:
 
 ```typescript
-import { lower, startsWith, trim } from "durcno";
+import { eq, lower, trim } from "durcno";
 
 // Trim whitespace then lowercase before filtering
 await db
   .from(Users)
   .select("*")
-  .where(() => startsWith(lower(trim(Users.email)), "admin"));
+  .where(() => eq(lower(trim(Users.email)), "admin@example.com"));
 ```
 
 Array-returning functions compose as well: `arrayToString(stringToArray(Users.email, "@"), " at ")`.
@@ -556,11 +564,9 @@ Populate the column from the text columns with `toTsvector`:
 ```typescript
 import { concat, toTsvector } from "durcno";
 
-await db
-  .update(Articles)
-  .set({
-    search: toTsvector(concat(Articles.title, " ", Articles.body), "english"),
-  });
+await db.update(Articles).set({
+  search: toTsvector(concat(Articles.title, " ", Articles.body), "english"),
+});
 ```
 
 ### Storing search queries
@@ -607,15 +613,13 @@ import { setweight, toTsvector, tsHeadline, websearchToTsquery } from "durcno";
 
 const term = websearchToTsquery("postgres");
 
-const result = await db
-  .from(Articles)
-  .select(() => ({
-    headline: tsHeadline(Articles.body, term, {
-      config: "english",
-      options: "StartSel=<mark>, StopSel=</mark>",
-    }),
-    weighted: setweight(toTsvector(Articles.title, "english"), "A"),
-  }));
+const result = await db.from(Articles).select(() => ({
+  headline: tsHeadline(Articles.body, term, {
+    config: "english",
+    options: "StartSel=<mark>, StopSel=</mark>",
+  }),
+  weighted: setweight(toTsvector(Articles.title, "english"), "A"),
+}));
 ```
 
 `tsHeadline` accepts an options object so the text search configuration and the `ts_headline` options string are not ambiguous. Both are optional.
@@ -646,13 +650,8 @@ All four accept text columns, string literals, parameters, raw SQL, and scalar s
 `similarity()` is a first-class `SqlFn`, so it composes with full-text ranking and with `asc()` / `desc()`:
 
 ```typescript
-import {
-  desc,
-  greatest,
-  similarity,
-  tsRankCd,
-  websearchToTsquery,
-} from "durcno";
+import { desc, greatest, tsRankCd, websearchToTsquery } from "durcno";
+import { similarity } from "durcno/ext/pgtrgm";
 
 const term = "postgres full text";
 
@@ -1082,7 +1081,7 @@ const authors = await db
         .from(Posts)
         .select("*")
         .where(() => eq(Posts.userId, Users.id)),
-    )
+    ),
   );
 ```
 
@@ -1114,7 +1113,7 @@ const usersWithRecentOrders = await db
     isIn(
       Users.id,
       db.from(Orders).select(() => ({ userId: Orders.userId })),
-    )
+    ),
   );
 
 // In WHERE clause with NOT IN subquery
@@ -1125,7 +1124,7 @@ const usersWithoutOrders = await db
     notIn(
       Users.id,
       db.from(Orders).select(() => ({ userId: Orders.userId })),
-    )
+    ),
   );
 ```
 
@@ -1139,7 +1138,7 @@ When an empty array is passed:
 A single-column `SelectQuery` can be used directly wherever a scalar expression is accepted. Durcno wraps it in parentheses and types the result as `T | null`, because PostgreSQL returns `NULL` when a scalar subquery produces no row:
 
 ```typescript
-import { coalesce, count, eq } from "durcno";
+import { asc, coalesce, count, eq } from "durcno";
 
 // In a projection
 const users = await db.from(Users).select(() => ({
@@ -1274,7 +1273,7 @@ const rows = await db.from(Users).select(() => ({
 Aggregates multiple rows into a typed JSON array. Supports `.filter(condition)`, `.orderBy(...)`, and `.distinct()`:
 
 ```typescript
-import { asc, coalesce, isNotNull, jsonAgg, jsonBuildObject } from "durcno";
+import { asc, coalesce, eq, isNotNull, jsonAgg, jsonBuildObject } from "durcno";
 
 const postsWithComments = await db
   .from(Posts)

@@ -122,11 +122,7 @@ const ids = db
   .from(Users)
   .select(() => ({ id: Users.id }))
   .where(() => eq(Users.type, "admin"))
-  .union(
-    db
-      .from(ArchivedUsers)
-      .select(() => ({ id: ArchivedUsers.id })),
-  );
+  .union(db.from(ArchivedUsers).select(() => ({ id: ArchivedUsers.id })));
 
 const posts = await db
   .from(Posts)
@@ -145,9 +141,13 @@ const statement = prepare({ limit: Arg.number() }, ({ limit }) =>
     .from(Users)
     .select(() => ({ id: Users.id }))
     .union(
-      db.prepare().from(ArchivedUsers).select(() => ({ id: ArchivedUsers.id })),
+      db
+        .prepare()
+        .from(ArchivedUsers)
+        .select(() => ({ id: ArchivedUsers.id })),
     )
-    .limit(limit));
+    .limit(limit),
+);
 ```
 
 ## Restrictions

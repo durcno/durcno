@@ -259,7 +259,7 @@ const results = await db
 pgvector supports specialized index types for fast nearest-neighbor search. Use the `.opclass()` method to specify an operator class when creating indexes:
 
 ```typescript
-import { index, pk, table } from "durcno";
+import { index, notNull, pk, table } from "durcno";
 import { pgvector } from "durcno/ext/pgvector";
 
 export const Embeddings = table(
@@ -290,7 +290,7 @@ export const Embeddings = table(
 | `btree`    | None (use default)                                    | Exact vector matching (rare)       |
 
 ```typescript
-import { asc, eq, index, pk, table } from "durcno";
+import { asc, eq, index, notNull, pk, table } from "durcno";
 import { pgvector } from "durcno/ext/pgvector";
 
 export const Embeddings = table(

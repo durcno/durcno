@@ -1,5 +1,5 @@
 ---
-sidebar_position: 2
+sidebar_position: 0.5
 ---
 
 # Insert
@@ -117,6 +117,7 @@ await db
   .values({
     username: "john_doe",
     score: 100,
+    type: "user",
   })
   .onConflict(Users.username)
   .doUpdateSet(

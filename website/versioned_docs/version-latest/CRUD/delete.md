@@ -91,7 +91,7 @@ const deleted = await db
 Use a direct object to rename output keys or project scalar expressions. Values may be columns of the deleted table, scalar `SqlFn`s, or raw `sql` fragments:
 
 ```typescript
-import { lower, sql } from "durcno";
+import { eq, lower, sql } from "durcno";
 
 const deleted = await db
   .deleteFrom(Users)

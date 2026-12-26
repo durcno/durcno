@@ -61,7 +61,7 @@ This creates a sequence that:
 The most common use case for sequences is as column defaults. Use the `nextval()` method to generate the next value:
 
 ```typescript
-import { integer, notNull, pk, sequence, table } from "durcno";
+import { integer, notNull, pk, sequence, table, varchar } from "durcno";
 
 export const orderSequence = sequence("public", "orderSeq", {
   startWith: 1000,
@@ -95,7 +95,7 @@ const seq = sequence("public", "mySeq", { startWith: 1 });
 
 // As column default
 const Table = table("public", "myTable", {
-  num: integer().default(seq.nextval()),
+  num: integer({}).default(seq.nextval()),
 });
 
 // In raw SQL queries
@@ -141,21 +141,6 @@ export const Orders = table("public", "orders", {
 });
 ```
 
-### Invoice Numbers with Prefix
-
-While sequences generate numeric values, you can combine them with string functions for formatted identifiers:
-
-```typescript
-export const invoiceSequence = sequence("public", "invoiceSeq", {
-  startWith: 1,
-  increment: 1,
-});
-
-// In your application code, format the sequence value:
-const invoiceNumber = `INV-${String(sequenceValue).padStart(6, "0")}`;
-// Result: INV-000001, INV-000002, etc.
-```
-
 ### Cycling Sequences
 
 For use cases where you need numbers within a specific range that restart:
@@ -189,10 +174,10 @@ Caching improves performance but may result in gaps in the sequence if the appli
 Durcno also provides `serial`, `smallserial`, and `bigserial` column types which automatically create sequences:
 
 ```typescript
-import { bigserial, serial, table } from "durcno";
+import { primaryKey, serial, table } from "durcno";
 
 export const Users = table("public", "users", {
-  id: serial({ notNull }), // Creates implicit sequence
+  id: serial({ primaryKey }), // Creates implicit sequence
   // ...
 });
 ```
@@ -210,23 +195,7 @@ export const Users = table("public", "users", {
 - You don't need custom sequence configuration
 - The sequence is specific to one column
 
-## Best Practices
+## Notes
 
-1. **Use descriptive names**: Name sequences after their purpose (e.g., `orderSeq`, `invoiceSeq`)
-
-2. **Consider starting values**: Start business-facing sequences at meaningful values (e.g., 1000 for order numbers)
-
-3. **Use caching for performance**: For high-throughput applications, enable caching
-
-4. **Export sequences**: Always export sequences from your schema file so they're included in migrations:
-
-```typescript
-// db/schema.ts
-export { Migrations } from "durcno";
-export const orderSequence = sequence("public", "orderSeq", {
-  startWith: 1000,
-});
-export const Orders = table("public", "orders", {/* ... */});
-```
-
-5. **Don't rely on gap-free sequences**: Sequences may have gaps due to rollbacks, caching, or crashes. If you need gap-free numbers, use a different approach.
+- Export sequences from your schema file so they're included in migrations.
+- Sequences may have gaps due to rollbacks, caching, or crashes. Don't rely on them for gap-free numbers.

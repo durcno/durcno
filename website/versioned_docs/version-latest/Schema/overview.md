@@ -23,11 +23,11 @@ Here's a complete schema example showing all components:
 import {
   bigint,
   enumtype,
+  fk,
   index,
   many,
   notNull,
   now,
-  one,
   pk,
   relations,
   table,
@@ -76,7 +76,7 @@ export const Posts = table(
 );
 
 export const PostsRelations = relations(Posts, () => ({
-  author: one(Users, Users.id),
+  author: fk(Posts.userId, Users),
 }));
 ```
 
@@ -159,7 +159,7 @@ export const Users = table("public", "users", {
   id: pk(), // Primary key column
   username: varchar({ length: 50, notNull }),
   age: integer({}),
-  isActive: boolean().default(true),
+  isActive: boolean({}).default(true),
   createdAt: timestamptz({ notNull }).default(now()),
 });
 ```
@@ -200,7 +200,7 @@ export const UsersRelations = relations(Users, () => ({
 }));
 
 export const PostsRelations = relations(Posts, () => ({
-  author: fk(Posts.userId, Users), // One-to-one
+  author: fk(Posts.userId, Users), // Many-to-one
 }));
 ```
 
@@ -313,87 +313,6 @@ await db.insertInto(Users).values({
   status: "active", // ✅ Valid
   status: "pending", // ❌ Type error
 });
-```
-
-## Best Practices
-
-### Follow Naming Conventions
-
-```typescript
-// Tables: PascalCase plural
-export const Users = table("public", "users", {...});
-export const BlogPosts = table("public", "blogPosts", {...});
-
-// Columns: camelCase
-export const Users = table("public", "users", {
-  firstName: varchar({ length: 100 }),
-  lastName: varchar({ length: 100 }),
-});
-
-// Relations: PascalCase with `Relations` suffix
-export const UsersRelations = relations(Users, () => ({...}));
-```
-
-### Always Define Foreign Keys
-
-When creating relations, always define foreign key constraints:
-
-```typescript
-// ✅ Good: Foreign key defined
-export const Posts = table("public", "posts", {
-  userId: bigint({ notNull }).references(() => Users.id),
-});
-
-export const PostsRelations = relations(Posts, () => ({
-  author: one(Users, Users.id),
-}));
-
-// ❌ Incomplete: Relation without foreign key
-export const Posts = table("public", "posts", {
-  userId: bigint({ notNull }), // Missing references!
-});
-
-export const PostsRelations = relations(Posts, () => ({
-  author: one(Users, Users.id),
-}));
-```
-
-### Use `notNull` Explicitly
-
-Be explicit about required vs optional fields:
-
-```typescript
-export const Users = table("public", "users", {
-  id: pk(),
-  username: varchar({ length: 50, notNull }), // Required
-  email: varchar({ length: 255, notNull }), // Required
-  bio: varchar({ length: 500 }), // Optional (nullable)
-});
-```
-
-### Add Indexes for Performance
-
-Index columns used in `WHERE`, `JOIN`, and `ORDER BY` clauses:
-
-```typescript
-export const Posts = table(
-  "public",
-  "posts",
-  {
-    id: pk(),
-    userId: bigint({ notNull }),
-    status: varchar({ length: 20, notNull }),
-    createdAt: timestamptz({ notNull }),
-  },
-  {
-    indexes: (t) => [
-      index([t.userId]), // Frequent joins
-      index([t.status]), // Frequent WHERE clauses
-      index([t.createdAt]), // Sorting
-      index([t.userId, table.createdAt]), // Composite for complex queries
-    ],
-  },
-);
 ```
 
 ## Common Patterns

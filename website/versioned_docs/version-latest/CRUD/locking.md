@@ -27,12 +27,12 @@ Plain readers are never blocked by row locks — PostgreSQL's MVCC only makes _o
 
 Each strength takes a different wait mode:
 
-| Method              | SQL                 | Lock taken                                                                 |
-| ------------------- | ------------------- | -------------------------------------------------------------------------- |
-| `.forUpdate()`      | `FOR UPDATE`        | Exclusive — conflicts with every other strength                            |
-| `.forNoKeyUpdate()` | `FOR NO KEY UPDATE` | Like `FOR UPDATE`, but concurrent `FOR SHARE`/`FOR KEY SHARE` stay allowed |
-| `.forShare()`       | `FOR SHARE`         | Shared — conflicts only with `FOR UPDATE`                                  |
-| `.forKeyShare()`    | `FOR KEY SHARE`     | Locks the key part only — conflicts only with `FOR UPDATE`                 |
+| Method              | SQL                 | Lock taken                                                      |
+| ------------------- | ------------------- | --------------------------------------------------------------- |
+| `.forUpdate()`      | `FOR UPDATE`        | Exclusive — conflicts with every other strength                 |
+| `.forNoKeyUpdate()` | `FOR NO KEY UPDATE` | Like `FOR UPDATE`, but concurrent `FOR KEY SHARE` stays allowed |
+| `.forShare()`       | `FOR SHARE`         | Shared — conflicts with `FOR UPDATE` and `FOR NO KEY UPDATE`    |
+| `.forKeyShare()`    | `FOR KEY SHARE`     | Locks the key part only — conflicts only with `FOR UPDATE`      |
 
 A query holds at most one strength: after one lock method, the other three disappear from the type.
 

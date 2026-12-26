@@ -441,109 +441,6 @@ export const FollowsRelations = relations(Follows, () => ({
 }));
 ```
 
-## Best Practices
-
-### Always Define Both Sides
-
-For clarity and type safety, define relations from both sides:
-
-```typescript
-// ✅ Good: Both sides defined
-export const UsersRelations = relations(Users, () => ({
-  posts: many(Posts, Posts.userId),
-}));
-
-export const PostsRelations = relations(Posts, () => ({
-  author: fk(Posts.userId, Users),
-}));
-
-// ❌ Incomplete: Only one side defined
-export const UsersRelations = relations(Users, () => ({
-  posts: many(Posts, Posts.userId),
-}));
-// Missing PostsRelations relation
-```
-
-### Use Descriptive Relation Names
-
-Choose relation names that describe the relationship:
-
-```typescript
-// ✅ Good: Descriptive names
-export const UsersRelations = relations(Users, () => ({
-  posts: many(Posts, Posts.userId),
-  comments: many(Comments, Comments.userId),
-  profile: one(UserProfiles, UserProfiles.userId),
-}));
-
-// ❌ Unclear: Generic names
-export const UsersRelations = relations(Users, () => ({
-  items: many(Posts, Posts.userId),
-  things: many(Comments, Comments.userId),
-  data: one(UserProfiles, UserProfiles.userId),
-}));
-```
-
-### Match Foreign Key Constraints
-
-Always define `.references()` in your column definitions to match your relations:
-
-```typescript
-// ✅ Good: Foreign key and relation match
-export const Posts = table("public", "posts", {
-  id: pk(),
-  userId: bigint({ notNull }).references(() => Users.id), // Foreign key
-});
-
-export const PostsRelations = relations(Posts, () => ({
-  author: fk(Posts.userId, Users), // Matching relation using fk()
-}));
-
-// ❌ Bad: Relation without foreign key
-export const Posts = table("public", "posts", {
-  id: pk(),
-  userId: bigint({ notNull }), // No foreign key!
-});
-
-export const PostsRelations = relations(Posts, () => ({
-  author: fk(Posts.userId, Users),
-}));
-```
-
-### Export All Relations
-
-Don't forget to export and register all relation objects:
-
-```typescript
-// schema.ts
-export const UsersRelations = relations(Users, () => ({
-  posts: many(Posts, Posts.userId),
-}));
-
-// db/index.ts
-import { database } from "durcno";
-import config from "./durcno.config.ts";
-import * as schema from "./schema.ts";
-
-export const db = database(schema, config);
-```
-
-### Use Lazy References
-
-Use arrow functions in `.references()` to avoid circular dependency issues:
-
-```typescript
-// ✅ Good: Lazy reference
-export const Posts = table("public", "posts", {
-  userId: bigint({ notNull }).references(() => Users.id),
-});
-
-// ❌ Bad: Direct reference (may cause circular dependency)
-export const Posts = table("public", "posts", {
-  userId: bigint({ notNull }).references(Users.id),
-});
-```
-
 ## Type Safety
 
 Relation loading is inferred from the schema, column by column:
@@ -595,6 +492,10 @@ export const Posts = table("public", "posts", {
 // 3. Apply migration
 // $ npm exec durcno migrate
 ```
+
+:::tip
+Pass an arrow function to `.references()` (`() => Users.id`) so tables can reference each other without circular dependency issues.
+:::
 
 ## Next Steps
 

@@ -41,12 +41,12 @@ Scalar, aggregate, and window functions that produce values — aggregates (`cou
 Functions compose, so the result of one can feed another, and the return type is inferred from the inputs:
 
 ```typescript
-import { lower, startsWith, trim } from "durcno";
+import { eq, lower, trim } from "durcno";
 
 await db
   .from(Users)
   .select("*")
-  .where(() => startsWith(lower(trim(Users.email)), "admin"));
+  .where(() => eq(lower(trim(Users.email)), "admin@example.com"));
 ```
 
 See [Functions](./functions) for the full function reference.

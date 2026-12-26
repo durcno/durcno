@@ -74,7 +74,7 @@ const findUser = prepare(
           eq(Users.username, args.username),
           eq(Users.email, args.email),
           eq(Users.type, args.type),
-        )
+        ),
       );
   },
 );
@@ -212,13 +212,12 @@ The same pattern also applies to `delete().where(...)` and relational queries cr
 `$insertFn` and `$updateFn` values are generated on every `.run()`, not when the prepared query is built. They are bound as query arguments, so the SQL text stays the same across runs and generated values remain unique:
 
 ```typescript
-const createLog = prepare(
-  { action: AuditLogs.action.arg() },
-  (args) =>
-    db.prepare()
-      .insertInto(AuditLogs)
-      .values({ action: args.action })
-      .returning("*"),
+const createLog = prepare({ action: AuditLogs.action.arg() }, (args) =>
+  db
+    .prepare()
+    .insertInto(AuditLogs)
+    .values({ action: args.action })
+    .returning("*"),
 );
 
 // `createdAt` and `publicId` are generated separately for each run.
@@ -266,7 +265,7 @@ const findByEitherUsername = prepare(
         or(
           eq(Users.username, args.username1),
           eq(Users.username, args.username2),
-        )
+        ),
       );
   },
 );
@@ -298,7 +297,7 @@ const complexQuery = prepare(
         and(
           eq(Users.username, args.username),
           or(eq(Users.type, args.type1), eq(Users.type, args.type2)),
-        )
+        ),
       );
   },
 );

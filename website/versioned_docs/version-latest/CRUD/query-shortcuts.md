@@ -132,45 +132,6 @@ const hasAdmins = await db.$exists(Users, eq(Users.type, "admin"));
 SELECT EXISTS(SELECT 1 FROM "public"."users" WHERE "type" = 'admin');
 ```
 
-### Use Cases
-
-**Guard Clauses:**
-
-```typescript
-// Only proceed if users exist
-if (await db.$exists(Users)) {
-  const users = await db.from(Users).select("*");
-  // Process users...
-}
-```
-
-**Validation:**
-
-```typescript
-// Check if email is already taken
-const emailTaken = await db.$exists(Users, eq(Users.email, "new@example.com"));
-
-if (emailTaken) {
-  throw new Error("Email already registered");
-}
-```
-
-**Conditional Logic:**
-
-```typescript
-import { and, eq } from "durcno";
-
-// Check if user has any published posts
-const hasPublished = await db.$exists(
-  Posts,
-  and(eq(Posts.userId, userId), eq(Posts.isPublished, true)),
-);
-
-if (hasPublished) {
-  // Show "Published Author" badge
-}
-```
-
 ### Why Use $exists Over $count?
 
 `$exists` is more efficient than `$count` when you only need to know if rows exist:
@@ -228,48 +189,6 @@ const user = await db.$first(Users, eq(Users.email, "test@example.com"));
 
 ```sql
 SELECT * FROM "public"."users" WHERE "email" = 'test@example.com' LIMIT 1;
-```
-
-### Use Cases
-
-**Find by Unique Field:**
-
-```typescript
-// Find user by username (unique field)
-const user = await db.$first(Users, eq(Users.username, "johndoe"));
-
-if (user) {
-  console.log(`Found user: ${user.id}`);
-} else {
-  console.log("User not found");
-}
-```
-
-**Get Any Matching Row:**
-
-```typescript
-import { eq } from "durcno";
-
-// Get any admin user
-const admin = await db.$first(Users, eq(Users.type, "admin"));
-
-if (admin) {
-  // Use the admin for some operation
-}
-```
-
-**Null Handling:**
-
-```typescript
-// $first returns null when no rows match
-const user = await db.$first(Users, eq(Users.id, 999999n));
-
-if (user === null) {
-  throw new Error("User not found");
-}
-
-// TypeScript now knows user is not null
-console.log(user.username);
 ```
 
 ### Comparison with Select
@@ -370,46 +289,6 @@ SELECT DISTINCT "username" as value
 FROM "public"."users"
 WHERE "type" = 'admin'
 ORDER BY "username";
-```
-
-### Use Cases
-
-**Populate Filter Dropdowns:**
-
-```typescript
-// Get all categories that have posts
-const categories = await db.$distinct(Posts, Posts.category);
-
-// Use in a dropdown
-const filterOptions = categories.map((cat) => ({
-  label: cat,
-  value: cat,
-}));
-```
-
-**Data Validation:**
-
-```typescript
-// Check what statuses exist in the database
-const existingStatuses = await db.$distinct(Users, Users.status);
-
-console.log("Active statuses:", existingStatuses);
-// e.g., ["active", "pending"] - "inactive" might not be used yet
-```
-
-**Analytics:**
-
-```typescript
-import { eq, gte } from "durcno";
-
-// Find unique authors who published this month
-const activeAuthors = await db.$distinct(
-  Posts,
-  Posts.userId,
-  and(eq(Posts.isPublished, true), gte(Posts.publishedAt, startOfMonth)),
-);
-
-console.log(`${activeAuthors.length} authors published this month`);
 ```
 
 ### Type Safety
@@ -602,36 +481,6 @@ if (totalViews === null) {
 
 // With default value
 const views = (await db.$sum(Posts, Posts.viewCount)) ?? 0;
-```
-
-### Use Cases
-
-**Dashboard Statistics:**
-
-```typescript
-const stats = {
-  totalPosts: await db.$count(Posts),
-  totalViews: (await db.$sum(Posts, Posts.viewCount)) ?? 0,
-  avgViews: (await db.$avg(Posts, Posts.viewCount)) ?? 0,
-  topViews: (await db.$max(Posts, Posts.viewCount)) ?? 0,
-};
-```
-
-**User Analytics:**
-
-```typescript
-import { eq } from "durcno";
-
-async function getUserStats(userId: bigint) {
-  const where = eq(Posts.userId, userId);
-
-  return {
-    postCount: await db.$count(Posts, where),
-    totalViews: (await db.$sum(Posts, Posts.viewCount, where)) ?? 0,
-    avgViews: (await db.$avg(Posts, Posts.viewCount, where)) ?? 0,
-    bestPost: await db.$max(Posts, Posts.viewCount, where),
-  };
-}
 ```
 
 ### Type Signatures

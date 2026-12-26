@@ -35,11 +35,7 @@ export default defineConfig({
   out: "migrations",
   connector: postgres({
     dbCredentials: {
-      host: "localhost",
-      port: 5432,
-      user: "postgres",
-      password: "password",
-      database: "myapp",
+      url: process.env.DATABASE_URL!,
     },
   }),
 });
@@ -63,11 +59,7 @@ export default defineConfig({
   out: "migrations",
   connector: pg({
     dbCredentials: {
-      host: "localhost",
-      port: 5432,
-      user: "postgres",
-      password: "password",
-      database: "myapp",
+      url: process.env.DATABASE_URL!,
     },
   }),
 });
@@ -87,11 +79,7 @@ export default defineConfig({
   out: "migrations",
   connector: bun({
     dbCredentials: {
-      host: "localhost",
-      port: 5432,
-      user: "postgres",
-      password: "password",
-      database: "myapp",
+      url: process.env.DATABASE_URL!,
     },
   }),
 });
@@ -145,13 +133,6 @@ export default defineConfig({
 });
 ```
 
-### Use Cases for PGlite
-
-- **Unit Testing**: Run tests with a real PostgreSQL database without external dependencies
-- **Local Development**: Develop offline without needing a PostgreSQL server
-- **Embedded Applications**: Build desktop or Electron apps with embedded PostgreSQL
-- **Prototyping**: Quickly prototype database schemas without setup overhead
-
 ## Connector Options
 
 All connectors accept the same options object (`ConnectorOptions`):
@@ -170,11 +151,7 @@ export default defineConfig({
   connector: pg({
     // Required: Database connection credentials
     dbCredentials: {
-      host: "localhost",
-      port: 5432, // Optional, defaults to 5432
-      user: "postgres",
-      password: "password",
-      database: "myapp",
+      url: process.env.DATABASE_URL!,
     },
 
     // Optional: Connection pool settings
@@ -185,9 +162,9 @@ export default defineConfig({
 });
 ```
 
-### Using a Connection URL
+### Using Individual Credentials
 
-Instead of individual credentials, you can use a connection URL:
+Instead of a connection URL, you can pass individual credentials:
 
 ```typescript
 import { defineConfig } from "durcno";
@@ -198,7 +175,11 @@ export default defineConfig({
   out: "migrations",
   connector: pg({
     dbCredentials: {
-      url: "postgresql://postgres:password@localhost:5432/myapp",
+      host: "localhost",
+      port: 5432, // Optional, defaults to 5432
+      user: "postgres",
+      password: "password",
+      database: "myapp",
     },
   }),
 });
@@ -206,7 +187,7 @@ export default defineConfig({
 
 ### SSL Configuration
 
-For secure connections, configure SSL:
+For secure connections, set `ssl` alongside individual credentials:
 
 ```typescript
 import { defineConfig } from "durcno";
@@ -239,9 +220,15 @@ SSL options:
 
 ### Environment Variables
 
-For production, use environment variables for sensitive credentials:
+For production, keep the connection URL in an environment variable:
+
+```bash
+# .env
+DATABASE_URL="postgresql://postgres:password@localhost:5432/myapp"
+```
 
 ```typescript
+import "dotenv/config"; // Loads .env on Node.js; not needed on Bun
 import { defineConfig } from "durcno";
 import { pg } from "durcno/connectors/pg";
 
@@ -250,12 +237,7 @@ export default defineConfig({
   out: "migrations",
   connector: pg({
     dbCredentials: {
-      host: process.env.DB_HOST || "localhost",
-      port: Number(process.env.DB_PORT) || 5432,
-      user: process.env.DB_USER || "postgres",
-      password: process.env.DB_PASSWORD,
-      database: process.env.DB_NAME || "myapp",
-      ssl: process.env.DB_SSL === "true" ? "require" : undefined,
+      url: process.env.DATABASE_URL!,
     },
   }),
 });
@@ -283,17 +265,3 @@ import { Users } from "./db/schema.ts";
 // Execute queries
 const users = await db.from(Users).select("*");
 ```
-
-## Choosing a Connector
-
-| Use Case                         | Recommended Connector |
-| -------------------------------- | --------------------- |
-| Cross-runtime applications       | `postgres`            |
-| Standard Node.js application     | `pg`                  |
-| Bun runtime                      | `bun`                 |
-| Performance-critical application | `postgres`            |
-| Maximum ecosystem compatibility  | `pg`                  |
-| Modern ESM-first projects        | `postgres`            |
-| Local / Offline / Embedded apps  | `pglite`              |
-| Testing / Unit tests             | `pglite`              |
-| Native prepared statements       | `postgres`            |

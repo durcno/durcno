@@ -128,9 +128,9 @@ For expressions not covered by the filter functions, pass a `sql` tagged templat
 ```typescript
 import { sql } from "durcno";
 
-checkConstraints: ((t, check) => [
+checkConstraints: (t, check) => [
   check("check_orders_status_allowed", sql`"status" IN ('active','inactive')`),
-]);
+];
 ```
 
 ### Using `isIn` and `notIn`
@@ -148,7 +148,9 @@ checkConstraints: (t, check) => [
 
 The `checkConstraints` callback accepts any standard **filter expression** (the same ones used in `.where()`) as the second argument to `check()`. See the [Filters](../Expressions/filters.md) page for the full list of available functions.
 
-> **Note:** CHECK constraints do not affect TypeScript types. If you want compile-time guarantees, use enums for stable sets or add runtime validation (Zod) in application code.
+:::note
+CHECK constraints do not affect TypeScript types. If you want compile-time guarantees, use enums for stable sets or add runtime validation (Zod) in application code.
+:::
 
 ---
 
@@ -267,7 +269,7 @@ CREATE TABLE "public"."user_roles" (
 
 | Approach                        | Use Case                                                                 |
 | ------------------------------- | ------------------------------------------------------------------------ |
-| `pk()` column                   | Single auto-incrementing `bigserial` primary key (most tables)           |
+| `pk()` column                   | Single auto-incrementing `bigint` identity primary key (most tables)     |
 | `primaryKey` flag               | Single-column PK on any column type (e.g., `serial({ primaryKey })`)     |
 | `primaryKeyConstraint` callback | **Composite primary key** across two or more columns (join tables, etc.) |
 
@@ -429,14 +431,14 @@ export const Users = table("public", "users", {
 });
 
 // ✅ Correct: table-level for composite (two or more columns)
-uniqueConstraints: ((t, unique) => [
+uniqueConstraints: (t, unique) => [
   unique("unique_user_profiles_user_id_and_platform", [t.userId, t.platform]),
-]);
+];
 
 // ❌ Error: single column not allowed in table-level constraint
-uniqueConstraints: ((t, unique) => [
+uniqueConstraints: (t, unique) => [
   unique("uq_email", [t.email]), // Use `unique` flag instead
-]);
+];
 ```
 
 ### Don't Over-Constrain

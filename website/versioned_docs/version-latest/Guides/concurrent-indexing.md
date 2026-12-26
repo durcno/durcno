@@ -98,6 +98,10 @@ export const options: MigrationOptions = {
 | `"joined"` (default) | All statements concatenated and sent as a single query          |
 | `"sequential"`       | Each statement sent to the database individually, one at a time |
 
+## Squashing
+
+[`durcno squash`](../Migrations/squash#what-is-not-preserved) turns concurrent indexes into regular `CREATE INDEX` statements. This only affects databases that run the squashed migration from scratch; databases that already have the indexes keep them.
+
 ## When to Use
 
 | Scenario                                 | Use Concurrent?                      |

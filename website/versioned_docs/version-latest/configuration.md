@@ -180,7 +180,7 @@ connector: pg({
 | `false`         | Disable SSL                                          |
 | `true`          | Enable SSL                                           |
 | `"require"`     | Require SSL connection (no certificate verification) |
-| `"allow"`       | Try SSL first, fall back to non-SSL                  |
+| `"allow"`       | Try non-SSL first, fall back to SSL                  |
 | `"prefer"`      | Prefer SSL, fall back to non-SSL                     |
 | `"verify-full"` | Require SSL with full certificate verification       |
 
@@ -216,7 +216,7 @@ Connection pool configuration. Pass `pool` inside the connector options.
 
 | Property | Type     | Default | Description                                    |
 | -------- | -------- | ------- | ---------------------------------------------- |
-| `max`    | `number` | `10`    | Maximum number of connections in the `db` pool |
+| `max`    | `number` | `5`     | Maximum number of connections in the `db` pool |
 
 ```typescript
 export default defineConfig({
@@ -284,15 +284,15 @@ export default defineConfig({
   connector: pg({
     dbCredentials: isDevelopment
       ? {
-        host: "localhost",
-        port: 5432,
-        user: "postgres",
-        password: "devpassword",
-        database: "myapp_dev",
-      }
+          host: "localhost",
+          port: 5432,
+          user: "postgres",
+          password: "devpassword",
+          database: "myapp_dev",
+        }
       : {
-        url: process.env.DATABASE_URL!,
-      },
+          url: process.env.DATABASE_URL!,
+        },
     pool: {
       max: isDevelopment ? 5 : 20,
     },
@@ -314,22 +314,22 @@ type Config<T extends Connector = Connector> = {
 type ConnectorOptions = {
   dbCredentials:
     | {
-      host: string;
-      port?: number;
-      user: string;
-      password?: string;
-      database: string;
-      ssl?:
-        | boolean
-        | "require"
-        | "allow"
-        | "prefer"
-        | "verify-full"
-        | ConnectionOptions;
-    }
+        host: string;
+        port?: number;
+        user: string;
+        password?: string;
+        database: string;
+        ssl?:
+          | boolean
+          | "require"
+          | "allow"
+          | "prefer"
+          | "verify-full"
+          | ConnectionOptions;
+      }
     | {
-      url: string;
-    };
+        url: string;
+      };
   pool?: {
     max?: number;
   };
