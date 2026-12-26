@@ -112,8 +112,7 @@ function HomepageHeader() {
 
 function AgenticSupport() {
   const [copied, setCopied] = useState(false);
-  const command =
-    "npx skills add https://github.com/durcno/durcno --skill durcno";
+  const command = "npm exec durcno skills";
 
   const handleCopy = () => {
     navigator.clipboard.writeText(command).then(() => {

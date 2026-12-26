@@ -285,6 +285,7 @@ Now that you have Durcno set up, you can:
 - Learn about [Schema](./Schema/overview) definitions for tables, enums, and etc
 - Check out [Migrations Guide](./Migrations/overview) for handling migrations
 - Discover [Query Builders](./CRUD/overview) for building queries
+- Install the [agent skill](./cli#skills) so your coding agent knows your Durcno version
 
 ## Need Help?
 

@@ -8,6 +8,7 @@ import { migrate } from "./commands/migrate";
 import { type PurgeOptions, purge } from "./commands/purge";
 import { push } from "./commands/push";
 import { repl } from "./commands/repl";
+import { type SkillsOptions, skills } from "./commands/skills";
 import { type SquashOptions, squash } from "./commands/squash";
 import { type StatusOptions, status } from "./commands/status";
 
@@ -33,6 +34,17 @@ program
   .description("initialize a new Durcno project")
   .action(async (opts: { force?: boolean; yes?: boolean }) => {
     await init(opts);
+  });
+
+program
+  .command("skills")
+  .alias("skill")
+  .option("-g, --global", "Install for the user instead of the project")
+  .option("-a, --agent <agents...>", "Install for specific agents")
+  .option("-y, --yes", "Skip all prompts")
+  .description("install the agent skill for this Durcno version")
+  .action((opts: SkillsOptions) => {
+    skills(opts);
   });
 
 program

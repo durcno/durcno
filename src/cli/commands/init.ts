@@ -4,6 +4,7 @@ import { dirname, relative, resolve } from "node:path";
 import chalk from "chalk";
 import prompts from "prompts";
 import { DURCNO_CONFIG_NAME } from "../consts";
+import { pm } from "../package-manager";
 
 const { bold, dim, magenta, green, yellow, cyan, gray } = chalk;
 
@@ -12,8 +13,6 @@ type Runtime = (typeof RUNTIMES)[number];
 
 const CONNECTORS = ["postgres", "pg", "bun", "pglite"] as const;
 type Connector = (typeof CONNECTORS)[number];
-
-type PackageManager = "npm" | "yarn" | "pnpm" | "bun";
 
 interface InitConfig {
   connector: Connector;
@@ -67,14 +66,6 @@ const runtime: Runtime =
     : typeof process !== "undefined" && process.versions?.node
       ? "node"
       : "unknown";
-
-const pm: PackageManager = (() => {
-  const userAgent = process.env.npm_config_user_agent ?? "";
-  if (userAgent.startsWith("pnpm")) return "pnpm";
-  if (userAgent.startsWith("yarn")) return "yarn";
-  if (userAgent.startsWith("bun")) return "bun";
-  return "npm";
-})();
 
 function generateConfigFile(config: InitConfig): string {
   const { connector, connectionUrl, schemaPath, migrationsDir } = config;
@@ -317,6 +308,11 @@ export async function init(options: InitOptions): Promise<void> {
     ["Edit your schema in", magenta.bold(config.schemaPath)],
     ["Run", cyan.bold(`${execCmd} durcno generate`), "to create migrations"],
     ["Run", cyan.bold(`${execCmd} durcno migrate`), "to apply migrations"],
+    [
+      "Run",
+      cyan.bold(`${execCmd} durcno skills`),
+      "to install the agent skill",
+    ],
   ];
   nextSteps.forEach((step) => {
     console.log(" ", ...step);

@@ -478,6 +478,7 @@ durcno push                  # generate and apply in one development step
 durcno down <migration>      # roll back one migration
 durcno squash <start> <end>  # squash a range into one
 durcno purge [squash]        # delete folders already replaced by a squash
+durcno skills                # install this skill for the installed version; rerun after upgrading
 ```
 
 Run `generate` after every schema change, review the generated `up.ts` and `down.ts`, then run `migrate`. Each migration is a folder containing those two files. Use `push` for development, and `down`/`squash` to manage history.

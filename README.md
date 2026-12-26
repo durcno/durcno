@@ -51,7 +51,13 @@
 
 ## SKILL
 
-Durcno ships with an official **Agent Skill**.
+Durcno has an official **Agent Skill**.
+
+```bash
+npm exec durcno skills
+```
+
+Or,
 
 ```bash
 npx skills add https://github.com/durcno/durcno --skill durcno
