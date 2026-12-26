@@ -148,7 +148,9 @@ checkConstraints: (t, check) => [
 
 The `checkConstraints` callback accepts any standard **filter expression** (the same ones used in `.where()`) as the second argument to `check()`. See the [Filters](../Expressions/filters.md) page for the full list of available functions.
 
-> **Note:** CHECK constraints do not affect TypeScript types. If you want compile-time guarantees, use enums for stable sets or add runtime validation (Zod) in application code.
+:::note
+CHECK constraints do not affect TypeScript types. If you want compile-time guarantees, use enums for stable sets or add runtime validation (Zod) in application code.
+:::
 
 ---
 

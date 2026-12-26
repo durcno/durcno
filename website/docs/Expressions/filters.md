@@ -273,8 +273,9 @@ const nonAuthors = await db
   );
 ```
 
-> [!NOTE]
-> `isIn`, `notIn`, `exists`, and `notExists` are PostgreSQL **Subquery Functions**. In addition to `.where()`, they can be used directly in `.select()` projections as boolean columns and inside `caseWhen(...)`. See [Subquery Functions](./functions#subquery-functions) for details.
+:::note
+`isIn`, `notIn`, `exists`, and `notExists` are PostgreSQL **Subquery Functions**. In addition to `.where()`, they can be used directly in `.select()` projections as boolean columns and inside `caseWhen(...)`. See [Subquery Functions](./functions#subquery-functions) for details.
+:::
 
 ### String Filters
 

@@ -65,7 +65,9 @@ export default defineConfig({
 });
 ```
 
-> `durcno/logger` also exports `createQueryLogger` and `createDurcnoLogger` as aliases for `createLogger`.
+:::note
+`durcno/logger` also exports `createQueryLogger` and `createDurcnoLogger` as aliases for `createLogger`.
+:::
 
 ### Output Format
 
