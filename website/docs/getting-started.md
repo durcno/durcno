@@ -83,7 +83,7 @@ export default defineConfig({
   schema: "db/schema.ts",
   connector: pg({
     dbCredentials: {
-      url: process.env.DATABASE_URL,
+      url: process.env.DATABASE_URL!,
     },
   }),
 });
@@ -177,7 +177,7 @@ import { Users } from "./db/schema.ts";
 
 // Insert a single user
 await db.insertInto(Users).values({
-  username: "johndoe",
+  name: "johndoe",
   email: "john@example.com",
   password: "password",
 });
@@ -185,12 +185,12 @@ await db.insertInto(Users).values({
 // Insert multiple users
 await db.insertInto(Users).values([
   {
-    username: "alice",
+    name: "alice",
     email: "alice@example.com",
     password: "password1",
   },
   {
-    username: "bob",
+    name: "bob",
     email: "bob@example.com",
     password: "password2",
   },
@@ -206,7 +206,7 @@ const allUsers = await db.from(Users).select("*");
 // Select specific columns
 const userNames = await db.from(Users).select(() => ({
   id: Users.id,
-  username: Users.username,
+  name: Users.name,
 }));
 
 // With conditions
@@ -227,7 +227,7 @@ import { eq } from "durcno";
 await db
   .update(Users)
   .set({ password: "newpassword" })
-  .where(eq(Users.username, "johndoe"));
+  .where(eq(Users.name, "johndoe"));
 ```
 
 ### Delete Queries
@@ -236,7 +236,7 @@ await db
 import { eq } from "durcno";
 
 // Delete user
-await db.deleteFrom(Users).where(eq(Users.username, "johndoe"));
+await db.deleteFrom(Users).where(eq(Users.name, "johndoe"));
 ```
 
 ## Working with Relations
@@ -247,9 +247,9 @@ Define relationships between tables:
 // db/schema.ts
 import {
   bigint,
+  fk,
   many,
   notNull,
-  one,
   pk,
   relations,
   table,

@@ -269,7 +269,7 @@ CREATE TABLE "public"."user_roles" (
 
 | Approach                        | Use Case                                                                 |
 | ------------------------------- | ------------------------------------------------------------------------ |
-| `pk()` column                   | Single auto-incrementing `bigserial` primary key (most tables)           |
+| `pk()` column                   | Single auto-incrementing `bigint` identity primary key (most tables)     |
 | `primaryKey` flag               | Single-column PK on any column type (e.g., `serial({ primaryKey })`)     |
 | `primaryKeyConstraint` callback | **Composite primary key** across two or more columns (join tables, etc.) |
 

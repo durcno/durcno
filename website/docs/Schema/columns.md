@@ -221,7 +221,7 @@ export const Events = table("public", "events", {
 - Notes: UUID values can be generated either by the database (server-side DEFAULT clauses) or in your application before insertion.
 
 ```typescript
-import { notNull, primaryKey, table, uuid, varchar } from "durcno";
+import { notNull, primaryKey, table, unique, uuid, varchar } from "durcno";
 
 export const Users = table("public", "users", {
   id: uuid({ primaryKey, notNull }),
@@ -256,12 +256,10 @@ The `version` option only affects Zod schema validation (via `createInsertSchema
 
 :::info
 
-**Extension note** — To use PostgreSQL server-side generators, enable the appropriate extension:
+**Extension note** — `uuidv4()` uses PostgreSQL's built-in `gen_random_uuid()`. `uuidv7()` uses `uuid_generate_v7()`, which needs the [pg_uuidv7](https://github.com/fboulnois/pg_uuidv7) extension:
 
 ```sql
-CREATE EXTENSION IF NOT EXISTS pgcrypto; -- for gen_random_uuid()
--- or
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp"; -- for uuid_generate_v4()
+CREATE EXTENSION IF NOT EXISTS pg_uuidv7;
 ```
 
 :::
@@ -703,8 +701,8 @@ Sets a SQL `DEFAULT` clause for the column. Accepts a literal value, an `Sql` ex
 import { boolean, integer, notNull, now, table, timestamp } from "durcno";
 
 export const Posts = table("public", "posts", {
-  viewCount: integer().default(0),
-  isPublished: boolean().default(false),
+  viewCount: integer({}).default(0),
+  isPublished: boolean({}).default(false),
   createdAt: timestamp({ notNull }).default(now()),
 });
 ```
@@ -790,10 +788,10 @@ Sets the expression or keyword that follows `GENERATED (ALWAYS|BY DEFAULT) AS`. 
 import { integer, identity, sql } from "durcno";
 
 // Identity column
-id = integer({ primaryKey }).generatedAlways().as(identity),
+id: integer({ primaryKey }).generatedAlways().as(identity),
 
 // Computed column (expression)
-fullName = text({}).generatedAlways().as(sql`first_name || ' ' || last_name`),
+fullName: text({}).generatedAlways().as(sql`first_name || ' ' || last_name`),
 ```
 
 :::tip
@@ -805,7 +803,7 @@ Use `.generatedAlways().as(identity)` for surrogate primary keys that are entire
 Sets a JavaScript function called during `INSERT` when no explicit value is provided. The column becomes optional on insert. Runs in JS at runtime (not a SQL default).
 
 ```typescript
-createdAt = timestamp({ notNull }).$insertFn(() => new Date()),
+createdAt: timestamp({ notNull }).$insertFn(() => new Date()),
 ```
 
 #### `.$updateFn(fn)`

@@ -121,7 +121,7 @@ export const Users = table(
 
 **Use Cases:**
 
-- Equality comparisons (`=`, `!=`)
+- Equality comparisons (`=`, `IN`)
 - Range queries (`<`, `>`, `<=`, `>=`, `BETWEEN`)
 - Sorting (`ORDER BY`)
 - Pattern matching with `LIKE` (if pattern is anchored at the start)
@@ -150,7 +150,7 @@ export const Sessions = table(
 - Not suitable for range queries
 
 :::caution
-Hash indexes are not WAL-logged and need to be rebuilt after crashes. Consider using B-Tree for most cases.
+Hash indexes support only a single column and cannot be unique.
 :::
 
 ### GiST Index
@@ -272,7 +272,7 @@ For AI/ML applications using vector embeddings, Durcno supports pgvector index t
 Hierarchical Navigable Small World index for approximate nearest neighbor search.
 
 ```typescript
-import { index, notNull, pk, table } from "durcno";
+import { index, notNull, pk, table, text } from "durcno";
 import { pgvector } from "durcno/ext/pgvector";
 
 export const Embeddings = table(
@@ -435,7 +435,7 @@ export const Users = table(
 Create unique indexes to enforce uniqueness constraints across one or more columns.
 
 ```typescript
-import { uniqueIndex } from "durcno";
+import { notNull, pk, table, uniqueIndex, varchar } from "durcno";
 
 export const Users = table(
   "public",
@@ -476,13 +476,14 @@ export const UserProfiles = table(
 
 A partial index is an index built over a subset of a table defined by a conditional expression (a `WHERE` clause). Partial indexes reduce index size and maintenance overhead while speeding up queries that match the condition.
 
-Use the `.where()` method on an `Index` instance, passing any standard filter expression or raw `sql`. See the [Filters](../Expressions/filters.md) documentation for all available filter operators (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `isNull`, `isNotNull`, `and`, `or`, `inArray`, etc.).
+Use the `.where()` method on an `Index` instance, passing any standard filter expression or raw `sql`. See the [Filters](../Expressions/filters.md) documentation for all available filter operators (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `isNull`, `isNotNull`, `and`, `or`, `isIn`, etc.).
 
 ```typescript
 import {
   eq,
   index,
   isNull,
+  notNull,
   pk,
   table,
   timestamptz,

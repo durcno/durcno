@@ -114,7 +114,7 @@ import { coalesce, lower, sql } from "durcno";
 
 const results = await db.from(Users).select(() => ({
   id: Users.id,
-  normalizedEmail: lower(coalesce(Users.email, "")),
+  normalizedEmail: coalesce(lower(Users.email), ""),
   greeting: "Welcome",
   statusFlag: true,
   retryCount: 0,
@@ -502,7 +502,7 @@ Unlike `WHERE`, `HAVING` is evaluated over grouped rows, so an aggregate is allo
 ```typescript
 import { avg, gt, round } from "durcno";
 
-// SQL: ... GROUP BY "users"."type" HAVING round(avg("users"."score"), 1) > 2
+// SQL: ... GROUP BY "users"."type" HAVING round(avg("users"."points"), 1) > 2
 const aboveAverage = await db
   .from(Users)
   .select(() => ({ type: Users.type, avgScore: round(avg(Users.points), 1) }))

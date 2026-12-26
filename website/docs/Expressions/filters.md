@@ -43,7 +43,7 @@ Durcno provides a set of type-safe filter operators for building WHERE and CHECK
 Check if a column equals a value:
 
 ```typescript
-import { eq } from "durcno";
+import { eq, gt } from "durcno";
 
 // Filter by exact value
 await db
@@ -459,7 +459,7 @@ const result = await db
 Combine multiple conditions with AND logic:
 
 ```typescript
-import { and, eq, gte } from "durcno";
+import { and, eq, gte, isNotNull } from "durcno";
 
 // Multiple conditions - all must be true
 await db

@@ -117,6 +117,7 @@ await db
   .values({
     username: "john_doe",
     score: 100,
+    type: "user",
   })
   .onConflict(Users.username)
   .doUpdateSet(

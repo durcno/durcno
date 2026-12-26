@@ -15,11 +15,12 @@ The `sql` tagged template helper (`import { sql } from "durcno"`) returns a `Sql
 Expressions inside `sql` tagged templates are evaluated lazily when `.toSQL()`, `.string`, or `.toQuery()` is invoked.
 
 ```typescript
-import { db, sql } from "durcno";
+import { sql } from "durcno";
+import { db } from "./db/index.ts";
 import { Users } from "./db/schema.ts";
 
 // Primitive values and column references inside template strings:
-const queryFragment = sql`SELECT ${Users.username} FROM ${Users} WHERE ${Users.age} >= ${30}`;
+const queryFragment = sql`SELECT ${Users.username} FROM "users" WHERE ${Users.age} >= ${30}`;
 
 // Lazy evaluation via .toSQL() or .string:
 console.log(queryFragment.toSQL());
@@ -57,7 +58,7 @@ You can interpolate `Sql` fragments inside other `sql` tagged templates:
 
 ```typescript
 const condition = sql`${Users.age} >= 21`;
-const statement = sql`SELECT * FROM ${Users} WHERE ${condition}`;
+const statement = sql`SELECT * FROM "users" WHERE ${condition}`;
 ```
 
 ### `sql.raw()` and `sql.null`

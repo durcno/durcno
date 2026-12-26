@@ -117,8 +117,8 @@ Durcno's `Column` now exposes _scalar_ abstract methods and helpers. The `Column
 
 Additional helpers available on every `Column` instance:
 
-- `default(value)` and `hasDefault` — set and inspect column defaults. Use `defaultToSQL()` to get a SQL literal for the default.
-- `$insertFn(fn)` / `$updateFn(fn)` and the corresponding `hasInsertFn` / `hasUpdateFn` / `insertFnVal()` / `updateFnVal()` helpers.
+- `default(value)` and `hasDefault` — set and inspect column defaults. Use `getDefaultSqlStr` to get a SQL literal for the default.
+- `$insertFn(fn)` / `$updateFn(fn)` and the corresponding `hasInsertFn` / `hasUpdateFn` / `getInsertFnVal` / `getUpdateFnVal` helpers.
 - `$type<T>()` — a compile-time only helper to override the TypeScript value type for the column.
 - `$mode(mode)` — replaces the runtime value representation with a custom `ColumnMode` (see [Value Modes](./columns.md#value-modes)).
 - `arg()` — returns an `Arg` helper that binds the column's driver conversion and its `sqlCast` type (useful for prepared statements). The generated placeholder is automatically suffixed with `::type` when `sqlCastScalar` is non-null.

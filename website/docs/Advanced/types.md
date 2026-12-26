@@ -108,7 +108,7 @@ Extracts the input shape accepted when inserting records into a table via `db.in
 
 - **Primary keys and generated columns** (such as `pk()`) are **strictly excluded**, as PostgreSQL generates these values automatically.
 - **Columns marked `notNull` without a default** are **required**.
-- **Columns with a default** (via `.default(...)` or `.$defaultFn(...)`) are **optional** (`?`).
+- **Columns with a default** (via `.default(...)` or `.$insertFn(...)`) are **optional** (`?`).
 - **Nullable columns** (columns without `notNull`) are **optional** (`?`) and allow `null` or `undefined`.
 
 #### Inferred Shape

@@ -23,11 +23,11 @@ Here's a complete schema example showing all components:
 import {
   bigint,
   enumtype,
+  fk,
   index,
   many,
   notNull,
   now,
-  one,
   pk,
   relations,
   table,
@@ -76,7 +76,7 @@ export const Posts = table(
 );
 
 export const PostsRelations = relations(Posts, () => ({
-  author: one(Users, Users.id),
+  author: fk(Posts.userId, Users),
 }));
 ```
 
@@ -159,7 +159,7 @@ export const Users = table("public", "users", {
   id: pk(), // Primary key column
   username: varchar({ length: 50, notNull }),
   age: integer({}),
-  isActive: boolean().default(true),
+  isActive: boolean({}).default(true),
   createdAt: timestamptz({ notNull }).default(now()),
 });
 ```
@@ -200,7 +200,7 @@ export const UsersRelations = relations(Users, () => ({
 }));
 
 export const PostsRelations = relations(Posts, () => ({
-  author: fk(Posts.userId, Users), // One-to-one
+  author: fk(Posts.userId, Users), // Many-to-one
 }));
 ```
 
