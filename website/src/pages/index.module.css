@@ -229,6 +229,7 @@
 
 .agenticContent {
   flex: 1;
+  min-width: 0;
   z-index: 1;
 }
 
@@ -259,50 +260,6 @@
   line-height: 1.6;
   margin-bottom: 2.5rem;
   max-width: 600px;
-}
-
-.agenticCommandContainer {
-  display: inline-flex;
-  align-items: center;
-  background: var(--ifm-color-emphasis-100);
-  border: 1px solid var(--ifm-color-emphasis-200);
-  border-radius: 8px;
-  padding: 1rem 1.5rem;
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
-  gap: 1rem;
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-:global([data-theme="dark"]) .agenticCommandContainer {
-  background: #1e1e1e;
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
-}
-
-.agenticCommandPrompt {
-  color: #20a133;
-  font-family: var(--ifm-font-family-monospace);
-  font-weight: bold;
-}
-
-:global([data-theme="dark"]) .agenticCommandPrompt {
-  color: #27c93f;
-}
-
-.agenticCommand {
-  color: var(--ifm-font-color-base);
-  font-family: var(--ifm-font-family-monospace);
-  font-size: 0.95rem;
-  background: transparent;
-  border: none;
-  padding: 0;
-  margin: 0;
-  white-space: nowrap;
-}
-
-:global([data-theme="dark"]) .agenticCommand {
-  color: #e6e6e6;
 }
 
 .agenticVisual {
@@ -364,55 +321,6 @@
   .agenticTitle {
     font-size: 2rem;
   }
-
-  .agenticCommandContainer {
-    flex-direction: row;
-    align-items: center;
-    gap: 0.5rem;
-  }
-}
-
-.agenticCopyButton {
-  background: var(--ifm-color-emphasis-200);
-  border: 1px solid var(--ifm-color-emphasis-300);
-  border-radius: 4px;
-  padding: 0.4rem;
-  color: var(--ifm-font-color-base);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  margin-left: auto;
-}
-
-:global([data-theme="dark"]) .agenticCopyButton {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.1);
-  color: #e6e6e6;
-}
-
-.agenticCopyButton:hover {
-  background: var(--ifm-color-emphasis-300);
-  border-color: var(--ifm-color-emphasis-400);
-}
-
-:global([data-theme="dark"]) .agenticCopyButton:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.agenticCopyIcon {
-  width: 16px;
-  height: 16px;
-}
-
-.agenticCopySuccessIcon {
-  color: #20a133;
-}
-
-:global([data-theme="dark"]) .agenticCopySuccessIcon {
-  color: #27c93f;
 }
 
 /* ===========================

@@ -3,16 +3,10 @@ import Link from "@docusaurus/Link";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import Layout from "@theme/Layout";
 import clsx from "clsx";
-import {
-  Check,
-  Copy,
-  Map as MapIcon,
-  Repeat,
-  ShieldCheck,
-  Waypoints,
-} from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { Map as MapIcon, Repeat, ShieldCheck, Waypoints } from "lucide-react";
+import type { ReactNode } from "react";
 import ShikiCodeBlock from "../components/ShikiCodeBlock";
+import SkillInstallCommand from "../components/SkillInstallCommand";
 import styles from "./index.module.css";
 
 export default function Home(): ReactNode {
@@ -111,16 +105,6 @@ function HomepageHeader() {
 }
 
 function AgenticSupport() {
-  const [copied, setCopied] = useState(false);
-  const command = "npm exec durcno skills";
-
-  const handleCopy = () => {
-    navigator.clipboard.writeText(command).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  };
-
   return (
     <section className={styles.agenticSection}>
       <div className="container">
@@ -133,28 +117,7 @@ function AgenticSupport() {
               Empower your AI agents with deep knowledge of Durcno and its
               robust type-safety.
             </p>
-            <div className={styles.agenticCommandContainer}>
-              <span className={styles.agenticCommandPrompt}>$</span>
-              <code className={styles.agenticCommand}>{command}</code>
-              <button
-                type="button"
-                className={styles.agenticCopyButton}
-                onClick={handleCopy}
-                aria-label="Copy command"
-                title="Copy command"
-              >
-                {copied ? (
-                  <Check
-                    className={clsx(
-                      styles.agenticCopyIcon,
-                      styles.agenticCopySuccessIcon,
-                    )}
-                  />
-                ) : (
-                  <Copy className={styles.agenticCopyIcon} />
-                )}
-              </button>
-            </div>
+            <SkillInstallCommand />
           </div>
           <div className={styles.agenticVisual}>
             <div className={styles.agenticVisualGlow} />

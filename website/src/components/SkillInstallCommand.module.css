@@ -1,0 +1,231 @@
+.card {
+  width: 100%;
+  max-width: 600px;
+  background: var(--ifm-color-emphasis-100);
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 8px;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+}
+
+:global([data-theme="dark"]) .card {
+  background: #1e1e1e;
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Package managers */
+
+.managers {
+  position: relative;
+  display: flex;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0 0.5rem;
+  border: 0;
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+}
+
+:global([data-theme="dark"]) .managers {
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+.manager {
+  position: relative;
+  cursor: pointer;
+}
+
+.managerName {
+  display: block;
+  margin-bottom: -1px;
+  padding: 0.65rem 0.75rem;
+  border-bottom: 2px solid transparent;
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+.manager:hover .managerName {
+  color: var(--ifm-font-color-base);
+}
+
+.manager input:checked + .managerName {
+  color: var(--ifm-color-primary);
+  border-bottom-color: var(--ifm-color-primary);
+}
+
+.manager input:focus-visible + .managerName {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: -4px;
+  border-radius: 6px;
+}
+
+/* Command */
+
+.commandRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+
+.commandPrompt {
+  color: #20a133;
+  font-family: var(--ifm-font-family-monospace);
+  font-weight: bold;
+}
+
+:global([data-theme="dark"]) .commandPrompt {
+  color: #27c93f;
+}
+
+/* Only the text scrolls, so the copy button stays in view. */
+.command {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  color: var(--ifm-font-color-base);
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.95rem;
+  background: transparent;
+  border: none;
+  padding: 0.25rem 0;
+  margin: 0;
+  white-space: nowrap;
+}
+
+:global([data-theme="dark"]) .command {
+  color: #e6e6e6;
+}
+
+.copyButton {
+  flex-shrink: 0;
+  background: var(--ifm-color-emphasis-200);
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 4px;
+  padding: 0.4rem;
+  color: var(--ifm-font-color-base);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+:global([data-theme="dark"]) .copyButton {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #e6e6e6;
+}
+
+.copyButton:hover {
+  background: var(--ifm-color-emphasis-300);
+  border-color: var(--ifm-color-emphasis-400);
+}
+
+:global([data-theme="dark"]) .copyButton:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.copyButton:focus-visible,
+.agent:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+.copyIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.copySuccessIcon {
+  color: #20a133;
+}
+
+:global([data-theme="dark"]) .copySuccessIcon {
+  color: #27c93f;
+}
+
+/* Agents */
+
+.agents {
+  min-width: 0;
+  margin: 0;
+  padding: 0 1.25rem 1rem;
+  border: 0;
+}
+
+.agentsLabel {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.agentList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.agent {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  background: transparent;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 50px;
+  color: var(--ifm-font-color-base);
+  font-family: inherit;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.agent:hover {
+  border-color: var(--ifm-color-emphasis-500);
+}
+
+.agent[aria-pressed="true"] {
+  border-color: var(--ifm-color-primary);
+  color: var(--ifm-color-primary);
+}
+
+.agentIcon {
+  width: 14px;
+  height: 14px;
+}
+
+.hint {
+  margin: 0.75rem 0 0;
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .managerName,
+  .copyButton,
+  .agent {
+    transition: none;
+  }
+}
