@@ -641,6 +641,15 @@ function jsString(value: string): string {
   return JSON.stringify(value);
 }
 
+/**
+ * Serializes SQL as a template literal, which keeps embedded quotes readable.
+ * `\r` is escaped because template literals normalize raw CRLF to LF.
+ */
+function jsTemplate(value: string): string {
+  const escaped = value.replace(/\\|`|\$(?=\{)/g, "\\$&").replace(/\r/g, "\\r");
+  return `\`${escaped}\``;
+}
+
 /** Generates the code for one index key. */
 function genIndexColumn(
   column: SnapshotTableIndexColumn,
@@ -702,7 +711,7 @@ export function generateMigration(
       !prevSchemas.has(currSchema) &&
       currSchema !== POSTGRES_DEFAULT_SCHEMA
     ) {
-      statements.push(`ddl.createSchema("${currSchema}")`);
+      statements.push(`ddl.createSchema(${jsString(currSchema)})`);
     }
   }
 
@@ -712,7 +721,7 @@ export function generateMigration(
     const newTable = curr.tables[newKey];
     if (oldTable && newTable) {
       statements.push(
-        `ddl.renameTable("${oldTable.schema}", "${oldTable.name}", "${newTable.name}")`,
+        `ddl.renameTable(${jsString(oldTable.schema)}, ${jsString(oldTable.name)}, ${jsString(newTable.name)})`,
       );
     }
   }
@@ -721,7 +730,9 @@ export function generateMigration(
   for (const tableName of Object.keys(orderTables(prev.tables, "depsLast"))) {
     if (!(tableName in curr.tables) && !renamedFromKeys.has(tableName)) {
       const table = prev.tables[tableName];
-      statements.push(`ddl.dropTable("${table.schema}", "${table.name}")`);
+      statements.push(
+        `ddl.dropTable(${jsString(table.schema)}, ${jsString(table.name)})`,
+      );
     }
   }
 
@@ -729,7 +740,9 @@ export function generateMigration(
   for (const enumName in prev.enums) {
     if (!(enumName in curr.enums)) {
       const enm = prev.enums[enumName];
-      statements.push(`ddl.dropType("${enm.schema}", "${enm.name}")`);
+      statements.push(
+        `ddl.dropType(${jsString(enm.schema)}, ${jsString(enm.name)})`,
+      );
     }
   }
 
@@ -738,9 +751,9 @@ export function generateMigration(
     if (!prev.enums[enumName]) {
       // New enum
       const enm = curr.enums[enumName];
-      const values = enm.values.map((v) => `"${v}"`).join(", ");
+      const values = enm.values.map(jsString).join(", ");
       statements.push(
-        `ddl.createType("${enm.schema}", "${enm.name}", { asEnum: [${values}] })`,
+        `ddl.createType(${jsString(enm.schema)}, ${jsString(enm.name)}, { asEnum: [${values}] })`,
       );
     } else {
       // Check for added values
@@ -806,15 +819,15 @@ export function generateMigration(
 
             if (afterValue !== null) {
               statements.push(
-                `ddl.alterType("${enm.schema}", "${enm.name}").addValue("${addedValue}", { after: "${afterValue}" })`,
+                `ddl.alterType(${jsString(enm.schema)}, ${jsString(enm.name)}).addValue(${jsString(addedValue)}, { after: ${jsString(afterValue)} })`,
               );
             } else if (beforeValue !== null) {
               statements.push(
-                `ddl.alterType("${enm.schema}", "${enm.name}").addValue("${addedValue}", { before: "${beforeValue}" })`,
+                `ddl.alterType(${jsString(enm.schema)}, ${jsString(enm.name)}).addValue(${jsString(addedValue)}, { before: ${jsString(beforeValue)} })`,
               );
             } else {
               statements.push(
-                `ddl.alterType("${enm.schema}", "${enm.name}").addValue("${addedValue}")`,
+                `ddl.alterType(${jsString(enm.schema)}, ${jsString(enm.name)}).addValue(${jsString(addedValue)})`,
               );
             }
           }
@@ -827,7 +840,9 @@ export function generateMigration(
   for (const seqName in prev.sequences) {
     if (!(seqName in curr.sequences)) {
       const seq = prev.sequences[seqName];
-      statements.push(`ddl.dropSequence("${seq.schema}", "${seq.name}")`);
+      statements.push(
+        `ddl.dropSequence(${jsString(seq.schema)}, ${jsString(seq.name)})`,
+      );
     }
   }
 
@@ -845,10 +860,12 @@ export function generateMigration(
 
       if (opts.length > 0) {
         statements.push(
-          `ddl.createSequence("${seq.schema}", "${seq.name}", { ${opts.join(", ")} })`,
+          `ddl.createSequence(${jsString(seq.schema)}, ${jsString(seq.name)}, { ${opts.join(", ")} })`,
         );
       } else {
-        statements.push(`ddl.createSequence("${seq.schema}", "${seq.name}")`);
+        statements.push(
+          `ddl.createSequence(${jsString(seq.schema)}, ${jsString(seq.name)})`,
+        );
       }
     }
   }
@@ -883,24 +900,28 @@ export function generateMigration(
     if (!prevTable) {
       // Create new table
       const tableBuilder: string[] = [
-        `ddl.createTable("${currTable.schema}", "${currTable.name}")`,
+        `ddl.createTable(${jsString(currTable.schema)}, ${jsString(currTable.name)})`,
       ];
       for (const [colName, col] of Object.entries(currTable.columns)) {
         tableBuilder.push(
-          `.column("${colName}", \`${col.type}\`, ${genDdlColumnOptions(col)})`,
+          `.column(${jsString(colName)}, ${jsTemplate(col.type)}, ${genDdlColumnOptions(col)})`,
         );
       }
       for (const chk of Object.values(currTable.checkConstraints)) {
-        tableBuilder.push(`.check("${chk.name}", \`${chk.sql}\`)`);
+        tableBuilder.push(
+          `.check(${jsString(chk.name)}, ${jsTemplate(chk.sql)})`,
+        );
       }
       for (const uc of Object.values(currTable.uniqueConstraints ?? {})) {
-        const cols = uc.columns.map((c) => `"${c}"`).join(", ");
-        tableBuilder.push(`.uniqueConstraint("${uc.name}", [${cols}])`);
+        const cols = uc.columns.map(jsString).join(", ");
+        tableBuilder.push(`.uniqueConstraint(${jsString(uc.name)}, [${cols}])`);
       }
       if (currTable.primaryKeyConstraint) {
         const pk = currTable.primaryKeyConstraint;
-        const cols = pk.columns.map((c) => `"${c}"`).join(", ");
-        tableBuilder.push(`.primaryKeyConstraint("${pk.name}", [${cols}])`);
+        const cols = pk.columns.map(jsString).join(", ");
+        tableBuilder.push(
+          `.primaryKeyConstraint(${jsString(pk.name)}, [${cols}])`,
+        );
       }
       statements.push(tableBuilder.join("\n"));
 
@@ -931,7 +952,7 @@ export function generateMigration(
       !currSchemas.has(prevSchema) &&
       prevSchema !== POSTGRES_DEFAULT_SCHEMA
     ) {
-      statements.push(`ddl.dropSchema("${prevSchema}")`);
+      statements.push(`ddl.dropSchema(${jsString(prevSchema)})`);
     }
   }
 
@@ -1003,14 +1024,16 @@ function generateAlterTableStmts(
   // Rename columns
   if (columnRenames) {
     for (const [oldCol, newCol] of Object.entries(columnRenames)) {
-      alterStatements.push(`.renameColumn("${oldCol}", "${newCol}")`);
+      alterStatements.push(
+        `.renameColumn(${jsString(oldCol)}, ${jsString(newCol)})`,
+      );
     }
   }
 
   // Dropped columns (excluding renamed ones)
   for (const colName in prevTable.columns) {
     if (!(colName in currTable.columns) && !renamedFromCols.has(colName)) {
-      alterStatements.push(`.dropColumn("${colName}")`);
+      alterStatements.push(`.dropColumn(${jsString(colName)})`);
     }
   }
 
@@ -1029,37 +1052,37 @@ function generateAlterTableStmts(
     if (!prevCol && !renamedToCols.has(colName)) {
       // Truly new column
       alterStatements.push(
-        `.addColumn("${colName}", \`${currCol.type}\`, ${genDdlColumnOptions(currCol)})`,
+        `.addColumn(${jsString(colName)}, ${jsTemplate(currCol.type)}, ${genDdlColumnOptions(currCol)})`,
       );
     } else if (prevCol) {
       // Existing or renamed column: check for type/constraint changes
       if (currCol.type !== prevCol.type) {
         alterStatements.push(
-          `.alterColumnType("${colName}", \`${currCol.type}\`)`,
+          `.alterColumnType(${jsString(colName)}, ${jsTemplate(currCol.type)})`,
         );
       }
       if (currCol.unique !== prevCol.unique) {
         if (currCol.unique) {
-          alterStatements.push(`.addUnique("${colName}")`);
+          alterStatements.push(`.addUnique(${jsString(colName)})`);
         } else {
           const constraintName = `${curr.tables[tableName]?.name ?? currTable.name}_${colName}_key`;
-          alterStatements.push(`.dropConstraint("${constraintName}")`);
+          alterStatements.push(`.dropConstraint(${jsString(constraintName)})`);
         }
       }
       if (currCol.notNull !== prevCol.notNull) {
         if (currCol.notNull) {
-          alterStatements.push(`.setNotNull("${colName}")`);
+          alterStatements.push(`.setNotNull(${jsString(colName)})`);
         } else {
-          alterStatements.push(`.dropNotNull("${colName}")`);
+          alterStatements.push(`.dropNotNull(${jsString(colName)})`);
         }
       }
       if (currCol.default !== prevCol.default) {
         if (currCol.default) {
           alterStatements.push(
-            `.setDefault("${colName}", "${currCol.default}")`,
+            `.setDefault(${jsString(colName)}, ${jsTemplate(currCol.default)})`,
           );
         } else {
-          alterStatements.push(`.dropDefault("${colName}")`);
+          alterStatements.push(`.dropDefault(${jsString(colName)})`);
         }
       }
       // Handle foreign key reference changes
@@ -1069,13 +1092,13 @@ function generateAlterTableStmts(
         if (prevCol.references) {
           const constraintName = `${currTable.name}_${colName}_fkey`;
           alterStatements.push(
-            `.dropForeignKey("${constraintName}", "${colName}")`,
+            `.dropForeignKey(${jsString(constraintName)}, ${jsString(colName)})`,
           );
         }
         if (currCol.references) {
           const constraintName = `${currTable.name}_${colName}_fkey`;
           alterStatements.push(
-            `.addForeignKey("${constraintName}", "${colName}", ${JSON.stringify(currCol.references)})`,
+            `.addForeignKey(${jsString(constraintName)}, ${jsString(colName)}, ${JSON.stringify(currCol.references)})`,
           );
         }
       }
@@ -1088,7 +1111,7 @@ function generateAlterTableStmts(
     const currChk = currTable.checkConstraints[chkName];
 
     if (!currChk || prevChk.sql !== currChk.sql) {
-      alterStatements.push(`.dropConstraint("${chkName}")`);
+      alterStatements.push(`.dropConstraint(${jsString(chkName)})`);
     }
   }
 
@@ -1098,7 +1121,9 @@ function generateAlterTableStmts(
     const prevChk = prevTable.checkConstraints[chkName];
 
     if (!prevChk || prevChk.sql !== currChk.sql) {
-      alterStatements.push(`.addCheck("${chkName}", \`${currChk.sql}\`)`);
+      alterStatements.push(
+        `.addCheck(${jsString(chkName)}, ${jsTemplate(currChk.sql)})`,
+      );
     }
   }
 
@@ -1111,12 +1136,12 @@ function generateAlterTableStmts(
     const currUc = currUniqueConstraints[ucName];
 
     if (!currUc) {
-      alterStatements.push(`.dropConstraint("${ucName}")`);
+      alterStatements.push(`.dropConstraint(${jsString(ucName)})`);
     } else {
       const prevCols = prevUc.columns.join(",");
       const currCols = currUc.columns.join(",");
       if (prevCols !== currCols) {
-        alterStatements.push(`.dropConstraint("${ucName}")`);
+        alterStatements.push(`.dropConstraint(${jsString(ucName)})`);
       }
     }
   }
@@ -1127,14 +1152,18 @@ function generateAlterTableStmts(
     const prevUc = prevUniqueConstraints[ucName];
 
     if (!prevUc) {
-      const cols = currUc.columns.map((c) => `"${c}"`).join(", ");
-      alterStatements.push(`.addUniqueConstraint("${ucName}", [${cols}])`);
+      const cols = currUc.columns.map(jsString).join(", ");
+      alterStatements.push(
+        `.addUniqueConstraint(${jsString(ucName)}, [${cols}])`,
+      );
     } else {
       const prevCols = prevUc.columns.join(",");
       const currCols = currUc.columns.join(",");
       if (prevCols !== currCols) {
-        const cols = currUc.columns.map((c) => `"${c}"`).join(", ");
-        alterStatements.push(`.addUniqueConstraint("${ucName}", [${cols}])`);
+        const cols = currUc.columns.map(jsString).join(", ");
+        alterStatements.push(
+          `.addUniqueConstraint(${jsString(ucName)}, [${cols}])`,
+        );
       }
     }
   }
@@ -1144,20 +1173,20 @@ function generateAlterTableStmts(
   const currPk = currTable.primaryKeyConstraint;
 
   if (prevPk && !currPk) {
-    alterStatements.push(`.dropConstraint("${prevPk.name}")`);
+    alterStatements.push(`.dropConstraint(${jsString(prevPk.name)})`);
   } else if (!prevPk && currPk) {
-    const cols = currPk.columns.map((c) => `"${c}"`).join(", ");
+    const cols = currPk.columns.map(jsString).join(", ");
     alterStatements.push(
-      `.addPrimaryKeyConstraint("${currPk.name}", [${cols}])`,
+      `.addPrimaryKeyConstraint(${jsString(currPk.name)}, [${cols}])`,
     );
   } else if (prevPk && currPk) {
     const prevCols = prevPk.columns.join(",");
     const currCols = currPk.columns.join(",");
     if (prevPk.name !== currPk.name || prevCols !== currCols) {
-      alterStatements.push(`.dropConstraint("${prevPk.name}")`);
-      const cols = currPk.columns.map((c) => `"${c}"`).join(", ");
+      alterStatements.push(`.dropConstraint(${jsString(prevPk.name)})`);
+      const cols = currPk.columns.map(jsString).join(", ");
       alterStatements.push(
-        `.addPrimaryKeyConstraint("${currPk.name}", [${cols}])`,
+        `.addPrimaryKeyConstraint(${jsString(currPk.name)}, [${cols}])`,
       );
     }
   }
@@ -1167,13 +1196,13 @@ function generateAlterTableStmts(
     const prevIdx = prevTable.indexes[idxName];
     const currIdx = currTable.indexes[idxName];
     if (!currIdx || !indexesEqual(prevIdx, currIdx)) {
-      statements.push(`ddl.dropIndex("${idxName}")`);
+      statements.push(`ddl.dropIndex(${jsString(idxName)})`);
     }
   }
 
   if (alterStatements.length > 0) {
     statements.push(
-      `ddl.alterTable("${currTable.schema}", "${currTable.name}")\n${alterStatements.join("\n")}`,
+      `ddl.alterTable(${jsString(currTable.schema)}, ${jsString(currTable.name)})\n${alterStatements.join("\n")}`,
     );
   }
 
@@ -1218,9 +1247,10 @@ function genDdlColumnOptions(col: SnapshotColumn) {
   if (col.primaryKey) opts.push("primaryKey: true");
   if (col.notNull) opts.push("notNull: true");
   if (col.unique) opts.push("unique: true");
-  if (col.default !== undefined) opts.push(`default: \`${col.default}\``);
-  if (col.generated) opts.push(`generated: "${col.generated}"`);
-  if (col.as) opts.push(`as: \`${col.as}\``);
+  if (col.default !== undefined)
+    opts.push(`default: ${jsTemplate(col.default)}`);
+  if (col.generated) opts.push(`generated: ${jsString(col.generated)}`);
+  if (col.as) opts.push(`as: ${jsTemplate(col.as)}`);
   if (col.references) {
     opts.push(`references: ${JSON.stringify(col.references)}`);
   }

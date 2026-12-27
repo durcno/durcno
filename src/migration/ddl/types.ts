@@ -1,3 +1,4 @@
+import { escLiteral } from "../../sql";
 import type { SnakeCase } from "../../types";
 import { camelToSnake } from "../../utils";
 import type { Snapshot } from "../snapshot";
@@ -59,7 +60,9 @@ export class CreateTypeStatement extends DDLStatement {
 
   toSQL(): string {
     const relation = `"${this.schema}"."${this.name}"`;
-    const valuesStr = this.definition.asEnum.map((v) => `'${v}'`).join(", ");
+    const valuesStr = this.definition.asEnum
+      .map((v) => `'${escLiteral(v)}'`)
+      .join(", ");
     return `CREATE TYPE ${relation} AS ENUM(${valuesStr});`;
   }
 
@@ -237,15 +240,15 @@ export class AlterTypeBuilder extends DDLStatement {
       switch (action.kind) {
         case "renameValue":
           statements.push(
-            `ALTER TYPE ${relation} RENAME VALUE '${action.from}' TO '${action.to}';`,
+            `ALTER TYPE ${relation} RENAME VALUE '${escLiteral(action.from)}' TO '${escLiteral(action.to)}';`,
           );
           break;
         case "addValue": {
-          let sql = `ALTER TYPE ${relation} ADD VALUE IF NOT EXISTS '${action.value}'`;
+          let sql = `ALTER TYPE ${relation} ADD VALUE IF NOT EXISTS '${escLiteral(action.value)}'`;
           if (action.position?.after) {
-            sql += ` AFTER '${action.position.after}'`;
+            sql += ` AFTER '${escLiteral(action.position.after)}'`;
           } else if (action.position?.before) {
-            sql += ` BEFORE '${action.position.before}'`;
+            sql += ` BEFORE '${escLiteral(action.position.before)}'`;
           }
           statements.push(`${sql};`);
           break;

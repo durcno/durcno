@@ -93,7 +93,7 @@ describe("foreign key DDL", () => {
       })
       .toSQL();
 
-    expect(sql).toContain('REFERENCES "public"."users"(id)');
+    expect(sql).toContain('REFERENCES "public"."users"("id")');
     expect(sql).not.toContain("ON DELETE");
   });
 

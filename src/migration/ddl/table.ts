@@ -95,7 +95,7 @@ function toColumnDef(
   if (options.primaryKey) def += " PRIMARY KEY";
   if (options.references) {
     const refTable = `"${options.references.schema}"."${options.references.table}"`;
-    def += ` REFERENCES ${refTable}(${options.references.column})`;
+    def += ` REFERENCES ${refTable}("${options.references.column}")`;
     if (options.references.onDelete) {
       def += ` ON DELETE ${options.references.onDelete}`;
     }
@@ -689,7 +689,7 @@ export class AlterTableBuilder extends DDLStatement {
           break;
         case "addUnique":
           statements.push(
-            `ALTER TABLE ${relation} ADD UNIQUE (${action.column});`,
+            `ALTER TABLE ${relation} ADD UNIQUE ("${action.column}");`,
           );
           break;
         case "dropConstraint":
