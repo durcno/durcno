@@ -34,6 +34,7 @@ export { sql } from "../sql";
 export { MIGRATION_NAME_REGEX } from "./consts";
 export {
   CustomStatement,
+  col,
   DDLStatement,
   ddl,
 } from "./ddl";

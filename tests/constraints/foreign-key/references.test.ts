@@ -1,5 +1,5 @@
 import { bigint, notNull, pk, table } from "durcno";
-import { ddl, snapshot } from "durcno/migration";
+import { col, createEmptySnapshot, ddl, snapshot } from "durcno/migration";
 import { describe, expect, it } from "vitest";
 
 const Users = table("public", "users", { id: pk() });
@@ -85,58 +85,65 @@ describe("column references", () => {
 });
 
 describe("foreign key DDL", () => {
-  it("omits ON DELETE when no action is set", () => {
-    const sql = ddl
-      .createTable("public", "posts")
-      .column("user_id", "bigint", {
-        references: { schema: "public", table: "users", column: "id" },
-      })
-      .toSQL();
+  const target = { schema: "public", table: "users", column: "id" } as const;
 
-    expect(sql).toContain('REFERENCES "public"."users"("id")');
-    expect(sql).not.toContain("ON DELETE");
-  });
+  it.each([
+    { form: "object", action: undefined, references: target },
+    {
+      form: "object",
+      action: "SET NULL",
+      references: { ...target, onDelete: "SET NULL" },
+    },
+    {
+      form: "col()",
+      action: undefined,
+      references: col("public", "users", "id"),
+    },
+    {
+      form: "col()",
+      action: "SET NULL",
+      references: col("public", "users", "id").onDelete("SET NULL"),
+    },
+  ] as const)(
+    "accepts the $form form with ON DELETE $action",
+    ({ action, references }) => {
+      const suffix = action ? ` ON DELETE ${action}` : "";
+      const expected = action ? { ...target, onDelete: action } : target;
 
-  it("emits ON DELETE for a column reference action", () => {
-    const sql = ddl
-      .createTable("public", "posts")
-      .column("user_id", "bigint", {
-        references: {
-          schema: "public",
-          table: "users",
-          column: "id",
-          onDelete: "SET NULL",
-        },
-      })
-      .toSQL();
+      const create = ddl
+        .createTable("public", "posts")
+        .column("user_id", "bigint", { references });
+      const add = ddl
+        .alterTable("public", "posts")
+        .addColumn("editor_id", "bigint", { references })
+        .addColumn("owner_id", "bigint")
+        .addForeignKey("posts_owner_id_fkey", "owner_id", references);
 
-    expect(sql).toContain("ON DELETE SET NULL");
-  });
+      expect(create.toSQL()).toContain(
+        `"user_id" bigint REFERENCES "public"."users"("id")${suffix}\n`,
+      );
+      expect(add.toSQL()).toContain(
+        `"editor_id" bigint REFERENCES "public"."users"("id")${suffix};`,
+      );
+      expect(add.toSQL()).toContain(
+        `FOREIGN KEY ("owner_id") REFERENCES "public"."users"("id")${suffix};`,
+      );
 
-  it("emits ON DELETE for an added foreign key", () => {
-    const sql = ddl
-      .alterTable("public", "posts")
-      .addForeignKey("posts_user_id_fkey", "user_id", {
-        schema: "public",
-        table: "users",
-        column: "id",
-        onDelete: "CASCADE",
-      })
-      .toSQL();
+      const result = createEmptySnapshot();
+      create.applyToSnapshot(result);
+      add.applyToSnapshot(result);
+      const { columns } = result.tables["public.posts"];
+      expect(columns.user_id.references).toEqual(expected);
+      expect(columns.editor_id.references).toEqual(expected);
+      expect(columns.owner_id.references).toEqual(expected);
+    },
+  );
 
-    expect(sql).toContain("ON DELETE CASCADE");
-  });
-
-  it("omits ON DELETE for an added foreign key without an action", () => {
-    const sql = ddl
-      .alterTable("public", "posts")
-      .addForeignKey("posts_user_id_fkey", "user_id", {
-        schema: "public",
-        table: "users",
-        column: "id",
-      })
-      .toSQL();
-
-    expect(sql).not.toContain("ON DELETE");
+  it("converts schema and table names in col() to snake_case", () => {
+    expect(col("appData", "userProfiles", "id").toReference()).toEqual({
+      schema: "app_data",
+      table: "user_profiles",
+      column: "id",
+    });
   });
 });

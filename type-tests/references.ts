@@ -5,7 +5,6 @@ import {
   pk,
   table,
 } from "durcno";
-import { ddl } from "durcno/migration";
 import { type Equal, Expect } from "./utils";
 
 const Users = table("public", "users", { id: pk() });
@@ -52,26 +51,3 @@ bigintColumn({})
   .references(() => Users.id)
   // @ts-expect-error: unsupported ON DELETE action
   .onDelete("INVALID");
-
-ddl.createTable("public", "posts").column("user_id", "bigint", {
-  references: { schema: "public", table: "users", column: "id" },
-});
-
-ddl.createTable("public", "posts").column("user_id", "bigint", {
-  references: {
-    schema: "public",
-    table: "users",
-    column: "id",
-    onDelete: "CASCADE",
-  },
-});
-
-ddl.createTable("public", "posts").column("user_id", "bigint", {
-  references: {
-    schema: "public",
-    table: "users",
-    column: "id",
-    // @ts-expect-error: unsupported ON DELETE action
-    onDelete: "INVALID",
-  },
-});

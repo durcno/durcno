@@ -27,7 +27,59 @@ interface ColumnReference {
   onDelete?: OnDeleteAction;
 }
 
-function toSnapshotRef(ref: ColumnReference): SnapshotColumnRef {
+/**
+ * Creates a reference to a table column, used as a foreign-key target.
+ *
+ * @example
+ * ```typescript
+ * ddl.createTable('public', 'posts')
+ *   .column('user_id', 'bigint', {
+ *     references: col('public', 'users', 'id').onDelete('CASCADE'),
+ *   });
+ * ```
+ */
+export function col(
+  schema: string,
+  table: string,
+  column: string,
+): ColumnReferenceBuilder {
+  return new ColumnReferenceBuilder(schema, table, column);
+}
+
+/** Chainable builder for the target of a `REFERENCES` clause. */
+export class ColumnReferenceBuilder {
+  readonly #reference: ColumnReference;
+
+  constructor(schema: string, table: string, column: string) {
+    this.#reference = {
+      schema: camelToSnake(schema),
+      table: camelToSnake(table),
+      column,
+    };
+  }
+
+  /** Set the `ON DELETE` action. */
+  onDelete(action: OnDeleteAction): this {
+    this.#reference.onDelete = action;
+    return this;
+  }
+
+  /** Returns the reference as a plain object. */
+  toReference(): ColumnReference {
+    return { ...this.#reference };
+  }
+}
+
+function resolveReference(
+  ref: ColumnReference | ColumnReferenceBuilder,
+): ColumnReference {
+  return ref instanceof ColumnReferenceBuilder ? ref.toReference() : ref;
+}
+
+function toSnapshotRef(
+  reference: ColumnReference | ColumnReferenceBuilder,
+): SnapshotColumnRef {
+  const ref = resolveReference(reference);
   const snapshotRef: SnapshotColumnRef = {
     schema: camelToSnake(ref.schema),
     table: camelToSnake(ref.table),
@@ -56,8 +108,8 @@ export interface ColumnOptions {
   generated?: string;
   /** The `AS` expression for generated columns. */
   as?: string;
-  /** A foreign-key reference to another table's column. */
-  references?: ColumnReference;
+  /** A foreign-key reference to another table's column, built with {@link col}. */
+  references?: ColumnReference | ColumnReferenceBuilder;
 }
 
 interface ColumnDef {
@@ -94,10 +146,10 @@ function toColumnDef(
 
   if (options.primaryKey) def += " PRIMARY KEY";
   if (options.references) {
-    const refTable = `"${options.references.schema}"."${options.references.table}"`;
-    def += ` REFERENCES ${refTable}("${options.references.column}")`;
-    if (options.references.onDelete) {
-      def += ` ON DELETE ${options.references.onDelete}`;
+    const ref = resolveReference(options.references);
+    def += ` REFERENCES "${ref.schema}"."${ref.table}"("${ref.column}")`;
+    if (ref.onDelete) {
+      def += ` ON DELETE ${ref.onDelete}`;
     }
   }
   if (options.unique) def += " UNIQUE";
@@ -422,7 +474,7 @@ type AlterTableAction =
       type: "addForeignKey";
       constraintName: string;
       column: string;
-      references: ColumnReference;
+      references: ColumnReference | ColumnReferenceBuilder;
     }
   | { type: "dropForeignKey"; constraintName: string; column: string };
 
@@ -631,13 +683,13 @@ export class AlterTableBuilder extends DDLStatement {
    *
    * @param constraintName - The explicit constraint name.
    * @param column - The column name.
-   * @param references - The foreign key reference target.
+   * @param references - The foreign key reference target, built with {@link col}.
    * @returns `this` for chaining.
    */
   addForeignKey(
     constraintName: string,
     column: string,
-    references: ColumnReference,
+    references: ColumnReference | ColumnReferenceBuilder,
   ): this {
     this.actions.push({
       type: "addForeignKey",
@@ -737,12 +789,11 @@ export class AlterTableBuilder extends DDLStatement {
           break;
         }
         case "addForeignKey": {
-          const refTable = `"${action.references.schema}"."${action.references.table}"`;
-          const onDelete = action.references.onDelete
-            ? ` ON DELETE ${action.references.onDelete}`
-            : "";
+          const ref = resolveReference(action.references);
+          const refTable = `"${ref.schema}"."${ref.table}"`;
+          const onDelete = ref.onDelete ? ` ON DELETE ${ref.onDelete}` : "";
           statements.push(
-            `ALTER TABLE ${relation} ADD CONSTRAINT ${action.constraintName} FOREIGN KEY ("${action.column}") REFERENCES ${refTable}("${action.references.column}")${onDelete};`,
+            `ALTER TABLE ${relation} ADD CONSTRAINT ${action.constraintName} FOREIGN KEY ("${action.column}") REFERENCES ${refTable}("${ref.column}")${onDelete};`,
           );
           break;
         }

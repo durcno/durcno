@@ -6,6 +6,7 @@ import prompts from "prompts";
 import type {
   Snapshot,
   SnapshotColumn,
+  SnapshotColumnRef,
   SnapshotTable,
   SnapshotTableIndex,
   SnapshotTableIndexColumn,
@@ -633,6 +634,7 @@ export async function generate(options: GenerateOptions) {
 }
 
 interface GenerateState {
+  usesCol: boolean;
   usesSql: boolean;
 }
 
@@ -648,6 +650,18 @@ function jsString(value: string): string {
 function jsTemplate(value: string): string {
   const escaped = value.replace(/\\|`|\$(?=\{)/g, "\\$&").replace(/\r/g, "\\r");
   return `\`${escaped}\``;
+}
+
+/** Generates a `col(...)` call for a foreign-key target. */
+function genColumnReference(
+  ref: SnapshotColumnRef,
+  state: GenerateState,
+): string {
+  state.usesCol = true;
+  const target = `col(${jsString(ref.schema)}, ${jsString(ref.table)}, ${jsString(ref.column)})`;
+  return ref.onDelete
+    ? `${target}.onDelete(${jsString(ref.onDelete)})`
+    : target;
 }
 
 /** Generates the code for one index key. */
@@ -692,7 +706,7 @@ export function generateMigration(
   defaultOptions?: MigrationOptions,
 ): string | null {
   const statements: string[] = [];
-  const state: GenerateState = { usesSql: false };
+  const state: GenerateState = { usesCol: false, usesSql: false };
 
   // Build a set of table keys that are rename targets (should not be dropped/created)
   const renamedFromKeys = new Set(Object.keys(renamedTables));
@@ -904,7 +918,7 @@ export function generateMigration(
       ];
       for (const [colName, col] of Object.entries(currTable.columns)) {
         tableBuilder.push(
-          `.column(${jsString(colName)}, ${jsTemplate(col.type)}, ${genDdlColumnOptions(col)})`,
+          `.column(${jsString(colName)}, ${jsTemplate(col.type)}, ${genDdlColumnOptions(col, state)})`,
         );
       }
       for (const chk of Object.values(currTable.checkConstraints)) {
@@ -958,10 +972,11 @@ export function generateMigration(
 
   if (statements.length === 0) return null;
 
+  const colImport = state.usesCol ? "col, " : "";
   const sqlImport = state.usesSql ? ", sql" : "";
 
   // TypeScript migration file content
-  return `import { type DDLStatement, ddl, type MigrationOptions${sqlImport} } from "durcno/migration";
+  return `import { ${colImport}type DDLStatement, ddl, type MigrationOptions${sqlImport} } from "durcno/migration";
 
 export const options: MigrationOptions = ${stringifyMigrationOpts(defaultOptions ?? {})};
 
@@ -1052,7 +1067,7 @@ function generateAlterTableStmts(
     if (!prevCol && !renamedToCols.has(colName)) {
       // Truly new column
       alterStatements.push(
-        `.addColumn(${jsString(colName)}, ${jsTemplate(currCol.type)}, ${genDdlColumnOptions(currCol)})`,
+        `.addColumn(${jsString(colName)}, ${jsTemplate(currCol.type)}, ${genDdlColumnOptions(currCol, state)})`,
       );
     } else if (prevCol) {
       // Existing or renamed column: check for type/constraint changes
@@ -1098,7 +1113,7 @@ function generateAlterTableStmts(
         if (currCol.references) {
           const constraintName = `${currTable.name}_${colName}_fkey`;
           alterStatements.push(
-            `.addForeignKey(${jsString(constraintName)}, ${jsString(colName)}, ${JSON.stringify(currCol.references)})`,
+            `.addForeignKey(${jsString(constraintName)}, ${jsString(colName)}, ${genColumnReference(currCol.references, state)})`,
           );
         }
       }
@@ -1242,7 +1257,7 @@ function indexesEqual(a: SnapshotTableIndex, b: SnapshotTableIndex): boolean {
   return true;
 }
 
-function genDdlColumnOptions(col: SnapshotColumn) {
+function genDdlColumnOptions(col: SnapshotColumn, state: GenerateState) {
   const opts: string[] = [];
   if (col.primaryKey) opts.push("primaryKey: true");
   if (col.notNull) opts.push("notNull: true");
@@ -1252,7 +1267,7 @@ function genDdlColumnOptions(col: SnapshotColumn) {
   if (col.generated) opts.push(`generated: ${jsString(col.generated)}`);
   if (col.as) opts.push(`as: ${jsTemplate(col.as)}`);
   if (col.references) {
-    opts.push(`references: ${JSON.stringify(col.references)}`);
+    opts.push(`references: ${genColumnReference(col.references, state)}`);
   }
   return `{ ${opts.join(", ")} }`;
 }
