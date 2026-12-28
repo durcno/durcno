@@ -1014,6 +1014,34 @@ function stringifyMigrationOpts(opts: MigrationOptions): string {
 }
 
 /**
+ * Returns the unique and primary key constraints of a table as they are after
+ * its columns are renamed. PostgreSQL updates them on `RENAME COLUMN`.
+ */
+function renameConstraintColumns(
+  table: SnapshotTable,
+  /** Mapping of old to new column names. */
+  renames: Record<string, string>,
+): Pick<SnapshotTable, "uniqueConstraints" | "primaryKeyConstraint"> {
+  const rename = <T extends { columns: string[] }>(constraint: T): T => ({
+    ...constraint,
+    columns: constraint.columns.map((name) =>
+      Object.hasOwn(renames, name) ? renames[name] : name,
+    ),
+  });
+
+  return {
+    uniqueConstraints: Object.fromEntries(
+      Object.entries(table.uniqueConstraints).map(([name, constraint]) => [
+        name,
+        rename(constraint),
+      ]),
+    ),
+    primaryKeyConstraint:
+      table.primaryKeyConstraint && rename(table.primaryKeyConstraint),
+  };
+}
+
+/**
  * Generates ALTER TABLE statements for column changes between prev and curr table snapshots.
  * Handles column renames, drops, additions, and modifications.
  */
@@ -1144,8 +1172,14 @@ function generateAlterTableStmts(
     }
   }
 
+  // Compare constraints as the column renames leave them
+  const prevConstraints = renameConstraintColumns(
+    prevTable,
+    columnRenames ?? {},
+  );
+
   // Drop removed/changed unique constraints
-  const prevUniqueConstraints = prevTable.uniqueConstraints ?? {};
+  const prevUniqueConstraints = prevConstraints.uniqueConstraints;
   const currUniqueConstraints = currTable.uniqueConstraints ?? {};
 
   for (const ucName in prevUniqueConstraints) {
@@ -1186,7 +1220,7 @@ function generateAlterTableStmts(
   }
 
   // Handle primary key constraint changes
-  const prevPk = prevTable.primaryKeyConstraint;
+  const prevPk = prevConstraints.primaryKeyConstraint;
   const currPk = currTable.primaryKeyConstraint;
 
   if (prevPk && !currPk) {

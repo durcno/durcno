@@ -842,6 +842,16 @@ export class AlterTableBuilder extends DDLStatement {
           if (col) {
             table.columns[action.newName] = col;
             delete table.columns[action.oldName];
+            // PostgreSQL updates the constraints that use the column
+            const constraints = Object.values(table.uniqueConstraints);
+            if (table.primaryKeyConstraint) {
+              constraints.push(table.primaryKeyConstraint);
+            }
+            for (const constraint of constraints) {
+              constraint.columns = constraint.columns.map((name) =>
+                name === action.oldName ? action.newName : name,
+              );
+            }
           }
           break;
         }
