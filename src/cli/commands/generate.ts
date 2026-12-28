@@ -1026,6 +1026,8 @@ function generateAlterTableStmts(
   columnRenames: Record<string, string> | undefined,
   state: GenerateState,
 ): void {
+  // Kept apart so they run before column drops, which remove constraints too
+  const droppedConstraints: string[] = [];
   const alterStatements: string[] = [];
 
   // Build sets for renamed columns
@@ -1126,7 +1128,7 @@ function generateAlterTableStmts(
     const currChk = currTable.checkConstraints[chkName];
 
     if (!currChk || prevChk.sql !== currChk.sql) {
-      alterStatements.push(`.dropConstraint(${jsString(chkName)})`);
+      droppedConstraints.push(`.dropConstraint(${jsString(chkName)})`);
     }
   }
 
@@ -1151,12 +1153,12 @@ function generateAlterTableStmts(
     const currUc = currUniqueConstraints[ucName];
 
     if (!currUc) {
-      alterStatements.push(`.dropConstraint(${jsString(ucName)})`);
+      droppedConstraints.push(`.dropConstraint(${jsString(ucName)})`);
     } else {
       const prevCols = prevUc.columns.join(",");
       const currCols = currUc.columns.join(",");
       if (prevCols !== currCols) {
-        alterStatements.push(`.dropConstraint(${jsString(ucName)})`);
+        droppedConstraints.push(`.dropConstraint(${jsString(ucName)})`);
       }
     }
   }
@@ -1188,7 +1190,7 @@ function generateAlterTableStmts(
   const currPk = currTable.primaryKeyConstraint;
 
   if (prevPk && !currPk) {
-    alterStatements.push(`.dropConstraint(${jsString(prevPk.name)})`);
+    droppedConstraints.push(`.dropConstraint(${jsString(prevPk.name)})`);
   } else if (!prevPk && currPk) {
     const cols = currPk.columns.map(jsString).join(", ");
     alterStatements.push(
@@ -1198,7 +1200,7 @@ function generateAlterTableStmts(
     const prevCols = prevPk.columns.join(",");
     const currCols = currPk.columns.join(",");
     if (prevPk.name !== currPk.name || prevCols !== currCols) {
-      alterStatements.push(`.dropConstraint(${jsString(prevPk.name)})`);
+      droppedConstraints.push(`.dropConstraint(${jsString(prevPk.name)})`);
       const cols = currPk.columns.map(jsString).join(", ");
       alterStatements.push(
         `.addPrimaryKeyConstraint(${jsString(currPk.name)}, [${cols}])`,
@@ -1215,6 +1217,7 @@ function generateAlterTableStmts(
     }
   }
 
+  alterStatements.unshift(...droppedConstraints);
   if (alterStatements.length > 0) {
     statements.push(
       `ddl.alterTable(${jsString(currTable.schema)}, ${jsString(currTable.name)})\n${alterStatements.join("\n")}`,

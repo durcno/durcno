@@ -65,6 +65,7 @@ export const databaseMatrix: Record<string, DatabaseMatrixEntry> = {
   "cli/gen-mig/constraint-changes/all.test.ts": {
     image: "postgres:17-alpine",
   },
+  "cli/gen-mig/dropped-columns/all.test.ts": { image: "postgres:14-alpine" },
   "cli/gen-mig/check-changes/all.test.ts": { image: "postgres:17-alpine" },
   "cli/gen-mig/index-changes/all.test.ts": { image: "postgres:18-alpine" },
   "cli/gen-mig/escaping/all.test.ts": { image: "postgres:18-alpine" },
