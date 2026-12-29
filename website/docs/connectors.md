@@ -8,12 +8,12 @@ Durcno supports multiple PostgreSQL drivers through connector modules. Each conn
 
 ## Available Connectors
 
-| Connector    | Import Path                  | Driver                                              | Required version            | Best For                                |
-| ------------ | ---------------------------- | --------------------------------------------------- | --------------------------- | --------------------------------------- |
-| **postgres** | `durcno/connectors/postgres` | [postgres.js](https://github.com/porsager/postgres) | `postgres@^4`               | High-performance Node.js and Bun apps   |
-| **pg**       | `durcno/connectors/pg`       | [node-postgres](https://node-postgres.com/)         | `pg@^8`                     | Node.js applications                    |
-| **bun**      | `durcno/connectors/bun`      | [Bun SQL](https://bun.sh/docs/api/sql)              | Bun 1.4+ (built-in)         | Bun runtime applications                |
-| **pglite**   | `durcno/connectors/pglite`   | [@electric-sql/pglite](https://pglite.dev/)         | `@electric-sql/pglite@^0.5` | Embedded PostgreSQL, testing, local dev |
+| Connector    | Import Path                  | Driver                                              | Required version                      | Best For                                |
+| ------------ | ---------------------------- | --------------------------------------------------- | ------------------------------------- | --------------------------------------- |
+| **postgres** | `durcno/connectors/postgres` | [postgres.js](https://github.com/porsager/postgres) | `postgres@^4`                         | High-performance Node.js and Bun apps   |
+| **pg**       | `durcno/connectors/pg`       | [node-postgres](https://node-postgres.com/)         | `pg@^8`                               | Node.js applications                    |
+| **bun**      | `durcno/connectors/bun`      | [Bun SQL](https://bun.sh/docs/api/sql)              | Bun 1.4+ (built-in)                   | Bun runtime applications                |
+| **pglite**   | `durcno/connectors/pglite`   | [@electric-sql/pglite](https://pglite.dev/)         | `@electric-sql/pglite@^0.6` or `^0.5` | Embedded PostgreSQL, testing, local dev |
 
 Each driver is an optional peer dependency of `durcno`, so install only the one your connector uses — package managers warn if your installed version is below the required one. The `bun` connector uses Bun's built-in SQL client, so it needs no package.
 
@@ -90,7 +90,7 @@ export default defineConfig({
 The `pglite` connector uses [PGlite](https://pglite.dev/) from ElectricSQL, an embedded PostgreSQL implementation that runs entirely in-process. PGlite is perfect for local development, testing, and applications that need a serverless PostgreSQL experience without requiring a separate database server.
 
 ```bash npm2yarn
-npm install @electric-sql/pglite@^0.5
+npm install @electric-sql/pglite@^0.6
 ```
 
 ### In-Memory Database

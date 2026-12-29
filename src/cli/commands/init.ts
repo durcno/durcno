@@ -43,7 +43,7 @@ const CONNECTOR_LABELS: Record<Connector, string> = {
 const CONNECTOR_PACKAGES: Record<Connector, string[]> = {
   pg: ["pg@^8", "@types/pg"],
   postgres: ["postgres@^4"],
-  pglite: ["@electric-sql/pglite@^0.5"],
+  pglite: ["@electric-sql/pglite@^0.6"],
   bun: [], // Built-in
 };
 
