@@ -1,13 +1,16 @@
 import type { OnDeleteAction } from "../../columns/common";
+import { defaultConstraintName } from "../../constraints/helpers";
 import type { SnakeCase } from "../../types";
 import { camelToSnake } from "../../utils";
-import type {
-  Snapshot,
-  SnapshotColumn,
-  SnapshotColumnRef,
-  SnapshotTableCheck,
-  SnapshotTablePrimaryKey,
-  SnapshotTableUnique,
+import {
+  chooseConstraintName,
+  type Snapshot,
+  type SnapshotColumn,
+  type SnapshotColumnRef,
+  type SnapshotTable,
+  type SnapshotTableCheck,
+  type SnapshotTablePrimaryKey,
+  type SnapshotTableUnique,
 } from "../snapshot";
 import { DDLStatement } from "./statement";
 
@@ -134,6 +137,17 @@ interface PrimaryKeyConstraintDef {
 }
 
 /**
+ * Quotes a constraint name only when PostgreSQL could not read it otherwise.
+ * Other names stay bare, so a mixed-case one keeps matching its folded form.
+ */
+function constraintIdentifier(name: string): string {
+  const isValid =
+    /^[a-z_\u0080-\u{10ffff}][\w$\u0080-\u{10ffff}]*$/iu.test(name) ||
+    /^".*"$/.test(name);
+  return isValid ? name : `"${name.replaceAll('"', '""')}"`;
+}
+
+/**
  * Generates a SQL column definition string from column metadata.
  * Used by both CREATE TABLE and ALTER TABLE statements.
  */
@@ -160,6 +174,92 @@ function toColumnDef(
   }
 
   return def;
+}
+
+/** Adds a column to a snapshot table, and its constraints as named ones. */
+function addSnapshotColumn(
+  snapshot: Snapshot,
+  table: SnapshotTable,
+  name: string,
+  type: string,
+  options: ColumnOptions,
+): void {
+  const column: SnapshotColumn = { type };
+  if (options.notNull) column.notNull = true;
+  if (options.primaryKey) column.primaryKey = true;
+  if (options.default !== undefined) column.default = options.default;
+  if (options.generated) column.generated = options.generated;
+  if (options.as) column.as = options.as;
+  table.columns[name] = column;
+
+  if (options.unique) addSnapshotUnique(snapshot, table, name);
+  if (options.references) {
+    const fkName = chooseConstraintName(snapshot, table, name, "fkey");
+    table.foreignKeys[fkName] = {
+      name: fkName,
+      column: name,
+      references: toSnapshotRef(options.references),
+    };
+  }
+}
+
+/** Adds an unnamed unique constraint, with the name PostgreSQL gives it. */
+function addSnapshotUnique(
+  snapshot: Snapshot,
+  table: SnapshotTable,
+  column: string,
+): void {
+  const name = chooseConstraintName(snapshot, table, column, "key");
+  table.uniqueConstraints[name] = {
+    name,
+    table: `${table.schema}.${table.name}`,
+    columns: [column],
+  };
+}
+
+/** Removes the constraints PostgreSQL drops together with a column. */
+function dropSnapshotColumnConstraints(
+  table: SnapshotTable,
+  column: string,
+): void {
+  for (const [name, constraint] of Object.entries(table.uniqueConstraints)) {
+    if (constraint.columns.includes(column)) {
+      delete table.uniqueConstraints[name];
+    }
+  }
+  for (const [name, foreignKey] of Object.entries(table.foreignKeys)) {
+    if (foreignKey.column === column) delete table.foreignKeys[name];
+  }
+  if (table.primaryKeyConstraint?.columns.includes(column)) {
+    delete table.primaryKeyConstraint;
+  }
+}
+
+/** Removes a constraint of any kind by its name. */
+function dropSnapshotConstraint(table: SnapshotTable, name: string): void {
+  if (table.primaryKeyConstraint?.name === name) {
+    delete table.primaryKeyConstraint;
+    return;
+  }
+  for (const constraints of [
+    table.checkConstraints,
+    table.uniqueConstraints,
+    table.foreignKeys,
+  ]) {
+    if (name in constraints) {
+      delete constraints[name];
+      return;
+    }
+  }
+  // The constraint may have been renamed by hand to its default name
+  for (const [key, { columns }] of Object.entries(table.uniqueConstraints)) {
+    if (
+      columns.length === 1 &&
+      defaultConstraintName(table.name, columns[0], "key") === name
+    ) {
+      delete table.uniqueConstraints[key];
+    }
+  }
 }
 
 /**
@@ -270,18 +370,24 @@ export class CreateTableBuilder extends DDLStatement {
     }
 
     for (const chk of this.checks) {
-      entries.push(`  CONSTRAINT ${chk.name} CHECK (${chk.sql})`);
+      entries.push(
+        `  CONSTRAINT ${constraintIdentifier(chk.name)} CHECK (${chk.sql})`,
+      );
     }
 
     for (const uc of this._uniqueConstraints) {
       const cols = uc.columns.map((c) => `"${c}"`).join(", ");
-      entries.push(`  CONSTRAINT ${uc.name} UNIQUE (${cols})`);
+      entries.push(
+        `  CONSTRAINT ${constraintIdentifier(uc.name)} UNIQUE (${cols})`,
+      );
     }
 
     if (this._primaryKeyConstraint) {
       const pk = this._primaryKeyConstraint;
       const cols = pk.columns.map((c) => `"${c}"`).join(", ");
-      entries.push(`  CONSTRAINT ${pk.name} PRIMARY KEY (${cols})`);
+      entries.push(
+        `  CONSTRAINT ${constraintIdentifier(pk.name)} PRIMARY KEY (${cols})`,
+      );
     }
 
     return `CREATE TABLE ${relation} (\n${entries.join(",\n")}\n);`;
@@ -289,25 +395,6 @@ export class CreateTableBuilder extends DDLStatement {
 
   applyToSnapshot(snapshot: Snapshot): void {
     const key = `${this.schema}.${this.name}`;
-    const columns: Record<string, SnapshotColumn> = {};
-
-    for (const col of this.columns) {
-      const colSnapshot: SnapshotColumn = {
-        type: col.type,
-      };
-      if (col.options.notNull) colSnapshot.notNull = true;
-      if (col.options.primaryKey) colSnapshot.primaryKey = true;
-      if (col.options.unique) colSnapshot.unique = true;
-      if (col.options.default !== undefined)
-        colSnapshot.default = col.options.default;
-      if (col.options.generated) colSnapshot.generated = col.options.generated;
-      if (col.options.as) colSnapshot.as = col.options.as;
-      if (col.options.references) {
-        colSnapshot.references = toSnapshotRef(col.options.references);
-      }
-      columns[col.name] = colSnapshot;
-    }
-
     const tableKey = `${this.schema}.${this.name}`;
     const checkConstraints: Record<string, SnapshotTableCheck> = {};
     for (const chk of this.checks) {
@@ -335,15 +422,20 @@ export class CreateTableBuilder extends DDLStatement {
       };
     }
 
-    snapshot.tables[key] = {
+    const table: SnapshotTable = {
       schema: this.schema,
       name: this.name,
-      columns,
+      columns: {},
       indexes: {},
       checkConstraints,
       uniqueConstraints,
+      foreignKeys: {},
       primaryKeyConstraint,
     };
+    snapshot.tables[key] = table;
+    for (const col of this.columns) {
+      addSnapshotColumn(snapshot, table, col.name, col.type, col.options);
+    }
   }
 }
 
@@ -746,7 +838,7 @@ export class AlterTableBuilder extends DDLStatement {
           break;
         case "dropConstraint":
           statements.push(
-            `ALTER TABLE ${relation} DROP CONSTRAINT ${action.name};`,
+            `ALTER TABLE ${relation} DROP CONSTRAINT ${constraintIdentifier(action.name)};`,
           );
           break;
         case "setNotNull":
@@ -771,20 +863,20 @@ export class AlterTableBuilder extends DDLStatement {
           break;
         case "addCheck":
           statements.push(
-            `ALTER TABLE ${relation} ADD CONSTRAINT ${action.name} CHECK (${action.sql});`,
+            `ALTER TABLE ${relation} ADD CONSTRAINT ${constraintIdentifier(action.name)} CHECK (${action.sql});`,
           );
           break;
         case "addUniqueConstraint": {
           const cols = action.columns.map((c) => `"${c}"`).join(", ");
           statements.push(
-            `ALTER TABLE ${relation} ADD CONSTRAINT ${action.name} UNIQUE (${cols});`,
+            `ALTER TABLE ${relation} ADD CONSTRAINT ${constraintIdentifier(action.name)} UNIQUE (${cols});`,
           );
           break;
         }
         case "addPrimaryKeyConstraint": {
           const cols = action.columns.map((c) => `"${c}"`).join(", ");
           statements.push(
-            `ALTER TABLE ${relation} ADD CONSTRAINT ${action.name} PRIMARY KEY (${cols});`,
+            `ALTER TABLE ${relation} ADD CONSTRAINT ${constraintIdentifier(action.name)} PRIMARY KEY (${cols});`,
           );
           break;
         }
@@ -793,13 +885,13 @@ export class AlterTableBuilder extends DDLStatement {
           const refTable = `"${ref.schema}"."${ref.table}"`;
           const onDelete = ref.onDelete ? ` ON DELETE ${ref.onDelete}` : "";
           statements.push(
-            `ALTER TABLE ${relation} ADD CONSTRAINT ${action.constraintName} FOREIGN KEY ("${action.column}") REFERENCES ${refTable}("${ref.column}")${onDelete};`,
+            `ALTER TABLE ${relation} ADD CONSTRAINT ${constraintIdentifier(action.constraintName)} FOREIGN KEY ("${action.column}") REFERENCES ${refTable}("${ref.column}")${onDelete};`,
           );
           break;
         }
         case "dropForeignKey": {
           statements.push(
-            `ALTER TABLE ${relation} DROP CONSTRAINT ${action.constraintName};`,
+            `ALTER TABLE ${relation} DROP CONSTRAINT ${constraintIdentifier(action.constraintName)};`,
           );
           break;
         }
@@ -816,26 +908,18 @@ export class AlterTableBuilder extends DDLStatement {
 
     for (const action of this.actions) {
       switch (action.type) {
-        case "addColumn": {
-          const colSnapshot: SnapshotColumn = {
-            type: action.colType,
-          };
-          if (action.options.notNull) colSnapshot.notNull = true;
-          if (action.options.primaryKey) colSnapshot.primaryKey = true;
-          if (action.options.unique) colSnapshot.unique = true;
-          if (action.options.default !== undefined)
-            colSnapshot.default = action.options.default;
-          if (action.options.generated)
-            colSnapshot.generated = action.options.generated;
-          if (action.options.as) colSnapshot.as = action.options.as;
-          if (action.options.references) {
-            colSnapshot.references = toSnapshotRef(action.options.references);
-          }
-          table.columns[action.name] = colSnapshot;
+        case "addColumn":
+          addSnapshotColumn(
+            snapshot,
+            table,
+            action.name,
+            action.colType,
+            action.options,
+          );
           break;
-        }
         case "dropColumn":
           delete table.columns[action.name];
+          dropSnapshotColumnConstraints(table, action.name);
           break;
         case "renameColumn": {
           const col = table.columns[action.oldName];
@@ -852,6 +936,11 @@ export class AlterTableBuilder extends DDLStatement {
                 name === action.oldName ? action.newName : name,
               );
             }
+            for (const foreignKey of Object.values(table.foreignKeys)) {
+              if (foreignKey.column === action.oldName) {
+                foreignKey.column = action.newName;
+              }
+            }
           }
           break;
         }
@@ -862,33 +951,11 @@ export class AlterTableBuilder extends DDLStatement {
           break;
         case "addUnique":
           if (table.columns[action.column]) {
-            table.columns[action.column].unique = true;
+            addSnapshotUnique(snapshot, table, action.column);
           }
           break;
         case "dropConstraint":
-          // Could be a unique constraint, check constraint, etc.
-          // For unique constraints ending with _key, remove unique from column
-          if (action.name.endsWith("_key")) {
-            const colName = action.name
-              .replace(`${this.name}_`, "")
-              .replace("_key", "");
-            if (table.columns[colName]) {
-              delete table.columns[colName].unique;
-            }
-          }
-          // For check constraints
-          delete table.checkConstraints[action.name];
-          // For table-level unique constraints
-          if (table.uniqueConstraints) {
-            delete table.uniqueConstraints[action.name];
-          }
-          // For table-level primary key constraint
-          if (
-            table.primaryKeyConstraint &&
-            table.primaryKeyConstraint.name === action.name
-          ) {
-            delete table.primaryKeyConstraint;
-          }
+          dropSnapshotConstraint(table, action.name);
           break;
         case "setNotNull":
           if (table.columns[action.column]) {
@@ -937,16 +1004,23 @@ export class AlterTableBuilder extends DDLStatement {
           break;
         }
         case "addForeignKey": {
-          if (table.columns[action.column]) {
-            table.columns[action.column].references = toSnapshotRef(
-              action.references,
-            );
-          }
+          table.foreignKeys[action.constraintName] = {
+            name: action.constraintName,
+            column: action.column,
+            references: toSnapshotRef(action.references),
+          };
           break;
         }
         case "dropForeignKey": {
-          if (table.columns[action.column]) {
-            delete table.columns[action.column].references;
+          if (action.constraintName in table.foreignKeys) {
+            delete table.foreignKeys[action.constraintName];
+            break;
+          }
+          // The database may use another name than the snapshot expects
+          for (const [name, foreignKey] of Object.entries(table.foreignKeys)) {
+            if (foreignKey.column === action.column) {
+              delete table.foreignKeys[name];
+            }
           }
           break;
         }

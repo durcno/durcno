@@ -47,15 +47,16 @@ const Comments = table(
 );
 
 const schemaSnapshot = snapshot([Users, Posts]);
-const columns = schemaSnapshot.tables["public.posts"].columns;
-const commentColumns = snapshot([Comments]).tables["public.comments"].columns;
+const { foreignKeys } = schemaSnapshot.tables["public.posts"];
+const commentForeignKeys = snapshot([Comments]).tables["public.comments"]
+  .foreignKeys;
 
 describe("column references", () => {
   it("omits onDelete when no action is set", () => {
-    expect(columns.plain.references).toEqual({
-      schema: "public",
-      table: "users",
-      column: "id",
+    expect(foreignKeys.posts_plain_fkey).toEqual({
+      name: "posts_plain_fkey",
+      column: "plain",
+      references: { schema: "public", table: "users", column: "id" },
     });
   });
 
@@ -68,11 +69,13 @@ describe("column references", () => {
     ["generic", "RESTRICT"],
     ["action_before_reference", "CASCADE"],
   ] as const)("records the onDelete action for %s", (column, action) => {
-    expect(columns[column].references?.onDelete).toBe(action);
+    expect(foreignKeys[`posts_${column}_fkey`].references.onDelete).toBe(
+      action,
+    );
   });
 
   it("omits onDelete for the fk() builder by default", () => {
-    expect(commentColumns.parent_id.references).toEqual({
+    expect(commentForeignKeys.comments_parent_id_fkey.references).toEqual({
       schema: "public",
       table: "comments",
       column: "id",
@@ -80,7 +83,9 @@ describe("column references", () => {
   });
 
   it("records an explicit table-level onDelete action", () => {
-    expect(commentColumns.merged_into_id.references?.onDelete).toBe("SET NULL");
+    expect(
+      commentForeignKeys.comments_merged_into_id_fkey.references.onDelete,
+    ).toBe("SET NULL");
   });
 });
 
@@ -132,10 +137,15 @@ describe("foreign key DDL", () => {
       const result = createEmptySnapshot();
       create.applyToSnapshot(result);
       add.applyToSnapshot(result);
-      const { columns } = result.tables["public.posts"];
-      expect(columns.user_id.references).toEqual(expected);
-      expect(columns.editor_id.references).toEqual(expected);
-      expect(columns.owner_id.references).toEqual(expected);
+      const { foreignKeys } = result.tables["public.posts"];
+      for (const column of ["user_id", "editor_id", "owner_id"]) {
+        const name = `posts_${column}_fkey`;
+        expect(foreignKeys[name]).toEqual({
+          name,
+          column,
+          references: expected,
+        });
+      }
     },
   );
 

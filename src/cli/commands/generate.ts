@@ -3,11 +3,16 @@ import { dirname, relative, resolve } from "node:path";
 import chalk from "chalk";
 import { type MigrationOptions, snapshot } from "durcno/migration";
 import prompts from "prompts";
+import {
+  type ConstraintSuffix,
+  chooseFreeName,
+  defaultConstraintName,
+} from "../../constraints/helpers";
 import type {
   Snapshot,
-  SnapshotColumn,
   SnapshotColumnRef,
   SnapshotTable,
+  SnapshotTableForeignKey,
   SnapshotTableIndex,
   SnapshotTableIndexColumn,
 } from "../../migration/snapshot";
@@ -489,6 +494,91 @@ async function resolveRenames(
   return { renamedTables, renamedColumns };
 }
 
+/** The constraint and index names used in a schema, which share a namespace. */
+function collectConstraintNames(
+  snapshot: Snapshot,
+  schema: string,
+): Set<string> {
+  const names = new Set<string>();
+  for (const table of Object.values(snapshot.tables)) {
+    if (table.schema !== schema) continue;
+    for (const name in table.indexes) names.add(name);
+    for (const name in table.checkConstraints) names.add(name);
+    for (const name in table.uniqueConstraints) names.add(name);
+    for (const name in table.foreignKeys) names.add(name);
+    if (table.primaryKeyConstraint) names.add(table.primaryKeyConstraint.name);
+  }
+  return names;
+}
+
+/**
+ * Gives the column-level constraints of `curr` the names they have in `prev`.
+ * PostgreSQL keeps a name when the table or column is renamed, so the default
+ * names in a schema snapshot can differ from those in the database.
+ */
+function keepConstraintNames(
+  prev: Snapshot,
+  curr: Snapshot,
+  renamedTables: RenamedTables,
+  renamedColumns: RenamedColumns,
+): void {
+  const prevKeys = Object.fromEntries(
+    Object.entries(renamedTables).map(([from, to]) => [to, from]),
+  );
+
+  for (const [key, table] of Object.entries(curr.tables)) {
+    const prevTable = prev.tables[prevKeys[key] ?? key];
+    const prevConstraints =
+      prevTable &&
+      renameConstraintColumns(prevTable, renamedColumns[key] ?? {});
+    const prevUniques = Object.values(prevConstraints?.uniqueConstraints ?? {});
+    const prevForeignKeys = Object.values(prevConstraints?.foreignKeys ?? {});
+
+    const uniques = Object.values(table.uniqueConstraints);
+    const foreignKeys = Object.values(table.foreignKeys);
+    table.uniqueConstraints = {};
+    table.foreignKeys = {};
+    // `schema.ts` can only name unique constraints of two or more columns
+    for (const unique of uniques) {
+      if (unique.columns.length > 1) {
+        table.uniqueConstraints[unique.name] = unique;
+      }
+    }
+
+    // A new constraint must not reuse a name that `down.ts` needs again
+    const taken = new Set([
+      ...collectConstraintNames(prev, table.schema),
+      ...collectConstraintNames(curr, table.schema),
+    ]);
+    const chooseName = (
+      prevName: string | undefined,
+      column: string,
+      suffix: ConstraintSuffix,
+    ): string => {
+      const name =
+        prevName ?? chooseFreeName(taken, table.name, column, suffix);
+      taken.add(name);
+      return name;
+    };
+
+    for (const unique of uniques) {
+      if (unique.columns.length > 1) continue;
+      const [column] = unique.columns;
+      const prevUnique = prevUniques.find(
+        ({ columns }) => columns.length === 1 && columns[0] === column,
+      );
+      const name = chooseName(prevUnique?.name, column, "key");
+      table.uniqueConstraints[name] = { ...unique, name };
+    }
+    for (const foreignKey of foreignKeys) {
+      const { column } = foreignKey;
+      const prevForeignKey = prevForeignKeys.find((fk) => fk.column === column);
+      const name = chooseName(prevForeignKey?.name, column, "fkey");
+      table.foreignKeys[name] = { ...foreignKey, name };
+    }
+  }
+}
+
 /** Whether `generate` would find nothing to write for the current schema. */
 export async function migrationsMatchSchema(
   migrationsDir: string,
@@ -499,6 +589,7 @@ export async function migrationsMatchSchema(
   const migrationState = await replayActiveMigrations(migrationsDir, graph);
   const exports = await import(resolve(dirname(configPath), schemaPath));
   const currentState = snapshot(Object.values(exports));
+  keepConstraintNames(migrationState, currentState, {}, {});
   return generateMigration(migrationState, currentState, "up") === null;
 }
 
@@ -572,6 +663,8 @@ export async function generate(options: GenerateOptions) {
     ssCurrent,
     options,
   );
+
+  keepConstraintNames(ssPrevious, ssCurrent, renamedTables, renamedColumns);
 
   // Read migration option defaults from the connector class (if any)
   const connectorMigrationOpts = getConnectorMigrationOptions(config);
@@ -899,8 +992,6 @@ export function generateMigration(
         generateAlterTableStmts(
           prev.tables[prevKey],
           currTable,
-          tableName,
-          curr,
           statements,
           renamedColumns[tableName],
           state,
@@ -918,7 +1009,7 @@ export function generateMigration(
       ];
       for (const [colName, col] of Object.entries(currTable.columns)) {
         tableBuilder.push(
-          `.column(${jsString(colName)}, ${jsTemplate(col.type)}, ${genDdlColumnOptions(col, state)})`,
+          `.column(${jsString(colName)}, ${jsTemplate(col.type)}, ${genDdlColumnOptions(currTable, colName, state)})`,
         );
       }
       for (const chk of Object.values(currTable.checkConstraints)) {
@@ -926,7 +1017,9 @@ export function generateMigration(
           `.check(${jsString(chk.name)}, ${jsTemplate(chk.sql)})`,
         );
       }
-      for (const uc of Object.values(currTable.uniqueConstraints ?? {})) {
+      for (const uc of Object.values(currTable.uniqueConstraints)) {
+        const column = columnConstraints(currTable, uc.columns[0]);
+        if (column.unique === uc) continue;
         const cols = uc.columns.map(jsString).join(", ");
         tableBuilder.push(`.uniqueConstraint(${jsString(uc.name)}, [${cols}])`);
       }
@@ -938,6 +1031,17 @@ export function generateMigration(
         );
       }
       statements.push(tableBuilder.join("\n"));
+
+      // Foreign keys that need an explicit name
+      const foreignKeys = Object.values(currTable.foreignKeys).filter(
+        (fk) => columnConstraints(currTable, fk.column).foreignKey !== fk,
+      );
+      if (foreignKeys.length > 0) {
+        const added = foreignKeys.map((fk) => genAddForeignKey(fk, state));
+        statements.push(
+          `ddl.alterTable(${jsString(currTable.schema)}, ${jsString(currTable.name)})\n${added.join("\n")}`,
+        );
+      }
 
       // Create indexes
       for (const idx of Object.values(currTable.indexes)) {
@@ -952,8 +1056,6 @@ export function generateMigration(
     generateAlterTableStmts(
       prevTable,
       currTable,
-      tableName,
-      curr,
       statements,
       renamedColumns[tableName],
       state,
@@ -1014,19 +1116,22 @@ function stringifyMigrationOpts(opts: MigrationOptions): string {
 }
 
 /**
- * Returns the unique and primary key constraints of a table as they are after
+ * Returns the key constraints and foreign keys of a table as they are after
  * its columns are renamed. PostgreSQL updates them on `RENAME COLUMN`.
  */
 function renameConstraintColumns(
   table: SnapshotTable,
   /** Mapping of old to new column names. */
   renames: Record<string, string>,
-): Pick<SnapshotTable, "uniqueConstraints" | "primaryKeyConstraint"> {
+): Pick<
+  SnapshotTable,
+  "uniqueConstraints" | "foreignKeys" | "primaryKeyConstraint"
+> {
+  const renamed = (name: string) =>
+    Object.hasOwn(renames, name) ? renames[name] : name;
   const rename = <T extends { columns: string[] }>(constraint: T): T => ({
     ...constraint,
-    columns: constraint.columns.map((name) =>
-      Object.hasOwn(renames, name) ? renames[name] : name,
-    ),
+    columns: constraint.columns.map(renamed),
   });
 
   return {
@@ -1034,6 +1139,12 @@ function renameConstraintColumns(
       Object.entries(table.uniqueConstraints).map(([name, constraint]) => [
         name,
         rename(constraint),
+      ]),
+    ),
+    foreignKeys: Object.fromEntries(
+      Object.entries(table.foreignKeys).map(([name, foreignKey]) => [
+        name,
+        { ...foreignKey, column: renamed(foreignKey.column) },
       ]),
     ),
     primaryKeyConstraint:
@@ -1048,8 +1159,6 @@ function renameConstraintColumns(
 function generateAlterTableStmts(
   prevTable: SnapshotTable,
   currTable: SnapshotTable,
-  tableName: string,
-  curr: Snapshot,
   statements: string[],
   columnRenames: Record<string, string> | undefined,
   state: GenerateState,
@@ -1097,7 +1206,7 @@ function generateAlterTableStmts(
     if (!prevCol && !renamedToCols.has(colName)) {
       // Truly new column
       alterStatements.push(
-        `.addColumn(${jsString(colName)}, ${jsTemplate(currCol.type)}, ${genDdlColumnOptions(currCol, state)})`,
+        `.addColumn(${jsString(colName)}, ${jsTemplate(currCol.type)}, ${genDdlColumnOptions(currTable, colName, state)})`,
       );
     } else if (prevCol) {
       // Existing or renamed column: check for type/constraint changes
@@ -1105,14 +1214,6 @@ function generateAlterTableStmts(
         alterStatements.push(
           `.alterColumnType(${jsString(colName)}, ${jsTemplate(currCol.type)})`,
         );
-      }
-      if (currCol.unique !== prevCol.unique) {
-        if (currCol.unique) {
-          alterStatements.push(`.addUnique(${jsString(colName)})`);
-        } else {
-          const constraintName = `${curr.tables[tableName]?.name ?? currTable.name}_${colName}_key`;
-          alterStatements.push(`.dropConstraint(${jsString(constraintName)})`);
-        }
       }
       if (currCol.notNull !== prevCol.notNull) {
         if (currCol.notNull) {
@@ -1128,23 +1229,6 @@ function generateAlterTableStmts(
           );
         } else {
           alterStatements.push(`.dropDefault(${jsString(colName)})`);
-        }
-      }
-      // Handle foreign key reference changes
-      const prevRefJson = JSON.stringify(prevCol.references ?? null);
-      const currRefJson = JSON.stringify(currCol.references ?? null);
-      if (prevRefJson !== currRefJson) {
-        if (prevCol.references) {
-          const constraintName = `${currTable.name}_${colName}_fkey`;
-          alterStatements.push(
-            `.dropForeignKey(${jsString(constraintName)}, ${jsString(colName)})`,
-          );
-        }
-        if (currCol.references) {
-          const constraintName = `${currTable.name}_${colName}_fkey`;
-          alterStatements.push(
-            `.addForeignKey(${jsString(constraintName)}, ${jsString(colName)}, ${genColumnReference(currCol.references, state)})`,
-          );
         }
       }
     }
@@ -1178,45 +1262,58 @@ function generateAlterTableStmts(
     columnRenames ?? {},
   );
 
-  // Drop removed/changed unique constraints
-  const prevUniqueConstraints = prevConstraints.uniqueConstraints;
-  const currUniqueConstraints = currTable.uniqueConstraints ?? {};
-
-  for (const ucName in prevUniqueConstraints) {
-    const prevUc = prevUniqueConstraints[ucName];
-    const currUc = currUniqueConstraints[ucName];
-
-    if (!currUc) {
-      droppedConstraints.push(`.dropConstraint(${jsString(ucName)})`);
-    } else {
-      const prevCols = prevUc.columns.join(",");
-      const currCols = currUc.columns.join(",");
-      if (prevCols !== currCols) {
-        droppedConstraints.push(`.dropConstraint(${jsString(ucName)})`);
-      }
-    }
+  // PostgreSQL drops these together with their column
+  const isDroppedColumn = (name: string) => !(name in currTable.columns);
+  // Constraints that `.addColumn()` already creates
+  const addedWithColumn = new Set<string>();
+  for (const colName in currTable.columns) {
+    if (colName in prevTable.columns || renamedToCols.has(colName)) continue;
+    const { unique, foreignKey } = columnConstraints(currTable, colName);
+    if (unique) addedWithColumn.add(unique.name);
+    if (foreignKey) addedWithColumn.add(foreignKey.name);
   }
 
-  // Create new/changed unique constraints
-  for (const ucName in currUniqueConstraints) {
-    const currUc = currUniqueConstraints[ucName];
-    const prevUc = prevUniqueConstraints[ucName];
+  // Unique constraints
+  const prevUniques = prevConstraints.uniqueConstraints;
+  const currUniques = currTable.uniqueConstraints;
+  const uniqueUnchanged = (name: string) =>
+    prevUniques[name]?.columns.join(",") ===
+    currUniques[name]?.columns.join(",");
 
-    if (!prevUc) {
-      const cols = currUc.columns.map(jsString).join(", ");
-      alterStatements.push(
-        `.addUniqueConstraint(${jsString(ucName)}, [${cols}])`,
-      );
-    } else {
-      const prevCols = prevUc.columns.join(",");
-      const currCols = currUc.columns.join(",");
-      if (prevCols !== currCols) {
-        const cols = currUc.columns.map(jsString).join(", ");
-        alterStatements.push(
-          `.addUniqueConstraint(${jsString(ucName)}, [${cols}])`,
-        );
-      }
-    }
+  for (const name in prevUniques) {
+    if (uniqueUnchanged(name)) continue;
+    if (prevUniques[name].columns.every(isDroppedColumn)) continue;
+    droppedConstraints.push(`.dropConstraint(${jsString(name)})`);
+  }
+  for (const name in currUniques) {
+    if (uniqueUnchanged(name) || addedWithColumn.has(name)) continue;
+    const { columns } = currUniques[name];
+    alterStatements.push(
+      columnConstraints(currTable, columns[0]).unique?.name === name
+        ? `.addUnique(${jsString(columns[0])})`
+        : `.addUniqueConstraint(${jsString(name)}, [${columns.map(jsString).join(", ")}])`,
+    );
+  }
+
+  // Foreign keys
+  const prevForeignKeys = prevConstraints.foreignKeys;
+  const currForeignKeys = currTable.foreignKeys;
+  const foreignKeyUnchanged = (name: string) =>
+    JSON.stringify(prevForeignKeys[name]) ===
+    JSON.stringify(currForeignKeys[name]);
+
+  for (const name in prevForeignKeys) {
+    if (foreignKeyUnchanged(name)) continue;
+    if (isDroppedColumn(prevForeignKeys[name].column)) continue;
+    // Runs before column renames, so it needs the previous column name
+    const { column } = prevTable.foreignKeys[name];
+    droppedConstraints.push(
+      `.dropForeignKey(${jsString(name)}, ${jsString(column)})`,
+    );
+  }
+  for (const name in currForeignKeys) {
+    if (foreignKeyUnchanged(name) || addedWithColumn.has(name)) continue;
+    alterStatements.push(genAddForeignKey(currForeignKeys[name], state));
   }
 
   // Handle primary key constraint changes
@@ -1294,17 +1391,59 @@ function indexesEqual(a: SnapshotTableIndex, b: SnapshotTableIndex): boolean {
   return true;
 }
 
-function genDdlColumnOptions(col: SnapshotColumn, state: GenerateState) {
+/** Whether a constraint has the name PostgreSQL gives it by default. */
+function hasDefaultName(
+  table: SnapshotTable,
+  name: string,
+  column: string,
+  suffix: ConstraintSuffix,
+): boolean {
+  return name === defaultConstraintName(table.name, column, suffix);
+}
+
+/** Finds the constraints of a column that need no explicit name. */
+function columnConstraints(table: SnapshotTable, column: string) {
+  return {
+    unique: Object.values(table.uniqueConstraints).find(
+      ({ name, columns }) =>
+        columns.length === 1 &&
+        columns[0] === column &&
+        hasDefaultName(table, name, column, "key"),
+    ),
+    foreignKey: Object.values(table.foreignKeys).find(
+      (foreignKey) =>
+        foreignKey.column === column &&
+        hasDefaultName(table, foreignKey.name, column, "fkey"),
+    ),
+  };
+}
+
+function genAddForeignKey(
+  { name, column, references }: SnapshotTableForeignKey,
+  state: GenerateState,
+): string {
+  return `.addForeignKey(${jsString(name)}, ${jsString(column)}, ${genColumnReference(references, state)})`;
+}
+
+function genDdlColumnOptions(
+  table: SnapshotTable,
+  colName: string,
+  state: GenerateState,
+) {
+  const col = table.columns[colName];
+  const { unique, foreignKey } = columnConstraints(table, colName);
   const opts: string[] = [];
   if (col.primaryKey) opts.push("primaryKey: true");
   if (col.notNull) opts.push("notNull: true");
-  if (col.unique) opts.push("unique: true");
+  if (unique) opts.push("unique: true");
   if (col.default !== undefined)
     opts.push(`default: ${jsTemplate(col.default)}`);
   if (col.generated) opts.push(`generated: ${jsString(col.generated)}`);
   if (col.as) opts.push(`as: ${jsTemplate(col.as)}`);
-  if (col.references) {
-    opts.push(`references: ${genColumnReference(col.references, state)}`);
+  if (foreignKey) {
+    opts.push(
+      `references: ${genColumnReference(foreignKey.references, state)}`,
+    );
   }
   return `{ ${opts.join(", ")} }`;
 }
@@ -1317,15 +1456,9 @@ function orderTables(
 
   const tablesDependencies: Record<string, string[]> = Object.fromEntries(
     Object.entries(tables).map(([tableName, table]) => {
-      const references = Object.values(table.columns)
-        .map((column) =>
-          column.references
-            ? `${column.references.schema}.${column.references.table}`
-            : undefined,
-        )
-        .filter(
-          (table) => table !== undefined && table !== tableName,
-        ) as string[];
+      const references = Object.values(table.foreignKeys)
+        .map(({ references }) => `${references.schema}.${references.table}`)
+        .filter((table) => table !== tableName);
       return [tableName, references];
     }),
   );

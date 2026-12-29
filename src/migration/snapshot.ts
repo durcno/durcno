@@ -2,6 +2,7 @@ import chalk from "chalk";
 import { IndexOn, type OnDeleteAction } from "../columns/common";
 import { check } from "../constraints/check";
 import { fk } from "../constraints/foreign-key";
+import { type ConstraintSuffix, chooseFreeName } from "../constraints/helpers";
 import { primaryKeyConstraint } from "../constraints/primary-key";
 import { uniqueConstraint } from "../constraints/unique";
 import { is } from "../entity";
@@ -49,14 +50,16 @@ export interface SnapshotTable {
   indexes: Record<string, SnapshotTableIndex>;
   /** CHECK constraints, keyed by constraint name. */
   checkConstraints: Record<string, SnapshotTableCheck>;
-  /** UNIQUE constraints (table-level), keyed by constraint name. */
+  /** UNIQUE constraints, including column-level ones, keyed by constraint name. */
   uniqueConstraints: Record<string, SnapshotTableUnique>;
+  /** FOREIGN KEY constraints, including column-level ones, keyed by constraint name. */
+  foreignKeys: Record<string, SnapshotTableForeignKey>;
   /** Composite PRIMARY KEY constraint, if defined. */
   primaryKeyConstraint?: SnapshotTablePrimaryKey;
 }
 
 /**
- * A foreign-key column reference used in {@link SnapshotColumn["references"]}.
+ * A foreign-key column reference used in {@link SnapshotTableForeignKey}.
  */
 export interface SnapshotColumnRef {
   /** Schema of the referenced table. */
@@ -79,16 +82,12 @@ export interface SnapshotColumn {
   notNull?: true;
   /** Whether the column is the table's primary key. */
   primaryKey?: true;
-  /** Whether the column has a `UNIQUE` constraint. */
-  unique?: true;
   /** The column's `DEFAULT` expression, as a raw SQL string. */
   default?: string;
   /** The `GENERATED` clause (e.g. `"ALWAYS"` or `"BY DEFAULT"`). */
   generated?: string;
   /** The `AS` expression for generated columns. */
   as?: string;
-  /** Foreign key reference, if this column references another table. */
-  references?: SnapshotColumnRef;
 }
 
 /**
@@ -169,7 +168,7 @@ export interface SnapshotTableCheck {
 }
 
 /**
- * Snapshot of a table-level UNIQUE constraint.
+ * Snapshot of a UNIQUE constraint.
  */
 export interface SnapshotTableUnique {
   /** The constraint name. */
@@ -178,6 +177,18 @@ export interface SnapshotTableUnique {
   table: string;
   /** Column names that form the unique key. */
   columns: string[];
+}
+
+/**
+ * Snapshot of a single-column FOREIGN KEY constraint.
+ */
+export interface SnapshotTableForeignKey {
+  /** The constraint name. */
+  name: string;
+  /** The column that holds the reference. */
+  column: string;
+  /** The referenced column. */
+  references: SnapshotColumnRef;
 }
 
 /**
@@ -203,6 +214,34 @@ export function createEmptySnapshot(): Snapshot {
     tables: {},
     sequences: {},
   };
+}
+
+/** The constraint and index names used in a schema, which share a namespace. */
+function collectConstraintNames(
+  snapshot: Snapshot,
+  schema: string,
+): Set<string> {
+  const names = new Set<string>();
+  for (const table of Object.values(snapshot.tables)) {
+    if (table.schema !== schema) continue;
+    for (const name in table.indexes) names.add(name);
+    for (const name in table.checkConstraints) names.add(name);
+    for (const name in table.uniqueConstraints) names.add(name);
+    for (const name in table.foreignKeys) names.add(name);
+    if (table.primaryKeyConstraint) names.add(table.primaryKeyConstraint.name);
+  }
+  return names;
+}
+
+/** The name PostgreSQL picks for a new unnamed constraint on a column. */
+export function chooseConstraintName(
+  snapshot: Snapshot,
+  table: SnapshotTable,
+  column: string,
+  suffix: ConstraintSuffix,
+): string {
+  const taken = collectConstraintNames(snapshot, table.schema);
+  return chooseFreeName(taken, table.name, column, suffix);
 }
 
 /**
@@ -236,7 +275,10 @@ export function snapshot(entities: unknown[]): Snapshot {
         indexes: {},
         checkConstraints: {},
         uniqueConstraints: {},
+        foreignKeys: {},
       };
+      const tableEntry = ss.tables[`${table._.schemaSql}.${table._.nameSql}`];
+      const columnReferences: Record<string, SnapshotColumnRef> = {};
       Object.entries(table._.columns).forEach(([_, col]) => {
         const {
           getReferencesCol: referencesCol,
@@ -248,35 +290,29 @@ export function snapshot(entities: unknown[]): Snapshot {
           type: col.sqlType,
           default: col.getDefaultSqlStr,
           primaryKey: col.isPrimaryKey || undefined,
-          references:
-            referencesCol !== null
-              ? {
-                  schema: referencesCol.table._.schemaSql,
-                  table: referencesCol.table._.nameSql,
-                  column: referencesCol.nameSql,
-                  ...(referencesOnDelete !== null && {
-                    onDelete: referencesOnDelete,
-                  }),
-                }
-              : undefined,
-          unique: col.isUnique || undefined,
           notNull: col.isNotNull || undefined,
           generated: col.getGenerated,
           as: col.getGeneratedAs,
         };
+        if (referencesCol !== null) {
+          columnReferences[col.nameSql] = {
+            schema: referencesCol.table._.schemaSql,
+            table: referencesCol.table._.nameSql,
+            column: referencesCol.nameSql,
+            ...(referencesOnDelete !== null && {
+              onDelete: referencesOnDelete,
+            }),
+          };
+        }
       });
       const tableFks =
         table._.extra.foreignKeys?.(table as StdTableWithColumns, fk) ?? [];
       for (const foreignKey of tableFks) {
         const srcCol = foreignKey._.getColumn();
         const refCol = foreignKey._.getReference();
-        const colEntry =
-          ss.tables[`${table._.schemaSql}.${table._.nameSql}`].columns[
-            srcCol.nameSql
-          ];
-        if (colEntry) {
+        if (srcCol.nameSql in tableEntry.columns) {
           const onDelete = foreignKey._.getOnDelete();
-          colEntry.references = {
+          columnReferences[srcCol.nameSql] = {
             schema: refCol.table._.schemaSql,
             table: refCol.table._.nameSql,
             column: refCol.nameSql,
@@ -376,6 +412,20 @@ export function snapshot(entities: unknown[]): Snapshot {
           table: table._.fullName,
           columns: pkConstraint.getColumns(),
         };
+      }
+      // Column-level constraints come last: they take the names that are free
+      for (const col of Object.values(table._.columns)) {
+        if (!col.isUnique) continue;
+        const name = chooseConstraintName(ss, tableEntry, col.nameSql, "key");
+        tableEntry.uniqueConstraints[name] = {
+          name,
+          table: table._.fullName,
+          columns: [col.nameSql],
+        };
+      }
+      for (const [column, references] of Object.entries(columnReferences)) {
+        const name = chooseConstraintName(ss, tableEntry, column, "fkey");
+        tableEntry.foreignKeys[name] = { name, column, references };
       }
     } else if (is(entity, Sequence)) {
       const seq = entity;

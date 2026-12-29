@@ -47,6 +47,7 @@ export {
   type SnapshotSequence,
   type SnapshotTable,
   type SnapshotTableCheck,
+  type SnapshotTableForeignKey,
   type SnapshotTableIndex,
   type SnapshotTablePrimaryKey,
   type SnapshotTableUnique,
