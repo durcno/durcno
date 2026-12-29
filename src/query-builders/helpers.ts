@@ -12,6 +12,18 @@ import type { Key, RawRow, Valueof } from "../types";
 import { getValuesRows, ValuesSource } from "../values";
 import type { AnyQuery } from "./query";
 
+/** Clauses tracked by a query so each is applied at most once. */
+export type QueryClause = "limit" | "offset";
+
+/**
+ * `this` type of a clause method. Accepts any query until `TClause`
+ * is in `TApplied`, then resolves to a message that fails the call.
+ */
+export type RequireUnapplied<
+  TApplied extends QueryClause,
+  TClause extends QueryClause,
+> = TClause extends TApplied ? `.${TClause}() is already set` : unknown;
+
 /** Replaces any driver value with `null` — used for `null` projections. */
 function toNull(): unknown {
   return null;

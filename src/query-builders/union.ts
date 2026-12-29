@@ -2,7 +2,11 @@ import type { QueryExecutor } from "../connectors/common";
 import { is } from "../entity";
 import type { RawRow, SelfOrArray } from "../types";
 import type { AnySelectableSource } from "../virtual-table";
-import type { SelectAliasesView } from "./helpers";
+import type {
+  QueryClause,
+  RequireUnapplied,
+  SelectAliasesView,
+} from "./helpers";
 import type { Order } from "./orderby-clause";
 import { type AnyArg, Arg } from "./prepare";
 import { type AnyQuery, Query } from "./query";
@@ -106,6 +110,7 @@ export class UnionQuery<
     string,
     AnySelectableSource
   >,
+  TApplied extends QueryClause = never,
 > extends QueryPromise<TRow[]> {
   /** Marks a union query for scalar-expression normalization. */
   readonly $isSelectQuery = true;
@@ -218,11 +223,15 @@ export class UnionQuery<
 
   /** Limits the number of rows returned by the combined result. */
   limit(
+    this: RequireUnapplied<TApplied, "limit">,
     limit: TPrepare extends true
       ? number | bigint | Arg<number> | Arg<bigint>
       : number | bigint,
-  ): Omit<this, "limit"> {
-    return new UnionQuery<TPrepare, TRow, TColumns>(
+  ): UnionQuery<TPrepare, TRow, TColumns, TApplied | "limit">;
+  limit(
+    limit: number | bigint | AnyArg,
+  ): UnionQuery<TPrepare, TRow, TColumns, TApplied | "limit"> {
+    return new UnionQuery(
       this.#$branches,
       this.#$columns,
       this.#$orderBy,
@@ -230,16 +239,20 @@ export class UnionQuery<
       this.#$offset,
       this.#$executor,
       this.#$prepare,
-    ) as unknown as Omit<this, "limit">;
+    );
   }
 
   /** Skips rows before returning the combined result. */
   offset(
+    this: RequireUnapplied<TApplied, "offset">,
     offset: TPrepare extends true
       ? number | bigint | Arg<number> | Arg<bigint>
       : number | bigint,
-  ): Omit<this, "offset"> {
-    return new UnionQuery<TPrepare, TRow, TColumns>(
+  ): UnionQuery<TPrepare, TRow, TColumns, TApplied | "offset">;
+  offset(
+    offset: number | bigint | AnyArg,
+  ): UnionQuery<TPrepare, TRow, TColumns, TApplied | "offset"> {
+    return new UnionQuery(
       this.#$branches,
       this.#$columns,
       this.#$orderBy,
@@ -247,7 +260,7 @@ export class UnionQuery<
       offset,
       this.#$executor,
       this.#$prepare,
-    ) as unknown as Omit<this, "offset">;
+    );
   }
 
   toQuery(parentQuery?: AnyQuery): Query<TRow[]> {

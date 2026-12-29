@@ -93,10 +93,15 @@ active
 const paginated = combined.limit(10).offset(5);
 Expect<Equal<Awaited<typeof paginated>, { id: bigint; username: string }[]>>();
 
-combined
-  .limit(10)
-  // @ts-expect-error - LIMIT is applied once
-  .limit(5);
+// @ts-expect-error - LIMIT is applied once
+combined.limit(10).limit(5);
+
+// The restriction holds across every later clause
+const _limitedUnion = paginated.orderBy(({ id }) => asc(id)).unionAll(everyone);
+// @ts-expect-error - LIMIT is already set
+_limitedUnion.limit(5);
+// @ts-expect-error - OFFSET is already set
+_limitedUnion.offset(5);
 
 // -----------------------------------------------------------------------------
 // Operand shape

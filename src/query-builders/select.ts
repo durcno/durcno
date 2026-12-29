@@ -53,6 +53,8 @@ import {
   buildStarRowsPlan,
   buildWithClause,
   type ProjectionRowsPlan,
+  type QueryClause,
+  type RequireUnapplied,
   type SelectAliasesView,
   type StarRowsPlan,
 } from "./helpers";
@@ -904,6 +906,7 @@ export class SelectQuery<
         TPrepare
       >
     | undefined = undefined,
+  TApplied extends QueryClause = never,
   TReturn = (TSelects extends Record<string, unknown>
     ? {
         [K in keyof TSelects]: InferSelectValue<TSelects[K]>;
@@ -1031,7 +1034,22 @@ export class SelectQuery<
       AllViewColumns<TTSchema, TTName, TColumns, TJoins>,
       TPrepare
     >,
-  ) {
+  ): SelectQuery<
+    TTSchema,
+    TTName,
+    TColumns,
+    TPrepare,
+    TJoins,
+    TSelects,
+    FilterExpression<
+      AllViewColumns<TTSchema, TTName, TColumns, TJoins>,
+      TPrepare
+    >,
+    TOrderBy,
+    TGroupBy,
+    THaving,
+    TApplied
+  > {
     const filter = callback(this.#getView());
     return new SelectQuery(
       this.#table,
@@ -1065,7 +1083,19 @@ export class SelectQuery<
       view: ColumnsView<TTSchema, TTName, TColumns, TJoins>,
       selects: SelectAliasesView<TSelects>,
     ) => TOrderBys,
-  ) {
+  ): SelectQuery<
+    TTSchema,
+    TTName,
+    TColumns,
+    TPrepare,
+    TJoins,
+    TSelects,
+    TWhere,
+    TOrderBys,
+    TGroupBy,
+    THaving,
+    TApplied
+  > {
     const orderBy = callback(this.#getView(), this.#getSelectAliases());
     return new SelectQuery(
       this.#table,
@@ -1166,11 +1196,40 @@ export class SelectQuery<
     ) as unknown as Omit<this, "having" | LockMethods>;
   }
 
+  /** Limits the number of rows returned. Can be set once. */
   limit(
+    this: RequireUnapplied<TApplied, "limit">,
     limit: TPrepare extends true
       ? number | bigint | Arg<number> | Arg<bigint>
       : number | bigint,
-  ) {
+  ): SelectQuery<
+    TTSchema,
+    TTName,
+    TColumns,
+    TPrepare,
+    TJoins,
+    TSelects,
+    TWhere,
+    TOrderBy,
+    TGroupBy,
+    THaving,
+    TApplied | "limit"
+  >;
+  limit(
+    limit: number | bigint | AnyArg,
+  ): SelectQuery<
+    TTSchema,
+    TTName,
+    TColumns,
+    TPrepare,
+    TJoins,
+    TSelects,
+    TWhere,
+    TOrderBy,
+    TGroupBy,
+    THaving,
+    TApplied | "limit"
+  > {
     return new SelectQuery(
       this.#table,
       this.#$joins,
@@ -1187,14 +1246,43 @@ export class SelectQuery<
       this.#prepare,
       this.#$ctes,
       this.#cachedView,
-    ) as unknown as Omit<this, "limit">;
+    );
   }
 
+  /** Skips rows before returning the result. Can be set once. */
   offset(
+    this: RequireUnapplied<TApplied, "offset">,
     offset: TPrepare extends true
       ? number | bigint | Arg<number> | Arg<bigint>
       : number | bigint,
-  ) {
+  ): SelectQuery<
+    TTSchema,
+    TTName,
+    TColumns,
+    TPrepare,
+    TJoins,
+    TSelects,
+    TWhere,
+    TOrderBy,
+    TGroupBy,
+    THaving,
+    TApplied | "offset"
+  >;
+  offset(
+    offset: number | bigint | AnyArg,
+  ): SelectQuery<
+    TTSchema,
+    TTName,
+    TColumns,
+    TPrepare,
+    TJoins,
+    TSelects,
+    TWhere,
+    TOrderBy,
+    TGroupBy,
+    THaving,
+    TApplied | "offset"
+  > {
     return new SelectQuery(
       this.#table,
       this.#$joins,
@@ -1211,7 +1299,7 @@ export class SelectQuery<
       this.#prepare,
       this.#$ctes,
       this.#cachedView,
-    ) as unknown as Omit<this, "offset">;
+    );
   }
 
   /**

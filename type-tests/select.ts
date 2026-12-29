@@ -234,3 +234,37 @@ db.from(Users)
   // @ts-expect-error - columns from another table
   .distinctOn(() => Posts.title)
   .select("*");
+
+// -----------------------------------------------------------------------------
+// limit() / offset()
+// -----------------------------------------------------------------------------
+
+const _idsQuery = db.from(Users).select(() => ({ id: Users.id }));
+
+const _pagedQuery = _idsQuery.limit(1).offset(1);
+Expect<Equal<Awaited<typeof _pagedQuery>, { id: bigint }[]>>();
+// @ts-expect-error - limit is already set
+_pagedQuery.limit(2);
+// @ts-expect-error - offset is already set
+_pagedQuery.offset(2);
+
+// The restriction holds across every later clause
+const _limitThenClauses = _idsQuery
+  .limit(1)
+  .where(() => eq(Users.id, 1n))
+  .orderBy(() => asc(Users.id));
+// @ts-expect-error - limit is already set
+_limitThenClauses.limit(2);
+_limitThenClauses.offset(1);
+
+const _limitThenGroupBy = _idsQuery.limit(1).groupBy(() => [Users.id]);
+// @ts-expect-error - limit is already set
+_limitThenGroupBy.limit(2);
+
+const _limitThenLock = _idsQuery.limit(1).forUpdate();
+// @ts-expect-error - limit is already set
+_limitThenLock.limit(2);
+
+// A limited query is still a `SelectQuery`, so it can be reassigned
+let _reassigned = _idsQuery;
+_reassigned = _idsQuery.limit(1);
