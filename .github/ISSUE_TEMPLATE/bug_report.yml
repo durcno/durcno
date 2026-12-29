@@ -163,7 +163,7 @@ body:
     id: pg-version
     attributes:
       label: PostgreSQL Version
-      description: Which PostgreSQL version are you using? (Durcno requires PostgreSQL 14+)
+      description: Which PostgreSQL version are you using? (Durcno requires PostgreSQL 15+)
       placeholder: e.g., 18.2
     validations:
       required: true

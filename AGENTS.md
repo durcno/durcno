@@ -2,7 +2,7 @@
 
 **Durcno** is a PostgreSQL query builder and migration manager for TypeScript. It is not built on Drizzle; it has its own patterns and conventions.
 
-TypeScript · pnpm · PostgreSQL >=14 · Node >=26.13 · Apache-2.0
+TypeScript · pnpm · PostgreSQL >=15 · Node >=26.13 · Apache-2.0
 Repository: `github.com/durcno/durcno` · Docs: https://durcno.dev
 
 ## Core Principles

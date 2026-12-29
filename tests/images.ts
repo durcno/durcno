@@ -1,5 +1,4 @@
 export const images = {
-  "postgres:14-alpine": "postgres:14-alpine",
   "postgres:15-alpine": "postgres:15-alpine",
   "postgres:16-alpine": "postgres:16-alpine",
   "postgres:17-alpine": "postgres:17-alpine",

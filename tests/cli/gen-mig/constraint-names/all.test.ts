@@ -60,7 +60,7 @@ describe("durcno generate - constraint names", () => {
     const client = new pg.Client(target.connectionString);
     await client.connect();
     const { rows } = await client.query(
-      `SELECT c.conname, a.attname || ' ' || c.contype || c.confdeltype AS definition
+      `SELECT c.conname, a.attname || ' ' || c.contype::text || c.confdeltype::text AS definition
        FROM pg_constraint c
        JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
        WHERE c.contype IN ('u', 'f')

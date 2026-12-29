@@ -13,8 +13,8 @@
     alt="Node.js 26.13+"
   />
   <img
-    src="https://img.shields.io/badge/PostgreSQL-14%2B-336791?style=flat&logo=postgresql&logoColor=white"
-    alt="PostgreSQL 14+"
+    src="https://img.shields.io/badge/PostgreSQL-15%2B-336791?style=flat&logo=postgresql&logoColor=white"
+    alt="PostgreSQL 15+"
   />
   <img
     src="https://img.shields.io/badge/License-Apache%202.0-blue?style=flat"
