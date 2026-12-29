@@ -235,6 +235,18 @@ function dropSnapshotColumnConstraints(
   }
 }
 
+/** Finds the foreign keys that point to a table, from any table. */
+function referencesTo(
+  snapshot: Snapshot,
+  schema: string,
+  table: string,
+): SnapshotColumnRef[] {
+  return Object.values(snapshot.tables)
+    .flatMap(({ foreignKeys }) => Object.values(foreignKeys))
+    .map(({ references }) => references)
+    .filter((ref) => ref.schema === schema && ref.table === table);
+}
+
 /** Renames a constraint of any kind. */
 function renameSnapshotConstraint(
   table: SnapshotTable,
@@ -566,6 +578,10 @@ export class RenameTableStatement extends DDLStatement {
     const newKey = `${this.schema}.${this.newName}`;
     const table = snapshot.tables[oldKey];
     if (!table) return;
+    // PostgreSQL updates the foreign keys that point to the table
+    for (const ref of referencesTo(snapshot, this.schema, this.oldName)) {
+      ref.table = this.newName;
+    }
     table.name = this.newName;
     snapshot.tables[newKey] = table;
     delete snapshot.tables[oldKey];
@@ -982,6 +998,11 @@ export class AlterTableBuilder extends DDLStatement {
             for (const foreignKey of Object.values(table.foreignKeys)) {
               if (foreignKey.column === action.oldName) {
                 foreignKey.column = action.newName;
+              }
+            }
+            for (const ref of referencesTo(snapshot, this.schema, this.name)) {
+              if (ref.column === action.oldName) {
+                ref.column = camelToSnake(action.newName);
               }
             }
           }

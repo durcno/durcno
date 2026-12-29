@@ -979,6 +979,12 @@ export function generateMigration(
   }
 
   // Create/modify tables
+  const prevTables = renameReferences(
+    prev.tables,
+    renamedTables,
+    renamedColumns,
+    curr.tables,
+  );
   for (const tableName of Object.keys(orderTables(curr.tables, "depsFirst"))) {
     const currTable = curr.tables[tableName];
 
@@ -991,7 +997,7 @@ export function generateMigration(
       if (prevKey) {
         // Still need to handle column changes within the renamed table
         generateAlterTableStmts(
-          prev.tables[prevKey],
+          prevTables[prevKey],
           currTable,
           statements,
           renamedColumns[tableName],
@@ -1001,7 +1007,7 @@ export function generateMigration(
       continue;
     }
 
-    const prevTable = prev.tables[tableName];
+    const prevTable = prevTables[tableName];
 
     if (!prevTable) {
       // Create new table
@@ -1181,6 +1187,49 @@ function renameConstraintColumns(
     primaryKeyConstraint:
       table.primaryKeyConstraint && rename(table.primaryKeyConstraint),
   };
+}
+
+/**
+ * Returns the tables with foreign keys that point to the new names of renamed
+ * tables and columns. PostgreSQL updates them on `RENAME`.
+ */
+function renameReferences(
+  tables: Snapshot["tables"],
+  renamedTables: RenamedTables,
+  renamedColumns: RenamedColumns,
+  /** The tables after the renames. */
+  currTables: Snapshot["tables"],
+): Snapshot["tables"] {
+  const renameReference = (ref: SnapshotColumnRef): SnapshotColumnRef => {
+    const key = `${ref.schema}.${ref.table}`;
+    const newKey = renamedTables[key] ?? key;
+    const columns = renamedColumns[newKey] ?? {};
+    return {
+      ...ref,
+      table: currTables[newKey]?.name ?? ref.table,
+      column: Object.hasOwn(columns, ref.column)
+        ? (columns[ref.column] as SnapshotColumnRef["column"])
+        : ref.column,
+    };
+  };
+
+  return Object.fromEntries(
+    Object.entries(tables).map(([key, table]) => [
+      key,
+      {
+        ...table,
+        foreignKeys: Object.fromEntries(
+          Object.entries(table.foreignKeys).map(([name, foreignKey]) => [
+            name,
+            {
+              ...foreignKey,
+              references: renameReference(foreignKey.references),
+            },
+          ]),
+        ),
+      },
+    ]),
+  );
 }
 
 /**
