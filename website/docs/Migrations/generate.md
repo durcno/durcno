@@ -49,6 +49,8 @@ npm exec durcno generate --yes
 
 Rename flags also work in an interactive terminal; only the remaining ambiguous pairs are prompted.
 
+A rename also [renames the default-named constraints](../Schema/constraints#constraint-naming) of the table or column.
+
 ## What it produces
 
 After running the command you should see a new folder in your configured `out` directory (commonly `migrations/`) that contains:

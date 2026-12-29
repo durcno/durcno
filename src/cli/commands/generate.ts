@@ -511,12 +511,17 @@ function collectConstraintNames(
   return names;
 }
 
+/** Whether a name ends like a default one: `_key`, `_key1` and so on. */
+function isDefaultLikeName(name: string, suffix: ConstraintSuffix): boolean {
+  return new RegExp(`_${suffix}\\d*$`).test(name);
+}
+
 /**
- * Gives the column-level constraints of `curr` the names they have in `prev`.
- * PostgreSQL keeps a name when the table or column is renamed, so the default
- * names in a schema snapshot can differ from those in the database.
+ * Names the column-level constraints of `curr`. Existing ones keep their name
+ * from `prev`, which can differ from the default after an old rename. When the
+ * table or column is renamed now, default names follow and custom names stay.
  */
-function keepConstraintNames(
+function assignConstraintNames(
   prev: Snapshot,
   curr: Snapshot,
   renamedTables: RenamedTables,
@@ -534,6 +539,8 @@ function keepConstraintNames(
     const prevUniques = Object.values(prevConstraints?.uniqueConstraints ?? {});
     const prevForeignKeys = Object.values(prevConstraints?.foreignKeys ?? {});
 
+    const renamedTo = new Set(Object.values(renamedColumns[key] ?? {}));
+
     const uniques = Object.values(table.uniqueConstraints);
     const foreignKeys = Object.values(table.foreignKeys);
     table.uniqueConstraints = {};
@@ -545,7 +552,7 @@ function keepConstraintNames(
       }
     }
 
-    // A new constraint must not reuse a name that `down.ts` needs again
+    // Names from `prev` stay taken, so none can collide in `up.ts` or `down.ts`
     const taken = new Set([
       ...collectConstraintNames(prev, table.schema),
       ...collectConstraintNames(curr, table.schema),
@@ -555,8 +562,14 @@ function keepConstraintNames(
       column: string,
       suffix: ConstraintSuffix,
     ): string => {
-      const name =
-        prevName ?? chooseFreeName(taken, table.name, column, suffix);
+      const isRenamed = prevTable?.name !== table.name || renamedTo.has(column);
+      if (prevName && !(isRenamed && isDefaultLikeName(prevName, suffix))) {
+        return prevName;
+      }
+      // The constraint may keep its own name if that is the new default
+      if (prevName) taken.delete(prevName);
+      const name = chooseFreeName(taken, table.name, column, suffix);
+      if (prevName) taken.add(prevName);
       taken.add(name);
       return name;
     };
@@ -589,7 +602,7 @@ export async function migrationsMatchSchema(
   const migrationState = await replayActiveMigrations(migrationsDir, graph);
   const exports = await import(resolve(dirname(configPath), schemaPath));
   const currentState = snapshot(Object.values(exports));
-  keepConstraintNames(migrationState, currentState, {}, {});
+  assignConstraintNames(migrationState, currentState, {}, {});
   return generateMigration(migrationState, currentState, "up") === null;
 }
 
@@ -664,7 +677,7 @@ export async function generate(options: GenerateOptions) {
     options,
   );
 
-  keepConstraintNames(ssPrevious, ssCurrent, renamedTables, renamedColumns);
+  assignConstraintNames(ssPrevious, ssCurrent, renamedTables, renamedColumns);
 
   // Read migration option defaults from the connector class (if any)
   const connectorMigrationOpts = getConnectorMigrationOptions(config);
@@ -1153,6 +1166,28 @@ function renameConstraintColumns(
 }
 
 /**
+ * Pairs constraints that differ only in their name, as a mapping of old to new
+ * names. Expects columns to be compared under their new names.
+ */
+function findConstraintRenames<T>(
+  prev: Record<string, T>,
+  curr: Record<string, T>,
+  /** Describes a constraint without its name. */
+  describe: (constraint: T) => string,
+): Map<string, string> {
+  const renames = new Map<string, string>();
+  const added = Object.keys(curr).filter((name) => !(name in prev));
+  for (const name in prev) {
+    if (name in curr) continue;
+    const index = added.findIndex(
+      (newName) => describe(curr[newName]) === describe(prev[name]),
+    );
+    if (index !== -1) renames.set(name, added.splice(index, 1)[0]);
+  }
+  return renames;
+}
+
+/**
  * Generates ALTER TABLE statements for column changes between prev and curr table snapshots.
  * Handles column renames, drops, additions, and modifications.
  */
@@ -1165,6 +1200,7 @@ function generateAlterTableStmts(
 ): void {
   // Kept apart so they run before column drops, which remove constraints too
   const droppedConstraints: string[] = [];
+  const renames: string[] = [];
   const alterStatements: string[] = [];
 
   // Build sets for renamed columns
@@ -1178,9 +1214,7 @@ function generateAlterTableStmts(
   // Rename columns
   if (columnRenames) {
     for (const [oldCol, newCol] of Object.entries(columnRenames)) {
-      alterStatements.push(
-        `.renameColumn(${jsString(oldCol)}, ${jsString(newCol)})`,
-      );
+      renames.push(`.renameColumn(${jsString(oldCol)}, ${jsString(newCol)})`);
     }
   }
 
@@ -1273,20 +1307,42 @@ function generateAlterTableStmts(
     if (foreignKey) addedWithColumn.add(foreignKey.name);
   }
 
-  // Unique constraints
   const prevUniques = prevConstraints.uniqueConstraints;
   const currUniques = currTable.uniqueConstraints;
+  const prevForeignKeys = prevConstraints.foreignKeys;
+  const currForeignKeys = currTable.foreignKeys;
+
+  // Constraints that only got another name
+  const constraintRenames = new Map([
+    ...findConstraintRenames(prevUniques, currUniques, ({ columns }) =>
+      columns.join(","),
+    ),
+    ...findConstraintRenames(
+      prevForeignKeys,
+      currForeignKeys,
+      ({ column, references }) => JSON.stringify([column, references]),
+    ),
+  ]);
+  const renamedConstraints = new Set(constraintRenames.values());
+  for (const [oldName, newName] of constraintRenames) {
+    renames.push(
+      `.renameConstraint(${jsString(oldName)}, ${jsString(newName)})`,
+    );
+  }
+
+  // Unique constraints
   const uniqueUnchanged = (name: string) =>
     prevUniques[name]?.columns.join(",") ===
     currUniques[name]?.columns.join(",");
 
   for (const name in prevUniques) {
-    if (uniqueUnchanged(name)) continue;
+    if (uniqueUnchanged(name) || constraintRenames.has(name)) continue;
     if (prevUniques[name].columns.every(isDroppedColumn)) continue;
     droppedConstraints.push(`.dropConstraint(${jsString(name)})`);
   }
   for (const name in currUniques) {
     if (uniqueUnchanged(name) || addedWithColumn.has(name)) continue;
+    if (renamedConstraints.has(name)) continue;
     const { columns } = currUniques[name];
     alterStatements.push(
       columnConstraints(currTable, columns[0]).unique?.name === name
@@ -1296,14 +1352,12 @@ function generateAlterTableStmts(
   }
 
   // Foreign keys
-  const prevForeignKeys = prevConstraints.foreignKeys;
-  const currForeignKeys = currTable.foreignKeys;
   const foreignKeyUnchanged = (name: string) =>
     JSON.stringify(prevForeignKeys[name]) ===
     JSON.stringify(currForeignKeys[name]);
 
   for (const name in prevForeignKeys) {
-    if (foreignKeyUnchanged(name)) continue;
+    if (foreignKeyUnchanged(name) || constraintRenames.has(name)) continue;
     if (isDroppedColumn(prevForeignKeys[name].column)) continue;
     // Runs before column renames, so it needs the previous column name
     const { column } = prevTable.foreignKeys[name];
@@ -1313,6 +1367,7 @@ function generateAlterTableStmts(
   }
   for (const name in currForeignKeys) {
     if (foreignKeyUnchanged(name) || addedWithColumn.has(name)) continue;
+    if (renamedConstraints.has(name)) continue;
     alterStatements.push(genAddForeignKey(currForeignKeys[name], state));
   }
 
@@ -1348,7 +1403,7 @@ function generateAlterTableStmts(
     }
   }
 
-  alterStatements.unshift(...droppedConstraints);
+  alterStatements.unshift(...droppedConstraints, ...renames);
   if (alterStatements.length > 0) {
     statements.push(
       `ddl.alterTable(${jsString(currTable.schema)}, ${jsString(currTable.name)})\n${alterStatements.join("\n")}`,

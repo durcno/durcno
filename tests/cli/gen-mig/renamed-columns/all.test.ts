@@ -130,4 +130,21 @@ describe("durcno generate - renamed columns with constraints", () => {
       changed,
     );
   });
+
+  it("[stage 4] should rename a constraint that only got another name", async () => {
+    run(3, ["migrate"]);
+    const { oids } = await getConstraints();
+
+    run(4, ["generate"]);
+    run(4, ["migrate"]);
+    const { unique_items_name_and_sku: definition, ...others } = changed;
+    expect(await getConstraints()).toEqual({
+      oids: {
+        pk_items: oids.pk_items,
+        unique_items_reference: oids.unique_items_name_and_sku,
+      },
+      definitions: { ...others, unique_items_reference: definition },
+    });
+    expect(run(4, ["generate"])).toContain("No changes detected");
+  });
 });

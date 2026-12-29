@@ -485,6 +485,8 @@ Run `generate` after every schema change, review the generated `up.ts` and `down
 
 When `generate` sees a dropped plus added table or column, it cannot tell a rename from a drop and create. In a non-interactive run (CI, scripts, agents) it exits with code `1` and prints the matching flags. Pass repeatable `--rename-table old=new` / `--rename-column table.old=new` flags, or `--yes` to accept drop and create.
 
+A rename also renames the column-level `unique` and foreign key constraints (`users_email_key` becomes `users_mail_key`). Update code that uses those names, such as `ON CONFLICT ON CONSTRAINT`.
+
 ### Squashing
 
 `squash` only writes files: it adds one new migration and keeps the original folders. On the next `migrate`, a fresh database runs the squash, a database that already applied the range records it without running its SQL, and a partially applied one finishes the remaining originals first.

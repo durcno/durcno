@@ -37,6 +37,11 @@ ddl
     col("public", "users", "id").onDelete("CASCADE"),
   );
 
+ddl
+  .alterTable("public", "posts")
+  .renameColumn("name", "title")
+  .renameConstraint("posts_name_key", "posts_title_key");
+
 // @ts-expect-error: unsupported ON DELETE action
 col("public", "users", "id").onDelete("INVALID");
 

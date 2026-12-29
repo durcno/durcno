@@ -235,6 +235,30 @@ function dropSnapshotColumnConstraints(
   }
 }
 
+/** Renames a constraint of any kind. */
+function renameSnapshotConstraint(
+  table: SnapshotTable,
+  oldName: string,
+  newName: string,
+): void {
+  if (table.primaryKeyConstraint?.name === oldName) {
+    table.primaryKeyConstraint.name = newName;
+    return;
+  }
+  for (const constraints of [
+    table.checkConstraints,
+    table.uniqueConstraints,
+    table.foreignKeys,
+  ] as Record<string, { name: string }>[]) {
+    const constraint = constraints[oldName];
+    if (constraint) {
+      delete constraints[oldName];
+      constraints[newName] = { ...constraint, name: newName };
+      return;
+    }
+  }
+}
+
 /** Removes a constraint of any kind by its name. */
 function dropSnapshotConstraint(table: SnapshotTable, name: string): void {
   if (table.primaryKeyConstraint?.name === name) {
@@ -552,6 +576,7 @@ type AlterTableAction =
   | { type: "addColumn"; name: string; colType: string; options: ColumnOptions }
   | { type: "dropColumn"; name: string }
   | { type: "renameColumn"; oldName: string; newName: string }
+  | { type: "renameConstraint"; oldName: string; newName: string }
   | { type: "alterColumnType"; name: string; newType: string }
   | { type: "addUnique"; column: string }
   | { type: "dropConstraint"; name: string }
@@ -648,6 +673,19 @@ export class AlterTableBuilder extends DDLStatement {
    */
   renameColumn(oldName: string, newName: string): this {
     this.actions.push({ type: "renameColumn", oldName, newName });
+    return this;
+  }
+
+  /**
+   * Rename a constraint. The index behind a unique or primary key constraint
+   * is renamed with it.
+   *
+   * @param oldName - The current constraint name.
+   * @param newName - The new constraint name.
+   * @returns `this` for chaining.
+   */
+  renameConstraint(oldName: string, newName: string): this {
+    this.actions.push({ type: "renameConstraint", oldName, newName });
     return this;
   }
 
@@ -826,6 +864,11 @@ export class AlterTableBuilder extends DDLStatement {
             `ALTER TABLE ${relation} RENAME COLUMN "${action.oldName}" TO "${action.newName}";`,
           );
           break;
+        case "renameConstraint":
+          statements.push(
+            `ALTER TABLE ${relation} RENAME CONSTRAINT ${constraintIdentifier(action.oldName)} TO ${constraintIdentifier(action.newName)};`,
+          );
+          break;
         case "alterColumnType":
           statements.push(
             `ALTER TABLE ${relation} ALTER COLUMN "${action.name}" TYPE ${action.newType};`,
@@ -944,6 +987,9 @@ export class AlterTableBuilder extends DDLStatement {
           }
           break;
         }
+        case "renameConstraint":
+          renameSnapshotConstraint(table, action.oldName, action.newName);
+          break;
         case "alterColumnType":
           if (table.columns[action.name]) {
             table.columns[action.name].type = action.newType;

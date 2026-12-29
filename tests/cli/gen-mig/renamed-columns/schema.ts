@@ -6,6 +6,7 @@ export { Migrations };
 // - Stage 1: a primary key and a unique constraint over two columns each
 // - Stage 2: item_id renamed to product_id, sku renamed to code
 // - Stage 3: code renamed to reference, and tenant_id added to the unique constraint
+// - Stage 4: the unique constraint renamed
 
 const stage = Number(process.env.STAGE ?? 1);
 
@@ -16,7 +17,8 @@ const shared = {
   name: varchar({ length: 100, notNull }),
 };
 
-const UNIQUE_NAME = "unique_items_name_and_sku";
+const UNIQUE_NAME =
+  stage < 4 ? "unique_items_name_and_sku" : "unique_items_reference";
 
 export const Items =
   stage === 1
