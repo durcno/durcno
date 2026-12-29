@@ -104,6 +104,79 @@ export class CreateSequenceStatement extends DDLStatement {
 }
 
 /**
+ * Change the options of an existing sequence.
+ *
+ * `options` is the complete new definition, as in {@link createSequence}: an
+ * omitted option is reset to its PostgreSQL default.
+ *
+ * @param schema - The schema the sequence belongs to.
+ * @param name - The sequence name.
+ * @param options - The new sequence configuration.
+ * @returns An {@link AlterSequenceStatement}.
+ */
+export function alterSequence(
+  schema: string,
+  name: string,
+  options?: SequenceOptions,
+): AlterSequenceStatement {
+  return new AlterSequenceStatement(schema, name, options);
+}
+
+/**
+ * DDL statement that replaces the options of an existing PostgreSQL sequence.
+ *
+ * The current value is kept: a new `startWith` only applies after a restart.
+ *
+ * @example
+ * ```typescript
+ * ddl.alterSequence('public', 'orderSeq', { increment: 2 });
+ * // ALTER SEQUENCE "public"."order_seq" INCREMENT BY 2 NO MINVALUE NO MAXVALUE START WITH 1 CACHE 1 NO CYCLE;
+ * ```
+ */
+export class AlterSequenceStatement extends DDLStatement {
+  readonly type = "alterSequence" as const;
+  private readonly schema: SnakeCase;
+  private readonly name: SnakeCase;
+  private readonly options: SequenceOptions;
+
+  /**
+   * @param schema - The schema the sequence belongs to.
+   * @param name - The sequence name.
+   * @param options - The new sequence configuration.
+   */
+  constructor(schema: string, name: string, options: SequenceOptions = {}) {
+    super();
+    this.schema = camelToSnake(schema);
+    this.name = camelToSnake(name);
+    this.options = options;
+  }
+
+  toSQL(): string {
+    const {
+      increment = 1,
+      minValue,
+      maxValue,
+      cycle,
+      cache = 1,
+    } = this.options;
+    // PostgreSQL starts at the lower bound, or the upper one when descending.
+    const defaultStart = increment < 0 ? (maxValue ?? -1) : (minValue ?? 1);
+    const startWith = this.options.startWith ?? defaultStart;
+    const min = minValue === undefined ? "NO MINVALUE" : `MINVALUE ${minValue}`;
+    const max = maxValue === undefined ? "NO MAXVALUE" : `MAXVALUE ${maxValue}`;
+    return `ALTER SEQUENCE "${this.schema}"."${this.name}" INCREMENT BY ${increment} ${min} ${max} START WITH ${startWith} CACHE ${cache} ${cycle ? "CYCLE" : "NO CYCLE"};`;
+  }
+
+  applyToSnapshot(snapshot: Snapshot): void {
+    snapshot.sequences[`${this.schema}.${this.name}`] = {
+      schema: this.schema,
+      name: this.name,
+      ...this.options,
+    };
+  }
+}
+
+/**
  * Drop a sequence.
  *
  * @param schema - The schema the sequence belongs to.

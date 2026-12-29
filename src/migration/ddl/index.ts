@@ -27,7 +27,7 @@ import {
   dropSchema,
   dropSchemaIfExists,
 } from "./schema";
-import { createSequence, dropSequence } from "./sequence";
+import { alterSequence, createSequence, dropSequence } from "./sequence";
 import { alterTable, createTable, dropTable, renameTable } from "./table";
 import { alterType, createType, dropType } from "./types";
 
@@ -58,6 +58,7 @@ export const ddl = {
   dropType,
   alterType,
   createSequence,
+  alterSequence,
   dropSequence,
   createTable,
   dropTable,

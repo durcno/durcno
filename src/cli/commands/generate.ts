@@ -11,6 +11,7 @@ import {
 import type {
   Snapshot,
   SnapshotColumnRef,
+  SnapshotSequence,
   SnapshotTable,
   SnapshotTableForeignKey,
   SnapshotTableIndex,
@@ -966,27 +967,14 @@ export function generateMigration(
     }
   }
 
-  // Create sequences
+  // Create/modify sequences
   for (const seqName in curr.sequences) {
-    if (!prev.sequences[seqName]) {
-      const seq = curr.sequences[seqName];
-      const opts: string[] = [];
-      if (seq.startWith !== undefined) opts.push(`startWith: ${seq.startWith}`);
-      if (seq.increment !== undefined) opts.push(`increment: ${seq.increment}`);
-      if (seq.minValue !== undefined) opts.push(`minValue: ${seq.minValue}`);
-      if (seq.maxValue !== undefined) opts.push(`maxValue: ${seq.maxValue}`);
-      if (seq.cycle) opts.push(`cycle: true`);
-      if (seq.cache !== undefined) opts.push(`cache: ${seq.cache}`);
-
-      if (opts.length > 0) {
-        statements.push(
-          `ddl.createSequence(${jsString(seq.schema)}, ${jsString(seq.name)}, { ${opts.join(", ")} })`,
-        );
-      } else {
-        statements.push(
-          `ddl.createSequence(${jsString(seq.schema)}, ${jsString(seq.name)})`,
-        );
-      }
+    const seq = curr.sequences[seqName];
+    const prevSeq = prev.sequences[seqName];
+    if (!prevSeq) {
+      statements.push(genSequenceStatement("createSequence", seq));
+    } else if (!sequencesEqual(prevSeq, seq)) {
+      statements.push(genSequenceStatement("alterSequence", seq));
     }
   }
 
@@ -1126,6 +1114,36 @@ function stringifyMigrationOpts(opts: MigrationOptions): string {
   }
 
   return `{\n${lines.join("\n")}\n}`;
+}
+
+/** Serializes a sequence into a `ddl` call. */
+function genSequenceStatement(
+  method: "createSequence" | "alterSequence",
+  seq: SnapshotSequence,
+): string {
+  const opts: string[] = [];
+  if (seq.startWith !== undefined) opts.push(`startWith: ${seq.startWith}`);
+  if (seq.increment !== undefined) opts.push(`increment: ${seq.increment}`);
+  if (seq.minValue !== undefined) opts.push(`minValue: ${seq.minValue}`);
+  if (seq.maxValue !== undefined) opts.push(`maxValue: ${seq.maxValue}`);
+  if (seq.cycle) opts.push("cycle: true");
+  if (seq.cache !== undefined) opts.push(`cache: ${seq.cache}`);
+
+  const args = [jsString(seq.schema), jsString(seq.name)];
+  if (opts.length > 0) args.push(`{ ${opts.join(", ")} }`);
+  return `ddl.${method}(${args.join(", ")})`;
+}
+
+/** Compares sequence options; one left out equals its PostgreSQL default. */
+function sequencesEqual(a: SnapshotSequence, b: SnapshotSequence): boolean {
+  return (
+    a.startWith === b.startWith &&
+    a.minValue === b.minValue &&
+    a.maxValue === b.maxValue &&
+    (a.increment ?? 1) === (b.increment ?? 1) &&
+    (a.cache ?? 1) === (b.cache ?? 1) &&
+    (a.cycle ?? false) === (b.cycle ?? false)
+  );
 }
 
 /**
