@@ -6,7 +6,11 @@ import {
   Connector,
   type ConnectorOptions,
   getUrlFromDbCredentials,
+  parseZoneless,
 } from "./common";
+
+/** PGlite reads a `date` as midnight UTC, where columns expect local time. */
+const dateParsers: PGliteOptions["parsers"] = { 1082: parseZoneless };
 
 /**
  * Connector implementation for the `@electric-sql/pglite` library.
@@ -53,7 +57,10 @@ export class PgLiteConnector extends Connector {
   #acquire() {
     this.#instance ??= new PGlite(
       getUrlFromDbCredentials(this.options.dbCredentials),
-      this.#driverOptions,
+      {
+        ...this.#driverOptions,
+        parsers: { ...dateParsers, ...this.#driverOptions?.parsers },
+      },
     );
     this.#refs++;
     let released = false;

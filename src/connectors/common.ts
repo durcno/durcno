@@ -95,6 +95,28 @@ export function getUrlFromDbCredentials(
   return `${url}${qs}`;
 }
 
+const zonelessPattern =
+  /^(\d+)-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?)?/;
+
+/** Parses a zoneless `timestamp`/`date` text value as local time. */
+export function parseZoneless(raw: unknown): Date | string {
+  const text = String(raw);
+  const match = zonelessPattern.exec(text);
+  if (match === null) return text;
+  const year = text.endsWith(" BC") ? 1 - Number(match[1]) : Number(match[1]);
+  const date = new Date(
+    2000,
+    Number(match[2]) - 1,
+    Number(match[3]),
+    Number(match[4] ?? 0),
+    Number(match[5] ?? 0),
+    Number(match[6] ?? 0),
+    Number((match[7] ?? "").padEnd(3, "0").slice(0, 3) || 0),
+  );
+  date.setFullYear(year);
+  return date;
+}
+
 /**
  * Abstract base class for all database connectors.
  *
