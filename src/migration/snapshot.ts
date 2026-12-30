@@ -1,4 +1,3 @@
-import chalk from "chalk";
 import { IndexOn, type OnDeleteAction } from "../columns/common";
 import { check } from "../constraints/check";
 import { fk } from "../constraints/foreign-key";
@@ -18,8 +17,6 @@ import { Sequence } from "../sequence";
 import { type StdTableWithColumns, Table } from "../table";
 import type { SnakeCase } from "../types";
 import { createUnqualifiedTableContext } from "./context";
-
-const { red } = chalk;
 
 /**
  * Full database snapshot containing all tracked schema objects.
@@ -251,6 +248,7 @@ export function chooseConstraintName(
  * and constructs a snapshot object that represents the current state of the database schema.
  * @param entities - An array of Durcno entities (tables, enums, sequences) to include in the snapshot.
  * @returns A {@link Snapshot} object representing the current state of the database schema.
+ * @throws If a table defines both a column-level and a table-level primary key.
  */
 export function snapshot(entities: unknown[]): Snapshot {
   const ss: Snapshot = {
@@ -398,12 +396,9 @@ export function snapshot(entities: unknown[]): Snapshot {
           ss.tables[`${table._.schemaSql}.${table._.nameSql}`].columns,
         ).some((col) => col.primaryKey);
         if (hasColumnLevelPK) {
-          console.error(
-            red(
-              `[Error] Table "${table._.schemaSql}"."${table._.nameSql}" has both a column-level primaryKey and a table-level primaryKeyConstraint. Remove one of them.`,
-            ),
+          throw new Error(
+            `Table "${table._.schemaSql}"."${table._.nameSql}" has both a column-level primaryKey and a table-level primaryKeyConstraint. Remove one of them.`,
           );
-          process.exit(1);
         }
         ss.tables[
           `${table._.schemaSql}.${table._.nameSql}`

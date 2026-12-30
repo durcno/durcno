@@ -616,6 +616,19 @@ export async function generate(options: GenerateOptions) {
     dirname(configPath),
     config.out || DEFAULT_MIGRATIONS_DIR,
   );
+  const schemaFile = resolve(
+    configPath ? dirname(configPath) : process.cwd(),
+    config.schema,
+  );
+  const exports = await import(schemaFile);
+  const entities = Object.values(exports);
+  let ssCurrent: Snapshot;
+  try {
+    ssCurrent = snapshot(entities);
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+  }
+
   if (options.check) {
     let checkGraph: MigrationGraph;
     if (existsSync(migrationsDir)) {
@@ -654,15 +667,7 @@ export async function generate(options: GenerateOptions) {
   // Apply active migrations (squashed originals are skipped) to build the previous snapshot
   const ssPrevious = await replayActiveMigrations(migrationsDir, graph);
 
-  const schemaFile = resolve(
-    configPath ? dirname(configPath) : process.cwd(),
-    config.schema,
-  );
-  const exports = await import(schemaFile);
   ensureNoEntityCollisions(exports);
-  const entities = Object.values(exports);
-  const ssCurrent = snapshot(entities);
-
   const ssCurrentVerify = snapshot(entities);
   if (JSON.stringify(ssCurrent) !== JSON.stringify(ssCurrentVerify)) {
     console.error(

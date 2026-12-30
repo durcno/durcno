@@ -21,7 +21,7 @@ export default defineConfig({
   clean: true,
   sourcemap: process.env.ENV === "development",
   deps: {
-    onlyBundle: ["chalk"],
+    onlyBundle: [],
     neverBundle: [
       "bun",
       "geobyte",
