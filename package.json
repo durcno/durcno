@@ -55,7 +55,7 @@
     "format": "biome format --write && oxfmt '**/*.{md,yml,yaml,css}'",
     "format-dry": "biome format && oxfmt '**/*.{md,yml,yaml,css}' --check",
     "fix": "biome check --write",
-    "lint": "biome lint",
+    "lint": "biome lint --error-on-warnings",
     "tsclint-src": "tsc --noEmit",
     "tsclint-cli": "tsc --noEmit -p src/cli",
     "tsclint-tests": "tsc --noEmit -p tests",
