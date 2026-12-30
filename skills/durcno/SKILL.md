@@ -453,7 +453,7 @@ Every builder is a `QueryPromise<T>`: it is a thenable `Promise` and also expose
 import { createInsertSchema, createUpdateSchema } from "durcno/validators/zod";
 
 const insertUser = createInsertSchema(Users, {
-  email: (email) => email.email("Invalid email"),
+  email: (s) => s.email("Invalid email"),
 });
 const updateUser = createUpdateSchema(Users);
 
