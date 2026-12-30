@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type TsvectorValType = string;
@@ -19,7 +19,7 @@ export class TsvectorColumn<TConfig extends TsvectorConfig> extends Column<
     return "tsvector";
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.string();
   }
 

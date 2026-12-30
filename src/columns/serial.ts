@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig, type GeneratedByDefault } from "./common";
 
 type SerialValType = number;
@@ -29,7 +29,7 @@ export class SerialColumn<TConfig extends SerialConfig> extends Column<
     return null;
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.coerce.number();
   }
 

@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import type { Enum } from "../enumtype";
 import type { StdTable } from "../table";
 import { Column, type ColumnConfig } from "./common";
@@ -25,7 +25,7 @@ export class EnumedColumn<
     return this.sqlTypeScalar;
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.enum(this.#enum.values);
   }
 

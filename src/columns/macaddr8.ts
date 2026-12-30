@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type Macaddr8ValType = string;
@@ -23,7 +23,7 @@ export class Macaddr8Column<TConfig extends Macaddr8Config> extends Column<
     return "macaddr8";
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.string().regex(macaddr8Regex, "Invalid MAC address");
   }
 

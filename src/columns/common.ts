@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { parsePostgresArrayString } from "../array";
 import type { CheckExpression } from "../constraints/check";
 import type { AnyFilter } from "../filters/index";
@@ -116,22 +116,22 @@ type GetValueArray<T, TConfig> = TConfig extends {
 
 // Process dimensions from left to right (first = innermost)
 type MultiDimZodTypeArray<
-  T extends z.ZodType,
+  T extends zod.ZodType,
   D extends readonly (number | null)[],
 > = D extends readonly [infer First, ...infer Rest]
   ? First extends number
     ? Rest extends readonly (number | null)[]
-      ? MultiDimZodTypeArray<z.ZodTuple<Tuple<T, First>, null>, Rest>
+      ? MultiDimZodTypeArray<zod.ZodTuple<Tuple<T, First>, null>, Rest>
       : never
     : First extends null
       ? Rest extends readonly (number | null)[]
-        ? MultiDimZodTypeArray<z.ZodArray<T>, Rest>
+        ? MultiDimZodTypeArray<zod.ZodArray<T>, Rest>
         : never
       : never
   : T;
 
 // Helper type to extract array Zod type from TConfig
-type GetZodTypeArray<T extends z.ZodType, TConfig> = TConfig extends {
+type GetZodTypeArray<T extends zod.ZodType, TConfig> = TConfig extends {
   dimension: Dimension<infer Dims>;
 }
   ? Dims extends readonly (number | null)[]
@@ -230,7 +230,7 @@ export type SetValueType<C, U> = SetColumnValue<C, U>;
 /** A custom value representation for a column. */
 export type ColumnMode<TValue> = {
   /** Zod schema for the JS-facing value. */
-  readonly zodType: z.ZodType<TValue>;
+  readonly zodType: zod.ZodType<TValue>;
   /** Converts a JS value to a driver parameter. */
   readonly toDriver: (value: TValue) => string | number | null;
   /** Converts a JS value to a SQL literal, without the column cast. */
@@ -280,8 +280,8 @@ export type ColumnScalarValue<C extends AnyColumn> =
 
 /** The Zod schema type produced by `Column.zodType`. */
 export type ColumnZodType<C extends AnyColumn> = C["$"]["HasMode"] extends true
-  ? z.ZodType<GetValueArray<C["$"]["ModeType"], C["config"]>>
-  : GetZodTypeArray<C["zodTypeScaler"], C["config"]>;
+  ? zod.ZodType<GetValueArray<C["$"]["ModeType"], C["config"]>>
+  : GetZodTypeArray<ReturnType<C["zodTypeScalar"]>, C["config"]>;
 
 /** A column constrained to a PostgreSQL type category. */
 export type PgTypedColumn<TPgType extends string> = AnyColumn & {
@@ -512,23 +512,25 @@ export abstract class Column<
     return suffix;
   }
 
-  abstract get zodTypeScaler(): z.ZodType;
+  abstract zodTypeScalar(z: typeof zod): zod.ZodType;
 
-  get zodType(): ColumnZodType<this> {
+  /** Creates the Zod schema of a column value, including array dimensions. */
+  zodType(z: typeof zod): ColumnZodType<this> {
     return this.#wrapZodDimensions(
-      this._zodTypeScaler(),
+      z,
+      this._zodTypeScalar(z),
     ) as ColumnZodType<this>;
   }
 
   /** Wraps a scalar Zod schema with the column's array dimensions. */
-  #wrapZodDimensions(schema: z.ZodType): z.ZodType {
+  #wrapZodDimensions(z: typeof zod, schema: zod.ZodType): zod.ZodType {
     if (!this.#dimensions) return schema;
 
     // dimensions are processed left-to-right where first = innermost
     for (const dim of this.#dimensions) {
       if (typeof dim === "number") {
         schema = z.tuple(
-          Array.from({ length: dim }, () => schema) as [z.ZodAny],
+          Array.from({ length: dim }, () => schema) as [zod.ZodAny],
         );
       } else {
         schema = z.array(schema);
@@ -612,10 +614,10 @@ export abstract class Column<
   }
 
   /** @internal */
-  _zodTypeScaler(): z.ZodType {
+  _zodTypeScalar(z: typeof zod): zod.ZodType {
     const mode = this.#customMode;
     if (mode !== undefined) return mode.zodType;
-    return this.zodTypeScaler;
+    return this.zodTypeScalar(z);
   }
 
   /**

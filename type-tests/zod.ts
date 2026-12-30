@@ -1,4 +1,5 @@
 import {
+  array,
   bigint,
   boolean,
   enumtype,
@@ -175,3 +176,23 @@ uuid({ version: "v9" });
 
 // @ts-expect-error - the version is a string literal, not a number
 uuid({ version: 4 });
+
+// -----------------------------------------------------------------------------
+// Column schemas
+// -----------------------------------------------------------------------------
+
+declare const zod: typeof z;
+
+const _varcharSchema = varchar({ length: 50, notNull }).zodType(zod);
+Expect<Equal<typeof _varcharSchema, z.ZodString>>();
+
+const _arraySchema = varchar({ dimension: array().tuple(2) }).zodType(zod);
+Expect<
+  Equal<
+    typeof _arraySchema,
+    z.ZodTuple<[z.ZodArray<z.ZodString>, z.ZodArray<z.ZodString>], null>
+  >
+>();
+
+// @ts-expect-error - zodType requires the Zod library
+varchar({ length: 50 }).zodType();

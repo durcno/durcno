@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type MacaddrValType = string;
@@ -19,7 +19,7 @@ export class MacaddrColumn<TConfig extends MacaddrConfig> extends Column<
     return "macaddr";
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.mac();
   }
 

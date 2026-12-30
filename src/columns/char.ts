@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type CharValType = string;
@@ -29,7 +29,7 @@ export class CharColumn<TConfig extends CharConfig> extends Column<
     return null;
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.string().length(this.#length);
   }
 

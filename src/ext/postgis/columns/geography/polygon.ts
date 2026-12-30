@@ -1,5 +1,5 @@
 import { Polygon } from "geobyte";
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "../../../../columns/common";
 import type { SelfOrReadonly } from "../../../../types";
 import { parseGeoJSON } from "./parse";
@@ -27,15 +27,18 @@ type GetRingType<T extends As | undefined> = SelfOrReadonly<GetPointType<T>[]>;
 type GetValType<T extends As | undefined> = SelfOrReadonly<GetRingType<T>[]>;
 
 type GetPointZodType<T extends As | undefined> = T extends "xy"
-  ? z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>
+  ? zod.ZodTuple<[zod.ZodNumber, zod.ZodNumber], null>
   : T extends "xyz" | "xym"
-    ? z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber], null>
+    ? zod.ZodTuple<[zod.ZodNumber, zod.ZodNumber, zod.ZodNumber], null>
     : T extends "xyzm"
-      ? z.ZodTuple<[z.ZodNumber, z.ZodNumber, z.ZodNumber, z.ZodNumber], null>
-      : z.ZodTuple<[z.ZodNumber, z.ZodNumber], null>;
+      ? zod.ZodTuple<
+          [zod.ZodNumber, zod.ZodNumber, zod.ZodNumber, zod.ZodNumber],
+          null
+        >
+      : zod.ZodTuple<[zod.ZodNumber, zod.ZodNumber], null>;
 
-type GetZodType<T extends As | undefined> = z.ZodArray<
-  z.ZodArray<GetPointZodType<T>>
+type GetZodType<T extends As | undefined> = zod.ZodArray<
+  zod.ZodArray<GetPointZodType<T>>
 >;
 
 /** PostGIS `geography(POLYGON)` column. */
@@ -65,10 +68,10 @@ export class PolygonColumn<TConfig extends PolygonConfig> extends Column<
     return "geography";
   }
 
-  get zodTypeScaler(): GetZodType<TConfig["format"]> {
+  zodTypeScalar(z: typeof zod): GetZodType<TConfig["format"]> {
     const pointTuple = z.tuple(
       this.#as
-        ? (this.#as.split("").map(() => z.number()) as [z.ZodNumber])
+        ? (this.#as.split("").map(() => z.number()) as [zod.ZodNumber])
         : [z.number(), z.number()],
     );
     return z.array(z.array(pointTuple)) as GetZodType<TConfig["format"]>;

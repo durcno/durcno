@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type InetValType = string;
@@ -19,7 +19,7 @@ export class InetColumn<TConfig extends InetConfig> extends Column<
     return "inet";
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]);
   }
 

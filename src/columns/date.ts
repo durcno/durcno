@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { toSqlValue } from "../sql";
 import { Column, type ColumnConfig, type ModeConfig } from "./common";
 
@@ -25,8 +25,8 @@ type DateValType<TConfig extends DateConfig> = TConfig extends {
 type DateZodType<TConfig extends DateConfig> = TConfig extends {
   mode: "string";
 }
-  ? z.ZodISODate
-  : z.ZodDate;
+  ? zod.ZodISODate
+  : zod.ZodDate;
 
 /** PostgreSQL `date` column. Maps to `Date`, or a `YYYY-MM-DD` string by mode. */
 export class DateColumn<TConfig extends DateConfig> extends Column<
@@ -49,7 +49,7 @@ export class DateColumn<TConfig extends DateConfig> extends Column<
     return "date";
   }
 
-  get zodTypeScaler(): DateZodType<TConfig> {
+  zodTypeScalar(z: typeof zod): DateZodType<TConfig> {
     return (
       this.#mode === "string" ? z.iso.date() : z.date()
     ) as DateZodType<TConfig>;

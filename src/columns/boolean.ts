@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type BooleanValType = boolean;
@@ -18,7 +18,7 @@ export class BooleanColumn<TConfig extends BooleanConfig> extends Column<
   get sqlCastScalar() {
     return "boolean";
   }
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.boolean();
   }
 

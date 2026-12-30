@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type TsqueryValType = string;
@@ -19,7 +19,7 @@ export class TsqueryColumn<TConfig extends TsqueryConfig> extends Column<
     return "tsquery";
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.string();
   }
 

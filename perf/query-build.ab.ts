@@ -23,7 +23,7 @@
  *   pnpm build && node perf/query-build.ab.ts .ab-old dist
  *
  * Both directories must sit **inside the repo** — outside it, Node cannot walk up
- * to this repo's `node_modules` and resolving `zod` fails. They are not
+ * to this repo's `node_modules` to resolve packages. They are not
  * gitignored, so delete them when you are done. Trailing arguments select cases
  * by name or by group prefix (`anchor`, `cached`, `streamed`, `loops`, `clauses`).
  * `BATCH`, `SAMPLES` and `WARMUP` override the sample loop; see `BATCH` below for

@@ -11,7 +11,7 @@
  *   pnpm build && node perf/handle-rows.ab.ts .ab-old dist
  *
  * Both directories must sit **inside the repo** — outside it, Node cannot walk
- * up to this repo's `node_modules` and resolving `zod` fails. They are not
+ * up to this repo's `node_modules` to resolve packages. They are not
  * gitignored, so delete them when you are done.
  *
  * Reading the numbers: AGENTS.md (Performance).

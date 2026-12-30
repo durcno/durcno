@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type DoublePrecisionValType = number;
@@ -17,7 +17,7 @@ export class DoublePrecisionColumn<
     return null;
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.coerce.number();
   }
 

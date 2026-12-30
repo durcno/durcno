@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig, type ModeConfig } from "./common";
 
 export type NumericMode = "string" | "number" | "bigint";
@@ -54,7 +54,7 @@ function numericFromDriver(
   return value;
 }
 
-function numericZodType(mode: NumericMode): z.ZodType {
+function numericZodType(z: typeof zod, mode: NumericMode): zod.ZodType {
   switch (mode) {
     case "number":
       return z.number();
@@ -91,10 +91,10 @@ type NumericValType<TConfig extends NumericConfig> = TConfig extends {
 type NumericZodType<TConfig extends NumericConfig> = TConfig extends {
   mode: "number";
 }
-  ? z.ZodNumber
+  ? zod.ZodNumber
   : TConfig extends { mode: "bigint" }
-    ? z.ZodBigInt
-    : z.ZodString;
+    ? zod.ZodBigInt
+    : zod.ZodString;
 
 /** PostgreSQL `numeric` column. Maps to `string`, or `number`/`bigint` by mode. */
 export class NumericColumn<TConfig extends NumericConfig> extends Column<
@@ -127,8 +127,8 @@ export class NumericColumn<TConfig extends NumericConfig> extends Column<
     return this.sqlTypeScalar;
   }
 
-  get zodTypeScaler(): NumericZodType<TConfig> {
-    return numericZodType(this.#mode) as NumericZodType<TConfig>;
+  zodTypeScalar(z: typeof zod): NumericZodType<TConfig> {
+    return numericZodType(z, this.#mode) as NumericZodType<TConfig>;
   }
 
   toDriverScalar(value: NumericValType<TConfig>) {

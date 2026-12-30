@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type CidrValType = string;
@@ -19,7 +19,7 @@ export class CidrColumn<TConfig extends CidrConfig> extends Column<
     return "cidr";
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.union([z.cidrv4(), z.cidrv6()]);
   }
 

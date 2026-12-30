@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type XmlValType = string;
@@ -19,7 +19,7 @@ export class XmlColumn<TConfig extends XmlConfig> extends Column<
     return "xml";
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.string();
   }
 

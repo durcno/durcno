@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnScalarValue } from "./columns/common";
 import { isCol } from "./entity";
 import { SqlFn } from "./functions";
@@ -195,9 +195,9 @@ export class VirtualColumn<TColumn extends AnyColumn> extends Column<
     return null;
   }
 
-  get zodTypeScaler(): z.ZodType<ColumnScalarValue<TColumn>> {
+  zodTypeScalar(z: typeof zod): zod.ZodType<ColumnScalarValue<TColumn>> {
     if (isCol(this.#source)) {
-      return this.#source._zodTypeScaler() as z.ZodType<
+      return this.#source._zodTypeScalar(z) as zod.ZodType<
         ColumnScalarValue<TColumn>
       >;
     }

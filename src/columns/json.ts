@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { toSqlValue } from "../sql";
 import { Column, type ColumnConfig, type ModeConfig } from "./common";
 
@@ -13,7 +13,7 @@ function isJsonText(value: string): boolean {
   }
 }
 
-function jsonZodType(mode: JsonMode): z.ZodType {
+function jsonZodType(z: typeof zod, mode: JsonMode): zod.ZodType {
   if (mode === "string") {
     return z.string().refine(isJsonText, {
       message: "Invalid JSON text",
@@ -45,8 +45,8 @@ type JsonModeValue<TConfig extends JsonConfig> = TConfig extends {
 type JsonModeZod<TConfig extends JsonConfig> = TConfig extends {
   mode: "string";
 }
-  ? z.ZodString
-  : z.ZodUnknown;
+  ? zod.ZodString
+  : zod.ZodUnknown;
 
 /** Shared implementation for JSON family mode handling. */
 export abstract class BaseJsonColumn<TConfig extends JsonConfig> extends Column<
@@ -65,8 +65,8 @@ export abstract class BaseJsonColumn<TConfig extends JsonConfig> extends Column<
     return this.sqlTypeScalar;
   }
 
-  get zodTypeScaler(): JsonModeZod<TConfig> {
-    return jsonZodType(this.#mode) as JsonModeZod<TConfig>;
+  zodTypeScalar(z: typeof zod): JsonModeZod<TConfig> {
+    return jsonZodType(z, this.#mode) as JsonModeZod<TConfig>;
   }
 
   toDriverScalar(value: JsonModeValue<TConfig>): string | null {

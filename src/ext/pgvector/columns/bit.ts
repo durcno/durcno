@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "../../../columns/common";
 
 export type BitConfig = ColumnConfig & {
@@ -36,7 +36,7 @@ export class BitColumn<TConfig extends BitConfig> extends Column<
     return this.sqlTypeScalar;
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     let base = z.string().regex(BIT_STRING_REGEX);
     if (this.#length !== undefined) {
       base = base.length(this.#length);

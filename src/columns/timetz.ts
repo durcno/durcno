@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type TimetzValType = string;
@@ -34,7 +34,7 @@ export class TimetzColumn<TConfig extends TimetzConfig> extends Column<
     return this.sqlTypeScalar;
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z
       .string()
       .regex(

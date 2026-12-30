@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig, type ModeConfig } from "./common";
 
 export type BigintMode = "bigint" | "number" | "string";
@@ -59,7 +59,7 @@ function bigintFromDriver(
   }
 }
 
-function bigintZodType(mode: BigintMode): z.ZodType {
+function bigintZodType(z: typeof zod, mode: BigintMode): zod.ZodType {
   switch (mode) {
     case "number":
       return z.number().int().safe();
@@ -83,10 +83,10 @@ export type BigintModeValue<TConfig extends BigintConfig> = TConfig extends {
 export type BigintModeZod<TConfig extends BigintConfig> = TConfig extends {
   mode: "number";
 }
-  ? z.ZodNumber
+  ? zod.ZodNumber
   : TConfig extends { mode: "string" }
-    ? z.ZodString
-    : ReturnType<typeof z.coerce.bigint>;
+    ? zod.ZodString
+    : ReturnType<typeof zod.coerce.bigint>;
 
 /** Shared implementation for `bigint` and `bigserial` mode handling. */
 export abstract class BaseBigintColumn<
@@ -103,8 +103,8 @@ export abstract class BaseBigintColumn<
     return null;
   }
 
-  get zodTypeScaler(): BigintModeZod<TConfig> {
-    return bigintZodType(this.#mode) as BigintModeZod<TConfig>;
+  zodTypeScalar(z: typeof zod): BigintModeZod<TConfig> {
+    return bigintZodType(z, this.#mode) as BigintModeZod<TConfig>;
   }
 
   toDriverScalar(value: BigintModeValue<TConfig>) {

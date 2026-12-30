@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type VarcharValType = string;
@@ -29,7 +29,7 @@ export class VarcharColumn<TConfig extends VarcharConfig> extends Column<
     return null;
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.string().max(this.#length);
   }
 

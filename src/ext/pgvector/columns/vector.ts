@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "../../../columns/common";
 import { assertFiniteVector } from "./validate";
 
@@ -28,7 +28,7 @@ export class VectorColumn<TConfig extends VectorConfig> extends Column<
     return this.sqlTypeScalar;
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     if (this.#dimensions === undefined) return z.array(z.number());
     return z.array(z.number()).length(this.#dimensions);
   }

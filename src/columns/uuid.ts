@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type UuidValType = string;
@@ -28,7 +28,7 @@ export class UuidColumn<TConfig extends UuidConfig> extends Column<
     return "uuid";
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     const version = this.config.version ?? "v7";
     return z.uuid({ version });
   }

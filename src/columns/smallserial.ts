@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig, type GeneratedByDefault } from "./common";
 
 type SmallserialValType = number;
@@ -31,7 +31,7 @@ export class SmallserialColumn<
     return null;
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.coerce.number();
   }
 

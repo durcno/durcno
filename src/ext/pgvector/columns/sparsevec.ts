@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "../../../columns/common";
 
 export type SparsevecConfig = ColumnConfig & {
@@ -27,7 +27,7 @@ export class SparsevecColumn<TConfig extends SparsevecConfig> extends Column<
     return this.sqlTypeScalar;
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.string();
   }
 

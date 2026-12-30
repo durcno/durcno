@@ -12,10 +12,6 @@ overrides:
 importers:
 
   .:
-    dependencies:
-      zod:
-        specifier: ^4.3.6
-        version: 4.6.7
     devDependencies:
       '@biomejs/biome':
         specifier: ^2.6.12
@@ -80,6 +76,9 @@ importers:
       winston:
         specifier: ^3.19.0
         version: 3.19.0
+      zod:
+        specifier: ^4.3.6
+        version: 4.6.7
 
   perf:
     dependencies:

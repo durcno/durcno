@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { toSqlValue } from "../sql";
 import { Column, type ColumnConfig, type ModeConfig } from "./common";
 
@@ -49,8 +49,8 @@ type TimestampModeValue<TConfig extends TimestampBaseConfig> = TConfig extends {
 type TimestampModeZod<TConfig extends TimestampBaseConfig> = TConfig extends {
   mode: "string";
 }
-  ? z.ZodISODateTime
-  : z.ZodDate;
+  ? zod.ZodISODateTime
+  : zod.ZodDate;
 
 /** Shared implementation for timestamp family mode handling. */
 export abstract class BaseTimestampColumn<
@@ -75,7 +75,7 @@ export abstract class BaseTimestampColumn<
     return this.sqlTypeScalar;
   }
 
-  get zodTypeScaler(): TimestampModeZod<TConfig> {
+  zodTypeScalar(z: typeof zod): TimestampModeZod<TConfig> {
     if (this.#mode !== "string") {
       return z.date() as TimestampModeZod<TConfig>;
     }

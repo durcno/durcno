@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type ByteaValType = Buffer;
@@ -19,7 +19,7 @@ export class ByteaColumn<TConfig extends ByteaConfig> extends Column<
     return "bytea";
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.instanceof(Buffer);
   }
 

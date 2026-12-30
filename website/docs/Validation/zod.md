@@ -6,6 +6,14 @@ sidebar_position: 1
 
 Durcno provides built-in support for generating [Zod](https://zod.dev/) validation schemas from your table definitions. This enables you to validate data before inserting or updating records in your database, ensuring type safety at both compile-time and runtime.
 
+## Installation
+
+Zod is an optional peer dependency:
+
+```bash
+npm install zod@^4.3.6
+```
+
 ## Overview
 
 Durcno provides two main functions for Zod validation:
@@ -24,6 +32,14 @@ import { Users } from "./schema.ts";
 // Generate schemas from your table definition
 const insertUserSchema = createInsertSchema(Users);
 const updateUserSchema = createUpdateSchema(Users);
+```
+
+For the schema of a single column, pass Zod to its `zodType()` method:
+
+```typescript
+import * as z from "zod";
+
+const emailSchema = Users.email.zodType(z);
 ```
 
 ## Insert Schema

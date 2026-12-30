@@ -1,4 +1,4 @@
-import * as z from "zod";
+import type * as zod from "zod";
 import { Column, type ColumnConfig } from "./common";
 
 type SmallintValType = number;
@@ -19,7 +19,7 @@ export class SmallintColumn<TConfig extends SmallintConfig> extends Column<
     return null;
   }
 
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.coerce.number();
   }
 

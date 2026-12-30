@@ -1,5 +1,6 @@
 import { array, numeric, sql } from "durcno";
 import { describe, expect, it } from "vitest";
+import * as z from "zod";
 
 describe("numeric SQL serialization", () => {
   const col = numeric({});
@@ -108,13 +109,13 @@ describe("numeric SQL serialization", () => {
 
   describe("zod", () => {
     it("accepts numeric literals", () => {
-      expect(col.zodType.safeParse("10.50").success).toBe(true);
-      expect(col.zodType.safeParse("-1.5e-10").success).toBe(true);
+      expect(col.zodType(z).safeParse("10.50").success).toBe(true);
+      expect(col.zodType(z).safeParse("-1.5e-10").success).toBe(true);
     });
 
     it("rejects the same values the SQL serializer rejects", () => {
       for (const value of ["abc", "", "0x27", " 10.50", "10.50 ", "NaN"]) {
-        const result = col.zodType.safeParse(value);
+        const result = col.zodType(z).safeParse(value);
         expect(result.success).toBe(false);
         if (!result.success) {
           expect(result.error.issues[0].message).toBe("Invalid numeric value");
@@ -123,8 +124,8 @@ describe("numeric SQL serialization", () => {
     });
 
     it("rejects non-string values", () => {
-      expect(col.zodType.safeParse(42).success).toBe(false);
-      expect(col.zodType.safeParse(42n).success).toBe(false);
+      expect(col.zodType(z).safeParse(42).success).toBe(false);
+      expect(col.zodType(z).safeParse(42n).success).toBe(false);
     });
   });
 });

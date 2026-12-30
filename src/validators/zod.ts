@@ -1,8 +1,9 @@
 import * as z from "zod";
+import type { ColumnZodType } from "../columns/common";
 import type { AnyColumn, TableAnyColumn, TableWithColumns } from "../table";
 
 export type BuildZodRefine<TColumns extends Record<string, AnyColumn>> = {
-  [K in keyof TColumns]?: (...args: [TColumns[K]["zodType"]]) => z.ZodType;
+  [K in keyof TColumns]?: (...args: [ColumnZodType<TColumns[K]>]) => z.ZodType;
 };
 
 type InferColInsertZodType<
@@ -27,8 +28,8 @@ type InferInsertZodShape<
       ? U extends z.ZodType
         ? InferColInsertZodType<TColumns[K], U>
         : never
-      : InferColInsertZodType<TColumns[K], TColumns[K]["zodType"]>
-    : InferColInsertZodType<TColumns[K], TColumns[K]["zodType"]>;
+      : InferColInsertZodType<TColumns[K], ColumnZodType<TColumns[K]>>
+    : InferColInsertZodType<TColumns[K], ColumnZodType<TColumns[K]>>;
   // biome-ignore-end lint/suspicious/noExplicitAny: contravariant params need any[] to infer refine fns
 } extends infer U
   ? { [K in keyof U as U[K] extends never ? never : K]: U[K] }
@@ -49,10 +50,12 @@ export function createInsertSchema<
     const [columnName, column] = entry as [string, TableAnyColumn];
     if (column.isGeneratedAlways) return;
 
-    let zodSchema: z.ZodType = column.zodType;
+    let zodSchema: z.ZodType = column.zodType(z);
 
     if (refine?.[columnName]) {
-      zodSchema = refine[columnName](column.zodType);
+      zodSchema = refine[columnName](
+        zodSchema as ColumnZodType<TColumns[string]>,
+      );
     }
 
     if (column.isGeneratedByDefault) {
@@ -96,8 +99,8 @@ type InferUpdateZodShape<
       ? U extends z.ZodType
         ? InferColUpdateZodType<TColumns[K], U>
         : never
-      : InferColUpdateZodType<TColumns[K], TColumns[K]["zodType"]>
-    : InferColUpdateZodType<TColumns[K], TColumns[K]["zodType"]>;
+      : InferColUpdateZodType<TColumns[K], ColumnZodType<TColumns[K]>>
+    : InferColUpdateZodType<TColumns[K], ColumnZodType<TColumns[K]>>;
   // biome-ignore-end lint/suspicious/noExplicitAny: contravariant params need any[] to infer refine fns
 } extends infer U
   ? { [K in keyof U as U[K] extends never ? never : K]: U[K] }
@@ -119,10 +122,12 @@ export function createUpdateSchema<
 
     if (column.isPrimaryKey || column.isGeneratedAlways) return;
 
-    let zodSchema: z.ZodType = column.zodType;
+    let zodSchema: z.ZodType = column.zodType(z);
 
     if (refine?.[columnName]) {
-      zodSchema = refine[columnName](column.zodType);
+      zodSchema = refine[columnName](
+        zodSchema as ColumnZodType<TColumns[string]>,
+      );
     }
 
     if (column.isNotNull || column.isIdentity) {
