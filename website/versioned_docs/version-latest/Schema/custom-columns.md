@@ -22,8 +22,8 @@ To create a custom column, you need to:
 Here's the minimum structure for a custom column using the current `Column` API (scalar helpers + automatic array/dimension handling).
 
 ```typescript
-import { Column, ColumnConfig } from "durcno";
-import * as z from "zod";
+import { Column, type ColumnConfig } from "durcno";
+import type * as zod from "zod";
 
 // 1. Define the TypeScript type for your column values
 type MyValueType = string;
@@ -59,9 +59,9 @@ export class MyColumn<TConfig extends MyColumnConfig> extends Column<
     return null; // 'text' infers fine; change to 'text' if you need an explicit cast
   }
 
-  // Zod schema for a single scalar value. Column.zodType composes arrays
+  // Zod schema for a single scalar value. Column.zodType() composes arrays
   // automatically when `config.dimension` is set.
-  get zodTypeScaler() {
+  zodTypeScalar(z: typeof zod) {
     return z.string();
   }
 
@@ -103,8 +103,8 @@ Durcno's `Column` now exposes _scalar_ abstract methods and helpers. The `Column
     - **Returns a type string**: types that require an explicit hint — `boolean`, `uuid`, `bytea`, `json`, `jsonb`, `date`, `timestamp`, `cidr`, `inet`, `macaddr`, enum types, PostGIS geography, etc.
     - When the cast type is the same as your SQL type, you can simply `return this.sqlTypeScalar`.
 
-- `get zodTypeScaler(): z.ZodType`
-  - Return a Zod schema for a single scalar value. `Column.zodType` will wrap this in tuples/arrays according to `config.dimension`.
+- `zodTypeScalar(z: typeof zod): zod.ZodType`
+  - Return a Zod schema for a single scalar value. Use the given `z` instead of importing `zod`, so that Zod loads only when validation is used. `Column.zodType(z)` will wrap this in tuples/arrays according to `config.dimension`.
 
 - `toDriverScalar(value: TColVal): string | number | null`
   - Convert a single scalar value for the database driver.
@@ -113,7 +113,7 @@ Durcno's `Column` now exposes _scalar_ abstract methods and helpers. The `Column
   - Convert a single scalar value to a SQL literal.
 
 - `fromDriverScalar(value: unknown): TColVal | null`
-  - Parse a single scalar value from the driver result. Return `null` if it cannot be decoded.
+  - Optional. Parse a single scalar value from the driver result. Return `null` if it cannot be decoded. Leave it out when the driver value needs no conversion, which makes reading rows faster.
 
 Additional helpers available on every `Column` instance:
 
@@ -135,8 +135,8 @@ The `Column` generic order is `Column<TConfig extends ColumnConfig, TColVal>` (f
 PostgreSQL provides the `citext` extension for case-insensitive text comparisons. This example shows a small custom column that maps to `citext` and ensures values round-trip as strings while integrating with Zod validation.
 
 ```typescript
-import { Column, ColumnConfig } from "durcno";
-import * as z from "zod";
+import { Column, type ColumnConfig } from "durcno";
+import type * as zod from "zod";
 
 type CitextVal = string;
 
@@ -155,7 +155,7 @@ export class CitextColumn<TConfig extends CitextConfig> extends Column<
     return "citext";
   }
 
-  get zodTypeScaler(): z.ZodType {
+  zodTypeScalar(z: typeof zod) {
     return z.string();
   }
 
@@ -200,8 +200,8 @@ export const People = table("public", "people", {
 Sometimes you want to store a small list of tags in a single text field and work with it as a string[] in TypeScript. This `CsvTextColumn` stores tags as an escaped, comma-separated string while presenting a `string[]` at the type level.
 
 ```typescript
-import { Column, ColumnConfig } from "durcno";
-import * as z from "zod";
+import { Column, type ColumnConfig } from "durcno";
+import type * as zod from "zod";
 
 type Tags = string[];
 
@@ -220,7 +220,7 @@ export class CsvTextColumn<TConfig extends CsvTextConfig> extends Column<
     return null;
   }
 
-  get zodTypeScaler(): z.ZodType {
+  zodTypeScalar(z: typeof zod) {
     return z.array(z.string());
   }
 

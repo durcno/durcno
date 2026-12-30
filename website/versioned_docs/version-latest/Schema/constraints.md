@@ -398,7 +398,7 @@ Durcno recommends these conventions to avoid collisions and keep migrations read
 | Unique                          | `unique_<table>_<col1>[_and_<col2>]*`          | `unique_user_profiles_user_id_and_platform` |
 | Primary key                     | `pk_<table>`                                   | `pk_user_roles`                             |
 
-Column-level `unique` flags and `.references()` use PostgreSQL's default names, `<table>_<column>_key` and `<table>_<column>_fkey`. When you rename the table or column, the generated migration renames these constraints too, so update any code that uses their names, such as `ON CONFLICT ON CONSTRAINT`.
+Column-level `unique` flags and `.references()` use PostgreSQL's default names, `<table>_<column>_key` and `<table>_<column>_fkey`. When you rename the table or column, the generated migration renames these constraints and column-level checks too, so update any code that uses their names, such as `ON CONFLICT ON CONSTRAINT`.
 
 Use clear, descriptive names so migrations are easy to read.
 

@@ -49,7 +49,7 @@ npm exec durcno generate --yes
 
 Rename flags also work in an interactive terminal; only the remaining ambiguous pairs are prompted.
 
-A rename also [renames the default-named constraints](../Schema/constraints#constraint-naming) of the table or column.
+A rename also [renames the default-named constraints](../Schema/constraints#constraint-naming) and indexes of the table or column. Checks and indexes that use a renamed column are kept, not re-created.
 
 ## What it produces
 
@@ -74,6 +74,13 @@ npm exec durcno generate
 ## Changes to SQL expressions
 
 Formatting-only edits to SQL expressions, such as whitespace, letter case of keywords or redundant parentheses, do not create a migration. Any other edit does, even when the new expression means the same.
+
+## Changes to generated columns
+
+Changing the expression or type of a generated column drops the column and adds it again, along with the constraints and indexes that use it. PostgreSQL then computes its values for every row.
+
+- **Plain to generated:** the column is also dropped and added again. Its current values are lost, so `generate` prints a warning.
+- **Generated to plain:** a stored column keeps its values. A virtual column has none to keep, so it is dropped and added again, with a warning.
 
 ## Checking migrations in CI
 
