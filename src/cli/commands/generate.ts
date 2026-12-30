@@ -32,6 +32,7 @@ import {
   nextMigrationName,
   replayActiveMigrations,
 } from "../migration-graph";
+import { sqlEqual } from "../sql-compare";
 import { getOrderedDependencies } from "../utils";
 
 const { cyan, yellow, red, gray, green, bgGreen } = chalk;
@@ -1323,7 +1324,7 @@ function generateAlterTableStmts(
           alterStatements.push(`.dropNotNull(${jsString(colName)})`);
         }
       }
-      if (currCol.default !== prevCol.default) {
+      if (!sqlEqual(prevCol.default, currCol.default)) {
         if (currCol.default) {
           alterStatements.push(
             `.setDefault(${jsString(colName)}, ${jsTemplate(currCol.default)})`,
@@ -1340,7 +1341,7 @@ function generateAlterTableStmts(
     const prevChk = prevTable.checkConstraints[chkName];
     const currChk = currTable.checkConstraints[chkName];
 
-    if (!currChk || prevChk.sql !== currChk.sql) {
+    if (!currChk || !sqlEqual(prevChk.sql, currChk.sql)) {
       droppedConstraints.push(`.dropConstraint(${jsString(chkName)})`);
     }
   }
@@ -1350,7 +1351,7 @@ function generateAlterTableStmts(
     const currChk = currTable.checkConstraints[chkName];
     const prevChk = prevTable.checkConstraints[chkName];
 
-    if (!prevChk || prevChk.sql !== currChk.sql) {
+    if (!prevChk || !sqlEqual(prevChk.sql, currChk.sql)) {
       alterStatements.push(
         `.addCheck(${jsString(chkName)}, ${jsTemplate(currChk.sql)})`,
       );
@@ -1497,14 +1498,14 @@ function generateAlterTableStmts(
 function indexesEqual(a: SnapshotTableIndex, b: SnapshotTableIndex): boolean {
   if (a.type !== b.type) return false;
   if (a.unique !== b.unique) return false;
-  if ((a.where ?? undefined) !== (b.where ?? undefined)) return false;
+  if (!sqlEqual(a.where, b.where)) return false;
   if (a.columns.length !== b.columns.length) return false;
   for (let i = 0; i < a.columns.length; i++) {
     const aCol = a.columns[i];
     const bCol = b.columns[i];
     if ("expression" in aCol || "expression" in bCol) {
       if (!("expression" in aCol) || !("expression" in bCol)) return false;
-      if (aCol.expression !== bCol.expression) return false;
+      if (!sqlEqual(aCol.expression, bCol.expression)) return false;
     } else if (aCol.name !== bCol.name) {
       return false;
     }

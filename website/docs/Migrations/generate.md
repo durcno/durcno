@@ -71,6 +71,10 @@ npm exec durcno generate
 
 3. Review the generated `up.ts` and `down.ts` in the new migration folder. Edit the generated DDL statements if you need to tweak or add data migrations.
 
+## Changes to SQL expressions
+
+Formatting-only edits to SQL expressions, such as whitespace, letter case of keywords or redundant parentheses, do not create a migration. Any other edit does, even when the new expression means the same.
+
 ## Checking migrations in CI
 
 ```bash npm2yarn
