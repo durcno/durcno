@@ -424,7 +424,7 @@ describe("durcno squash command", () => {
       m3,
     ]);
     expect((await getRowState(clientB)).map((r) => r.name)).toEqual([m1, m2]);
-  }, 30000);
+  });
 
   it("[state] should check active migrations against the current schema", () => {
     expect(runGenerateCheck(3).success).toBe(true);
@@ -449,7 +449,7 @@ describe("durcno squash command", () => {
     } finally {
       fs.writeFileSync(m3UpPath, original);
     }
-  }, 30000);
+  });
 
   it("[validation] should reject inconsistent squash metadata", () => {
     const s1MetaPath = path.join(migrationsDir, squash1, "meta.json");
@@ -563,7 +563,7 @@ describe("durcno squash command", () => {
         "1 partial. Run durcno migrate",
       ].join("\n"),
     );
-  }, 30000);
+  });
 
   it("[adopt] should refuse adoption when tracking table lacks squashed_into", async () => {
     await clientA.query(
@@ -635,7 +635,7 @@ describe("durcno squash command", () => {
     }
 
     expect(runMigrate(containerA).output).not.toContain("Waiting for another");
-  }, 30000);
+  });
 
   it("[adopt] should finish old chain then adopt on partially applied B", async () => {
     const result = runMigrate(containerB);
@@ -665,7 +665,7 @@ describe("durcno squash command", () => {
     expect(status.output).not.toContain("Run durcno migrate");
 
     expect(runStatus(containerA).output).not.toContain(m1);
-  }, 30000);
+  });
 
   it("[gen 4-6] should generate remaining migrations from the squashed baseline", () => {
     expect(runGenerate(4).success).toBe(true);
@@ -700,7 +700,7 @@ describe("durcno squash command", () => {
       ) ?? "";
 
     expect(foldersAfter6).toHaveLength(7);
-  }, 30000);
+  });
 
   // ── PHASE 4: Squashing an unapplied middle range preserves ordering ────────
 
@@ -726,7 +726,7 @@ describe("durcno squash command", () => {
     expect(result.success).toBe(true);
     expect(result.output).toContain("No changes detected");
     expect(getMigrationFolders()).toHaveLength(8);
-  }, 30000);
+  });
 
   it("[unapplied] should apply squash then later active migration in order", async () => {
     const result = runMigrate(containerA);
@@ -770,7 +770,7 @@ describe("durcno squash command", () => {
     const result = runGenerate(6);
     expect(result.success).toBe(true);
     expect(result.output).toContain("No changes detected");
-  }, 30000);
+  });
 
   it("[transitive] should adopt the new squash over active children", async () => {
     // Nested squashes count their originals, not the inner squash itself.
@@ -798,7 +798,7 @@ describe("durcno squash command", () => {
       squash3,
     );
     expect(rows.find((row) => row.name === m6)?.squashedInto).toBe(squash3);
-  }, 30000);
+  });
 
   it("[error] should reject boundaries that cut inside a squash group", () => {
     const result = runSquash(m4, squash3);
@@ -895,7 +895,7 @@ describe("durcno squash command", () => {
 
     expect(runMigrate(containerA).success).toBe(true);
     expect(await getActiveNames(clientA)).toEqual([squash1, squash3].sort());
-  }, 30000);
+  });
 
   it("[dry-run] should not write files when previewing a squash", () => {
     const before = getMigrationFolders();
@@ -931,7 +931,7 @@ describe("durcno squash command", () => {
     const result = runGenerate(6);
     expect(result.output).toContain("No changes detected");
     expect(getMigrationFolders()).toHaveLength(9);
-  }, 30000);
+  });
 
   it("[purge] should preview without deleting folders", () => {
     const before = getMigrationFolders();
@@ -1054,14 +1054,14 @@ describe("durcno squash command", () => {
         [m1, squash1],
       );
     }
-  }, 30000);
+  });
 
   it("[purge] should still generate without changes after purging", () => {
     const result = runGenerate(6);
     expect(result.success).toBe(true);
     expect(result.output).toContain("No changes detected");
     expect(getMigrationFolders()).toEqual([squash1, squash3].sort());
-  }, 30000);
+  });
 
   it("[purge] should apply the surviving squash on a fresh database", async () => {
     const result = runMigrate(containerB);

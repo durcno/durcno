@@ -65,5 +65,5 @@ describe("durcno squash with PGlite", () => {
     } finally {
       await db.close();
     }
-  }, 30000);
+  });
 });

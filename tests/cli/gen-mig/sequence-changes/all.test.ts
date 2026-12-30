@@ -2,11 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { MIGRATION_NAME_REGEX } from "durcno/migration";
 import pg from "pg";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { rmSync, runDurcno } from "../../../helpers";
 import { createTestDatabase, type TestDatabaseInfo } from "../../../shared-db";
-
-vi.setConfig({ testTimeout: 30_000 });
 
 describe("durcno generate - sequence changes", () => {
   const configPath = path.resolve(__dirname, "durcno.config.ts");

@@ -1,10 +1,8 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { mayUseColumn, sqlEqual } from "../../src/cli/sql-compare";
 import { lexSql } from "../../src/migration/sql-lexer";
 import { createSqlDb, EXPRESSIONS, storedForm } from "./sql-expressions";
-
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 /** Small edits of an expression, most of which change its meaning. */
 function variants(sql: string): string[] {

@@ -1,5 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { renameSqlColumns } from "../../src/migration/sql-rename";
 import {
   COLUMNS,
@@ -8,8 +8,6 @@ import {
   quote,
   storedForm,
 } from "./sql-expressions";
-
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 describe("renameSqlColumns", () => {
   let db: PGlite;

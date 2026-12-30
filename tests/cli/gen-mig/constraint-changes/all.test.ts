@@ -241,7 +241,7 @@ describe("durcno generate - unique/primary key constraint changes", () => {
         VALUES (10, 10, 'a@example.com', 'Other', now());
       `),
     ).rejects.toThrow();
-  }, 30000);
+  });
 
   it("[stage 4] should detect no changes when schema is unchanged", () => {
     const output = runDurcno(
