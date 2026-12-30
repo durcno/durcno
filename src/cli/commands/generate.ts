@@ -1366,9 +1366,11 @@ function findRecreatedColumns(
         // Identity changes are not supported, and must not replace a key
         isRecreated = !prevColumn.as;
       } else {
-        // PostgreSQL cannot change the type of a column it uses either
+        // PostgreSQL converts the stored values to a new type instead of
+        // computing them again, and cannot change the type of a column it uses
         isRecreated =
           !sqlEqual(prevExpression, currExpression) ||
+          retyped.has(column) ||
           mayUseColumn(currExpression, retyped);
       }
       const losesValues =

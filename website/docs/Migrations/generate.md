@@ -77,7 +77,7 @@ Formatting-only edits to SQL expressions, such as whitespace, letter case of key
 
 ## Changes to generated columns
 
-Changing the expression of a generated column drops the column and adds it again, along with the constraints and indexes that use it. PostgreSQL then computes its values for every row.
+Changing the expression or type of a generated column drops the column and adds it again, along with the constraints and indexes that use it. PostgreSQL then computes its values for every row.
 
 - **Plain to generated:** the column is also dropped and added again. Its current values are lost, so `generate` prints a warning.
 - **Generated to plain:** a stored column keeps its values. A virtual column has none to keep, so it is dropped and added again, with a warning.

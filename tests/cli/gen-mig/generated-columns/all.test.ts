@@ -111,6 +111,7 @@ describe("durcno generate - generated columns", () => {
       INSERT INTO expression (a) VALUES (7);
       INSERT INTO renamed (base) VALUES (7);
       INSERT INTO retyped (base) VALUES (71);
+      INSERT INTO converted (base) VALUES (7);
       INSERT INTO attached (base, result) VALUES (7, 100);
       INSERT INTO detached (base) VALUES (7);
       INSERT INTO virtual (base) VALUES (7);
@@ -171,6 +172,15 @@ describe("durcno generate - generated columns", () => {
         ["71", "7"],
       ]);
       expect(after.map(({ name }) => name)).toContain("retyped_result_index");
+    });
+  });
+
+  it("should recompute the values when the type changes", async () => {
+    await runScenario("converted", [], async ({ output }) => {
+      expect(await select("SELECT third, copy FROM converted")).toEqual([
+        ["2.3333", 7],
+      ]);
+      expect(output).not.toContain("Warning");
     });
   });
 

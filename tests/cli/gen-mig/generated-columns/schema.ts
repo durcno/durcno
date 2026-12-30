@@ -6,6 +6,7 @@ import {
   lt,
   Migrations,
   notNull,
+  numeric,
   pk,
   sql,
   table,
@@ -100,6 +101,20 @@ export const Retyped = table(
   },
   { indexes: (t) => [index([t.result])] },
 );
+
+/** The type of a generated column changes, but not its expression. */
+export const Converted = table("public", "converted", {
+  id,
+  base: integer({ notNull }),
+  third: numeric({ precision: 10, scale: changed("converted") ? 4 : 1 })
+    .generatedAlways()
+    .as('"base" / 3.0')
+    .stored(),
+  copy: (changed("converted") ? integer({}) : text({}))
+    .generatedAlways()
+    .as('"base"')
+    .stored(),
+});
 
 /** A plain column becomes a generated one. */
 export const Attached = table("public", "attached", {
