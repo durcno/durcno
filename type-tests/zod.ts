@@ -33,7 +33,7 @@ const TestTable = table("public", "testTable", {
 const GeneratedTestTable = table("public", "generatedTestTable", {
   id: pk(),
   identityAlways: bigint({}).generatedAlways().as(identity),
-  computedNullable: integer({}).generatedAlways().as("1"),
+  computedNullable: integer({}).generatedAlways().as("1").stored(),
   identityByDefault: integer({}).generatedByDefault().as(identity),
 });
 

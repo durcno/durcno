@@ -25,7 +25,7 @@ const name = stage < 4 ? "orders" : "bills";
 const id = pk();
 const region = text({ notNull });
 const twice = (column: string) =>
-  integer({}).generatedAlways().as(`("${column}" * 2) STORED`);
+  integer({}).generatedAlways().as(`"${column}" * 2`).stored();
 const amount = integer({ notNull }).check((c) => gt(c, 0));
 
 export const Orders =

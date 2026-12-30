@@ -2,7 +2,7 @@ import * as z from "zod";
 import { parsePostgresArrayString } from "../array";
 import type { CheckExpression } from "../constraints/check";
 import type { AnyFilter } from "../filters/index";
-import { type NonAggregateSqlFn, SqlFn, type StdSqlFn } from "../functions";
+import { type NonAggregateSqlFn, SqlFn } from "../functions";
 import { Arg } from "../query-builders/prepare";
 import type { Query, QueryContext } from "../query-builders/query";
 import { Sql } from "../sql";
@@ -288,6 +288,33 @@ export type PgTypedColumn<TPgType extends string> = AnyColumn & {
   $: { PgType: TPgType };
 };
 
+type GeneratedStorage = "STORED" | "VIRTUAL";
+
+/** A generated column that still needs `.stored()` or `.virtual()`. */
+export class GeneratedExpression<TColumn> {
+  readonly #setStorage: (storage: GeneratedStorage) => TColumn;
+
+  constructor(setStorage: (storage: GeneratedStorage) => TColumn) {
+    this.#setStorage = setStorage;
+  }
+
+  /**
+   * Computes the values when a row is written, and stores them.
+   * SQL equivalent: `STORED`
+   */
+  stored(): TColumn {
+    return this.#setStorage("STORED");
+  }
+
+  /**
+   * Computes the values when they are read. Requires PostgreSQL 18 or later.
+   * SQL equivalent: `VIRTUAL`
+   */
+  virtual(): TColumn {
+    return this.#setStorage("VIRTUAL");
+  }
+}
+
 /** Base class for all column builders. */
 export abstract class Column<
   TConfig extends ColumnConfig,
@@ -355,7 +382,8 @@ export abstract class Column<
   readonly #unique: boolean;
   readonly #notNull: boolean;
   #generated: "ALWAYS" | "BY DEFAULT" | undefined;
-  #generatedAs: string | Sql | StdSqlFn | undefined;
+  #generatedAs: string | Sql | undefined;
+  #generatedStorage: GeneratedStorage | undefined;
   #default: this["ValType"] | Sql | NonAggregateSqlFn | undefined;
   #insertFn: (() => this["ValType"]) | undefined;
   #updateFn: (() => this["ValType"]) | undefined;
@@ -799,26 +827,29 @@ export abstract class Column<
    */
   as(as: typeof identity | "IDENTITY"): GeneratedIdentity<this>;
   /**
-   * Sets the SQL expression used for a generated column.
-   * SQL equivalent: `GENERATED (ALWAYS|BY DEFAULT) AS (<expression>)`
+   * Sets the SQL expression used for a generated column. Chain `.stored()` or
+   * `.virtual()` to complete the column.
+   * SQL equivalent: `GENERATED ALWAYS AS (<expression>) STORED|VIRTUAL`
    * @param as - A SQL string or `Sql` expression that defines the generated value
-   * @returns this column instance
    */
-  as(as: string | Sql): this;
+  as(as: string | Sql): GeneratedExpression<this>;
   as(as: string | Sql) {
     this.#generatedAs = as;
-    return this;
+    if (this.isIdentity) return this;
+    return new GeneratedExpression((storage) => {
+      this.#generatedStorage = storage;
+      return this;
+    });
   }
   get isIdentity() {
     return this.#generatedAs === identity;
   }
-  get getGeneratedAs() {
-    if (this.#generatedAs instanceof Sql) {
-      return this.#generatedAs.string;
-    } else if (this.#generatedAs instanceof SqlFn) {
-      return this.#generatedAs.toSQL();
-    }
-    return this.#generatedAs;
+  /** The SQL that follows `GENERATED ... AS`. */
+  get getGeneratedAs(): string | undefined {
+    const as = this.#generatedAs;
+    if (as === undefined || as === identity) return as;
+    const expression = typeof as === "string" ? as : as.toSQL();
+    return `(${expression}) ${this.#generatedStorage}`;
   }
 
   /**

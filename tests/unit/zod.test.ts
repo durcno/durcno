@@ -6,7 +6,7 @@ import * as z from "zod";
 const GeneratedColumns = table("public", "generated_columns_zod", {
   id: pk(),
   code: bigint({}).generatedAlways().as(identity),
-  doubled: integer({}).generatedAlways().as("1"),
+  doubled: integer({}).generatedAlways().as("1").stored(),
   counter: integer({}).generatedByDefault().as(identity),
   label: varchar({ length: 10 }),
 });

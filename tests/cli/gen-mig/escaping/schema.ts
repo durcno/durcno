@@ -51,7 +51,8 @@ export const Items = table(
     ),
     digits: text({})
       .generatedAlways()
-      .as(sql`(regexp_replace("code", '\\D', '', 'g')) STORED`),
+      .as(sql`regexp_replace("code", '\\D', '', 'g')`)
+      .stored(),
     ...(stage === 2 && { extra: text({}).default("\\d `e` ${f}") }),
   },
   {
