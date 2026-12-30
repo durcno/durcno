@@ -630,6 +630,7 @@ type AlterTableAction =
   | { type: "dropNotNull"; column: string }
   | { type: "setDefault"; column: string; defaultValue: string }
   | { type: "dropDefault"; column: string }
+  | { type: "dropExpression"; column: string }
   | { type: "addCheck"; name: string; sql: string }
   | { type: "addUniqueConstraint"; name: string; columns: string[] }
   | { type: "addPrimaryKeyConstraint"; name: string; columns: string[] }
@@ -815,6 +816,17 @@ export class AlterTableBuilder extends DDLStatement {
   }
 
   /**
+   * Turn a stored generated column into a plain one, keeping its values.
+   *
+   * @param column - The column name.
+   * @returns `this` for chaining.
+   */
+  dropExpression(column: string): this {
+    this.actions.push({ type: "dropExpression", column });
+    return this;
+  }
+
+  /**
    * Add a CHECK constraint to the table.
    *
    * @param name - Constraint name.
@@ -950,6 +962,11 @@ export class AlterTableBuilder extends DDLStatement {
             `ALTER TABLE ${relation} ALTER COLUMN "${action.column}" DROP DEFAULT;`,
           );
           break;
+        case "dropExpression":
+          statements.push(
+            `ALTER TABLE ${relation} ALTER COLUMN "${action.column}" DROP EXPRESSION;`,
+          );
+          break;
         case "addCheck":
           statements.push(
             `ALTER TABLE ${relation} ADD CONSTRAINT ${constraintIdentifier(action.name)} CHECK (${action.sql});`,
@@ -1073,6 +1090,12 @@ export class AlterTableBuilder extends DDLStatement {
         case "dropDefault":
           if (table.columns[action.column]) {
             delete table.columns[action.column].default;
+          }
+          break;
+        case "dropExpression":
+          if (table.columns[action.column]) {
+            delete table.columns[action.column].generated;
+            delete table.columns[action.column].as;
           }
           break;
         case "addCheck": {

@@ -10,6 +10,7 @@ import {
 } from "../../constraints/helpers";
 import type {
   Snapshot,
+  SnapshotColumn,
   SnapshotColumnRef,
   SnapshotSequence,
   SnapshotTable,
@@ -33,7 +34,7 @@ import {
   nextMigrationName,
   replayActiveMigrations,
 } from "../migration-graph";
-import { sqlEqual } from "../sql-compare";
+import { mayUseColumn, sqlEqual } from "../sql-compare";
 import { getOrderedDependencies } from "../utils";
 
 const { cyan, yellow, red, gray, green, bgGreen } = chalk;
@@ -744,6 +745,21 @@ export async function generate(options: GenerateOptions) {
   console.log(
     `${bgGreen.white.bold("[CREATED]")} ${cyan(migrationName)} at ${cyan(`${migrationsRelativePath}/`)}`,
   );
+
+  const recreatedColumns = findRecreatedColumns(
+    ssPrevious.tables,
+    ssCurrent.tables,
+    renamedTables,
+    renamedColumns,
+  );
+  for (const { table, column, losesValues } of recreatedColumns) {
+    if (!losesValues) continue;
+    console.warn(
+      yellow(
+        `Warning: The migration drops ${table}.${column} and adds it again. Its current values will be lost.`,
+      ),
+    );
+  }
 }
 
 interface GenerateState {
@@ -991,6 +1007,25 @@ export function generateMigration(
     renamedColumns,
     curr.tables,
   );
+  const recreatedColumns = findRecreatedColumns(
+    prevTables,
+    curr.tables,
+    renamedTables,
+    renamedColumns,
+  );
+  dropReferencesTo(
+    recreatedColumns,
+    prevTables,
+    curr.tables,
+    renamedTables,
+    statements,
+  );
+  const recreatedIn = (tableName: string) =>
+    new Set(
+      recreatedColumns
+        .filter(({ table }) => table === tableName)
+        .map(({ column }) => column),
+    );
   for (const tableName of Object.keys(orderTables(curr.tables, "depsFirst"))) {
     const currTable = curr.tables[tableName];
 
@@ -1006,7 +1041,8 @@ export function generateMigration(
           prevTables[prevKey],
           currTable,
           statements,
-          renamedColumns[tableName],
+          renamedColumns[tableName] ?? {},
+          recreatedIn(tableName),
           state,
         );
       }
@@ -1070,7 +1106,8 @@ export function generateMigration(
       prevTable,
       currTable,
       statements,
-      renamedColumns[tableName],
+      renamedColumns[tableName] ?? {},
+      recreatedIn(tableName),
       state,
     );
   }
@@ -1159,14 +1196,14 @@ function sequencesEqual(a: SnapshotSequence, b: SnapshotSequence): boolean {
 }
 
 /**
- * Returns the constraints and indexes of a table as they are after its columns
- * are renamed. PostgreSQL updates them on `RENAME COLUMN`.
+ * Returns a table as it is after its columns are renamed. PostgreSQL updates
+ * everything that uses them on `RENAME COLUMN`.
  */
 function renameTableColumns(
   table: SnapshotTable,
   /** Mapping of old to new column names. */
   renames: Record<string, string>,
-): Omit<SnapshotTable, "columns"> {
+): SnapshotTable {
   const renamed = (name: string) =>
     Object.hasOwn(renames, name) ? renames[name] : name;
   const renameKey = <T extends { columns: string[] }>(constraint: T): T => ({
@@ -1181,6 +1218,17 @@ function renameTableColumns(
   return {
     schema: table.schema,
     name: table.name,
+    columns: Object.fromEntries(
+      Object.entries(table.columns).map(([name, column]) => {
+        const expression = generatedExpression(column);
+        return [
+          renamed(name),
+          expression === undefined
+            ? column
+            : { ...column, as: renameSqlColumns(expression, renames) },
+        ];
+      }),
+    ),
     checkConstraints: mapValues(table.checkConstraints, (check) => ({
       ...check,
       sql: renameSqlColumns(check.sql, renames),
@@ -1250,6 +1298,122 @@ function renameReferences(
   );
 }
 
+/** The expression of a generated column. Identity columns have none. */
+function generatedExpression(column: SnapshotColumn): string | undefined {
+  if (!column.generated || !column.as) return undefined;
+  return /^\s*identity\b/i.test(column.as) ? undefined : column.as;
+}
+
+/**
+ * Whether PostgreSQL can turn a generated column into a plain one in place.
+ * Virtual columns, the default from version 18, store no values to keep.
+ */
+function canDropExpression(expression: string): boolean {
+  return /\bstored\s*$/i.test(expression);
+}
+
+interface RecreatedColumn {
+  /** The `"schema.name"` key of the table, after renames. */
+  table: string;
+  /** The column name, after renames. */
+  column: string;
+  /** Whether the column holds values that the new one cannot compute. */
+  losesValues: boolean;
+}
+
+/**
+ * Finds the generated columns that must be dropped and added again to change
+ * them. PostgreSQL can only set a new expression in place from version 17.
+ */
+function findRecreatedColumns(
+  prevTables: Snapshot["tables"],
+  currTables: Snapshot["tables"],
+  renamedTables: RenamedTables,
+  renamedColumns: RenamedColumns,
+): RecreatedColumn[] {
+  const prevKeys = Object.fromEntries(
+    Object.entries(renamedTables).map(([from, to]) => [to, from]),
+  );
+
+  return Object.entries(currTables).flatMap(([table, { columns }]) => {
+    const prevTable = prevTables[prevKeys[table] ?? table];
+    if (!prevTable) return [];
+    const prevColumns = renameTableColumns(
+      prevTable,
+      renamedColumns[table] ?? {},
+    ).columns;
+    const retyped = new Set(
+      Object.keys(columns).filter(
+        (name) =>
+          name in prevColumns && prevColumns[name].type !== columns[name].type,
+      ),
+    );
+
+    return Object.keys(columns).flatMap((column) => {
+      const prevColumn = prevColumns[column];
+      const currColumn = columns[column];
+      if (!prevColumn) return [];
+      const prevExpression = generatedExpression(prevColumn);
+      const currExpression = generatedExpression(currColumn);
+
+      let isRecreated: boolean;
+      if (currExpression === undefined) {
+        isRecreated =
+          prevExpression !== undefined &&
+          !currColumn.as &&
+          !canDropExpression(prevExpression);
+      } else if (prevExpression === undefined) {
+        // Identity changes are not supported, and must not replace a key
+        isRecreated = !prevColumn.as;
+      } else {
+        // PostgreSQL cannot change the type of a column it uses either
+        isRecreated =
+          !sqlEqual(prevExpression, currExpression) ||
+          mayUseColumn(currExpression, retyped);
+      }
+      const losesValues =
+        prevExpression === undefined || currExpression === undefined;
+      return isRecreated ? [{ table, column, losesValues }] : [];
+    });
+  });
+}
+
+/**
+ * Drops the foreign keys that point to re-created columns, which would block
+ * the drop. Removes them from `prevTables`, so that they are added back.
+ */
+function dropReferencesTo(
+  recreatedColumns: RecreatedColumn[],
+  prevTables: Snapshot["tables"],
+  currTables: Snapshot["tables"],
+  renamedTables: RenamedTables,
+  statements: string[],
+): void {
+  for (const [prevKey, prevTable] of Object.entries(prevTables)) {
+    const table = currTables[renamedTables[prevKey] ?? prevKey];
+    // A dropped table is already gone
+    if (!table) continue;
+    const dropped = Object.values(prevTable.foreignKeys).filter(
+      ({ references }) =>
+        recreatedColumns.some(
+          ({ table, column }) =>
+            table === `${references.schema}.${references.table}` &&
+            column === references.column,
+        ),
+    );
+    if (dropped.length === 0) continue;
+    statements.push(
+      `ddl.alterTable(${jsString(table.schema)}, ${jsString(table.name)})\n${dropped
+        .map(
+          ({ name, column }) =>
+            `.dropForeignKey(${jsString(name)}, ${jsString(column)})`,
+        )
+        .join("\n")}`,
+    );
+    for (const { name } of dropped) delete prevTable.foreignKeys[name];
+  }
+}
+
 /**
  * Pairs constraints or indexes that differ only in their name, as a mapping of
  * old to new names. Expects columns to be compared under their new names.
@@ -1273,95 +1437,47 @@ function findNameChanges<T>(
 }
 
 /**
- * Generates ALTER TABLE statements for column changes between prev and curr table snapshots.
- * Handles column renames, drops, additions, and modifications.
+ * Generates the statements that turn one version of a table into another:
+ * column, constraint, and index changes.
  */
 function generateAlterTableStmts(
   prevTable: SnapshotTable,
   currTable: SnapshotTable,
   statements: string[],
-  columnRenames: Record<string, string> | undefined,
+  columnRenames: Record<string, string>,
+  /** Columns to drop and add again, under their new names. */
+  recreatedColumns: Set<string>,
   state: GenerateState,
 ): void {
   // Kept apart so they run before column drops, which remove constraints too
   const droppedConstraints: string[] = [];
-  const renames: string[] = [];
-  const alterStatements: string[] = [];
-
-  // Build sets for renamed columns
-  const renamedFromCols = new Set(
-    columnRenames ? Object.keys(columnRenames) : [],
-  );
-  const renamedToCols = new Set(
-    columnRenames ? Object.values(columnRenames) : [],
+  const renames = Object.entries(columnRenames).map(
+    ([oldCol, newCol]) =>
+      `.renameColumn(${jsString(oldCol)}, ${jsString(newCol)})`,
   );
 
-  // Rename columns
-  if (columnRenames) {
-    for (const [oldCol, newCol] of Object.entries(columnRenames)) {
-      renames.push(`.renameColumn(${jsString(oldCol)}, ${jsString(newCol)})`);
-    }
-  }
+  // Compare everything as the column renames leave it
+  const prevRenamed = renameTableColumns(prevTable, columnRenames);
 
-  // Dropped columns (excluding renamed ones)
-  for (const colName in prevTable.columns) {
-    if (!(colName in currTable.columns) && !renamedFromCols.has(colName)) {
-      alterStatements.push(`.dropColumn(${jsString(colName)})`);
-    }
-  }
+  const isRecreated = (name: string) => recreatedColumns.has(name);
+  // PostgreSQL drops constraints and indexes together with their column
+  const isDroppedColumn = (name: string) =>
+    !(name in currTable.columns) || isRecreated(name);
+  const isAddedColumn = (name: string) =>
+    !(name in prevRenamed.columns) || isRecreated(name);
+  const usesRecreated = (sql: string) => mayUseColumn(sql, recreatedColumns);
 
-  // New/modified columns
-  for (const colName in currTable.columns) {
-    const currCol = currTable.columns[colName];
+  const alterStatements = genColumnChanges(
+    prevRenamed,
+    currTable,
+    isDroppedColumn,
+    isAddedColumn,
+    state,
+  );
 
-    // Check if this column was renamed from a prev column
-    const renamedFrom = columnRenames
-      ? Object.entries(columnRenames).find(([, v]) => v === colName)?.[0]
-      : undefined;
-    const prevCol = renamedFrom
-      ? prevTable.columns[renamedFrom]
-      : prevTable.columns[colName];
-
-    if (!prevCol && !renamedToCols.has(colName)) {
-      // Truly new column
-      alterStatements.push(
-        `.addColumn(${jsString(colName)}, ${jsTemplate(currCol.type)}, ${genDdlColumnOptions(currTable, colName, state)})`,
-      );
-    } else if (prevCol) {
-      // Existing or renamed column: check for type/constraint changes
-      if (currCol.type !== prevCol.type) {
-        alterStatements.push(
-          `.alterColumnType(${jsString(colName)}, ${jsTemplate(currCol.type)})`,
-        );
-      }
-      if (currCol.notNull !== prevCol.notNull) {
-        if (currCol.notNull) {
-          alterStatements.push(`.setNotNull(${jsString(colName)})`);
-        } else {
-          alterStatements.push(`.dropNotNull(${jsString(colName)})`);
-        }
-      }
-      if (!sqlEqual(prevCol.default, currCol.default)) {
-        if (currCol.default) {
-          alterStatements.push(
-            `.setDefault(${jsString(colName)}, ${jsTemplate(currCol.default)})`,
-          );
-        } else {
-          alterStatements.push(`.dropDefault(${jsString(colName)})`);
-        }
-      }
-    }
-  }
-
-  // Compare constraints and indexes as the column renames leave them
-  const prevRenamed = renameTableColumns(prevTable, columnRenames ?? {});
-
-  // PostgreSQL drops these together with their column
-  const isDroppedColumn = (name: string) => !(name in currTable.columns);
   // Constraints that `.addColumn()` already creates
   const addedWithColumn = new Set<string>();
-  for (const colName in currTable.columns) {
-    if (colName in prevTable.columns || renamedToCols.has(colName)) continue;
+  for (const colName of Object.keys(currTable.columns).filter(isAddedColumn)) {
     const { unique, foreignKey } = columnConstraints(currTable, colName);
     if (unique) addedWithColumn.add(unique.name);
     if (foreignKey) addedWithColumn.add(foreignKey.name);
@@ -1376,19 +1492,24 @@ function generateAlterTableStmts(
 
   // Constraints that only got another name
   const constraintRenames = new Map([
-    ...findNameChanges(prevChecks, currChecks, (a, b) =>
-      sqlEqual(a.sql, b.sql),
+    ...findNameChanges(
+      prevChecks,
+      currChecks,
+      (a, b) => sqlEqual(a.sql, b.sql) && !usesRecreated(a.sql),
     ),
     ...findNameChanges(
       prevUniques,
       currUniques,
-      (a, b) => a.columns.join(",") === b.columns.join(","),
+      (a, b) =>
+        a.columns.join(",") === b.columns.join(",") &&
+        !a.columns.some(isRecreated),
     ),
     ...findNameChanges(
       prevForeignKeys,
       currForeignKeys,
       (a, b) =>
         a.column === b.column &&
+        !isRecreated(a.column) &&
         JSON.stringify(a.references) === JSON.stringify(b.references),
     ),
   ]);
@@ -1401,7 +1522,8 @@ function generateAlterTableStmts(
 
   // Check constraints
   const checkUnchanged = (name: string) =>
-    sqlEqual(prevChecks[name]?.sql, currChecks[name]?.sql);
+    sqlEqual(prevChecks[name]?.sql, currChecks[name]?.sql) &&
+    !usesRecreated(currChecks[name].sql);
 
   for (const name in prevChecks) {
     if (checkUnchanged(name) || constraintRenames.has(name)) continue;
@@ -1417,7 +1539,8 @@ function generateAlterTableStmts(
   // Unique constraints
   const uniqueUnchanged = (name: string) =>
     prevUniques[name]?.columns.join(",") ===
-    currUniques[name]?.columns.join(",");
+      currUniques[name]?.columns.join(",") &&
+    !currUniques[name].columns.some(isRecreated);
 
   for (const name in prevUniques) {
     if (uniqueUnchanged(name) || constraintRenames.has(name)) continue;
@@ -1438,7 +1561,8 @@ function generateAlterTableStmts(
   // Foreign keys
   const foreignKeyUnchanged = (name: string) =>
     JSON.stringify(prevForeignKeys[name]) ===
-    JSON.stringify(currForeignKeys[name]);
+      JSON.stringify(currForeignKeys[name]) &&
+    !isRecreated(currForeignKeys[name].column);
 
   for (const name in prevForeignKeys) {
     if (foreignKeyUnchanged(name) || constraintRenames.has(name)) continue;
@@ -1469,7 +1593,11 @@ function generateAlterTableStmts(
   } else if (prevPk && currPk) {
     const prevCols = prevPk.columns.join(",");
     const currCols = currPk.columns.join(",");
-    if (prevPk.name !== currPk.name || prevCols !== currCols) {
+    if (
+      prevPk.name !== currPk.name ||
+      prevCols !== currCols ||
+      currPk.columns.some(isRecreated)
+    ) {
       droppedConstraints.push(`.dropConstraint(${jsString(prevPk.name)})`);
       const cols = currPk.columns.map(jsString).join(", ");
       alterStatements.push(
@@ -1480,12 +1608,24 @@ function generateAlterTableStmts(
 
   const prevIndexes = prevRenamed.indexes;
   const currIndexes = currTable.indexes;
-  const indexRenames = findNameChanges(prevIndexes, currIndexes, indexesEqual);
+  const indexUsesRecreated = ({ columns, where }: SnapshotTableIndex) =>
+    (where !== undefined && usesRecreated(where)) ||
+    columns.some((column) =>
+      "expression" in column
+        ? usesRecreated(column.expression)
+        : isRecreated(column.name),
+    );
+  const indexRenames = findNameChanges(
+    prevIndexes,
+    currIndexes,
+    (a, b) => indexesEqual(a, b) && !indexUsesRecreated(a),
+  );
   const renamedIndexes = new Set(indexRenames.values());
   const indexUnchanged = (name: string) =>
     name in prevIndexes &&
     name in currIndexes &&
-    indexesEqual(prevIndexes[name], currIndexes[name]);
+    indexesEqual(prevIndexes[name], currIndexes[name]) &&
+    !indexUsesRecreated(currIndexes[name]);
 
   // Drop removed or changed indexes (must happen before columns are dropped)
   for (const name in prevIndexes) {
@@ -1518,6 +1658,89 @@ function generateAlterTableStmts(
       ),
     );
   }
+}
+
+/**
+ * Generates the column drops, additions, and alterations of a table.
+ *
+ * A generated column blocks dropping or retyping the columns it uses, and needs
+ * new ones to exist. It is therefore dropped first and added last.
+ */
+function genColumnChanges(
+  prevTable: SnapshotTable,
+  currTable: SnapshotTable,
+  isDropped: (name: string) => boolean,
+  isAdded: (name: string) => boolean,
+  state: GenerateState,
+): string[] {
+  const isPrevGenerated = (name: string) =>
+    generatedExpression(prevTable.columns[name]) !== undefined;
+  const isCurrGenerated = (name: string) =>
+    generatedExpression(currTable.columns[name]) !== undefined;
+  const genAddColumn = (name: string) =>
+    `.addColumn(${jsString(name)}, ${jsTemplate(currTable.columns[name].type)}, ${genDdlColumnOptions(currTable, name, state)})`;
+
+  const kept = Object.keys(currTable.columns).filter((name) => !isAdded(name));
+  const dropped = Object.keys(prevTable.columns).filter(isDropped);
+
+  const changes = [
+    // Identity columns are not changed
+    ...kept
+      .filter((name) => isPrevGenerated(name) && !currTable.columns[name].as)
+      .map((name) => `.dropExpression(${jsString(name)})`),
+    ...[
+      ...dropped.filter(isPrevGenerated),
+      ...dropped.filter((name) => !isPrevGenerated(name)),
+    ].map((name) => `.dropColumn(${jsString(name)})`),
+  ];
+  for (const name in currTable.columns) {
+    if (!isAdded(name)) {
+      changes.push(
+        ...genColumnAlterations(
+          name,
+          prevTable.columns[name],
+          currTable.columns[name],
+        ),
+      );
+    } else if (!isCurrGenerated(name)) {
+      changes.push(genAddColumn(name));
+    }
+  }
+  for (const name in currTable.columns) {
+    if (isAdded(name) && isCurrGenerated(name)) {
+      changes.push(genAddColumn(name));
+    }
+  }
+  return changes;
+}
+
+/** Generates the type, `NOT NULL`, and default changes of a kept column. */
+function genColumnAlterations(
+  name: string,
+  prevCol: SnapshotColumn,
+  currCol: SnapshotColumn,
+): string[] {
+  const changes: string[] = [];
+  if (currCol.type !== prevCol.type) {
+    changes.push(
+      `.alterColumnType(${jsString(name)}, ${jsTemplate(currCol.type)})`,
+    );
+  }
+  if (currCol.notNull !== prevCol.notNull) {
+    changes.push(
+      currCol.notNull
+        ? `.setNotNull(${jsString(name)})`
+        : `.dropNotNull(${jsString(name)})`,
+    );
+  }
+  if (!sqlEqual(prevCol.default, currCol.default)) {
+    changes.push(
+      currCol.default
+        ? `.setDefault(${jsString(name)}, ${jsTemplate(currCol.default)})`
+        : `.dropDefault(${jsString(name)})`,
+    );
+  }
+  return changes;
 }
 
 /** Compares everything but the name. */

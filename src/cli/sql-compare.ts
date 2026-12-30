@@ -33,6 +33,19 @@ export function sqlEqual(
   );
 }
 
+/**
+ * Whether an expression may use one of the columns. Errs towards `true`: a
+ * function or a type of the same name also counts.
+ */
+export function mayUseColumn(sql: string, columns: Set<string>): boolean {
+  return lexSql(sql).some(({ type, text }) => {
+    if (type === "word") return columns.has(lowerAscii(text));
+    if (type !== "quoted") return false;
+    const name = unquoteIdentifier(text);
+    return name === null ? columns.size > 0 : columns.has(name);
+  });
+}
+
 /** Returns comparable tokens, or `null` when the SQL is malformed. */
 function canonicalize(sql: string): string[] | null {
   const tokens: string[] = [];

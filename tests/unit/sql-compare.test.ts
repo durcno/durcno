@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { sqlEqual } from "../../src/cli/sql-compare";
+import { mayUseColumn, sqlEqual } from "../../src/cli/sql-compare";
 import { lexSql } from "../../src/migration/sql-lexer";
 import { createSqlDb, EXPRESSIONS, storedForm } from "./sql-expressions";
 
@@ -162,5 +162,22 @@ describe("sqlEqual", () => {
     expect(sqlEqual(undefined, undefined)).toBe(true);
     expect(sqlEqual(undefined, "1")).toBe(false);
     expect(sqlEqual("", undefined)).toBe(false);
+  });
+});
+
+describe("mayUseColumn", () => {
+  it.each([
+    ["total > 0", true],
+    ["TOTAL > 0", true],
+    [`lower("total")`, true],
+    [`"orders".total`, true],
+    // Unsure, so it counts
+    ["total(a)", true],
+    [`U&"tot\\0061l" > 0`, true],
+    [`"Total" > 0`, false],
+    ["total_sum > 0", false],
+    ["a <> 'total' /* total */", false],
+  ])("%s: %s", (sql, expected) => {
+    expect(mayUseColumn(sql, new Set(["total"]))).toBe(expected);
   });
 });
