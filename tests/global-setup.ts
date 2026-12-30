@@ -29,11 +29,17 @@ function safelyMatchesGlob(target: string, pattern: string): boolean {
   }
 }
 
-function shouldStartGlobalDatabase(): boolean {
-  const args = process.argv.slice(2);
-  if (["list"].includes(args[0])) return false;
+/** Test paths and globs passed to Vitest, without its options. */
+function getPathArgs(): string[] {
+  return process.argv
+    .slice(2)
+    .filter((arg) => !arg.startsWith("-") && /[*/]/.test(arg));
+}
 
-  const files = args.filter((arg) => arg.length && arg.match(/[*/]/));
+function shouldStartGlobalDatabase(): boolean {
+  if (process.argv[2] === "list") return false;
+
+  const files = getPathArgs();
   if (files.length === 0) return true;
 
   const dir = vitestConfig.test?.dir ?? ".";
@@ -62,10 +68,7 @@ function shouldStartGlobalDatabase(): boolean {
 const globalDbFile = resolve(__dirname, "global-db.json.tmp");
 
 function selectedDatabaseEntries(): Array<[string, DatabaseMatrixEntry]> {
-  const args = process.argv
-    .slice(2)
-    .filter((arg) => arg.length > 0 && !arg.startsWith("-"));
-  const pathArgs = args.filter((arg) => arg.match(/[*/]/));
+  const pathArgs = getPathArgs();
   if (pathArgs.length === 0) return Object.entries(databaseMatrix);
 
   const repoRoot = resolve(__dirname, "..");
