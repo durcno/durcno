@@ -513,9 +513,10 @@ describe("SELECT with JSON functions, Aggregate builders, and CASE", () => {
         ).orderBy(asc(schema.Users.username)),
       }));
 
-      expect(row.allUsers).toHaveLength(2);
-      expect(row.allUsers![0].username).toBe("alice");
-      expect(row.allUsers![1].username).toBe("bob");
+      expect(row.allUsers).toMatchObject([
+        { username: "alice" },
+        { username: "bob" },
+      ]);
     });
 
     it("should order aggregated rows by more than one key", async () => {
