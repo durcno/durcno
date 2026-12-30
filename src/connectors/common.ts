@@ -98,9 +98,36 @@ export function getUrlFromDbCredentials(
 const zonelessPattern =
   /^(\d+)-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?)?/;
 
+/** Reads the digit of `text` at `index`, or 0 past its end. */
+function digitAt(text: string, index: number): number {
+  return index < text.length ? text.charCodeAt(index) - 48 : 0;
+}
+
+/** Reads the two-digit number of `text` at `index`, or 0 past its end. */
+function twoDigitsAt(text: string, index: number): number {
+  return digitAt(text, index) * 10 + digitAt(text, index + 1);
+}
+
 /** Parses a zoneless `timestamp`/`date` text value as local time. */
 export function parseZoneless(raw: unknown): Date | string {
   const text = String(raw);
+  // `YYYY-MM-DD[ HH:MM:SS[.ffffff]]` is read by position, which is faster than
+  // the pattern. Other values start with a longer or shorter part.
+  if (text[4] === "-" && text[7] === "-" && !text.endsWith("BC")) {
+    const year = twoDigitsAt(text, 0) * 100 + twoDigitsAt(text, 2);
+    // The `Date` constructor reads years below 100 as 19xx
+    if (year >= 100) {
+      return new Date(
+        year,
+        twoDigitsAt(text, 5) - 1,
+        twoDigitsAt(text, 8),
+        twoDigitsAt(text, 11),
+        twoDigitsAt(text, 14),
+        twoDigitsAt(text, 17),
+        twoDigitsAt(text, 20) * 10 + digitAt(text, 22),
+      );
+    }
+  }
   const match = zonelessPattern.exec(text);
   if (match === null) return text;
   const year = text.endsWith(" BC") ? 1 - Number(match[1]) : Number(match[1]);
