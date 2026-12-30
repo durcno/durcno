@@ -49,7 +49,7 @@ npm exec durcno generate --yes
 
 Rename flags also work in an interactive terminal; only the remaining ambiguous pairs are prompted.
 
-A rename also [renames the default-named constraints](../Schema/constraints#constraint-naming) of the table or column.
+A rename also [renames the default-named constraints](../Schema/constraints#constraint-naming) and indexes of the table or column. Checks and indexes that use a renamed column are kept, not re-created.
 
 ## What it produces
 

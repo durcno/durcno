@@ -20,7 +20,7 @@ import {
   dropExtension,
   dropExtensionIfExists,
 } from "./extension";
-import { createIndex, dropIndex } from "./indexes";
+import { createIndex, dropIndex, renameIndex } from "./indexes";
 import {
   createSchema,
   createSchemaIfNotExists,
@@ -65,6 +65,7 @@ export const ddl = {
   renameTable,
   alterTable,
   createIndex,
+  renameIndex,
   dropIndex,
   createExtension,
   createExtensionIfNotExists,

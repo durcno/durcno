@@ -19,6 +19,7 @@ export type DDLStatementType =
   | "alterSequence"
   | "dropSequence"
   | "createIndex"
+  | "renameIndex"
   | "dropIndex"
   | "createExtension"
   | "dropExtension"

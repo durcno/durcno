@@ -17,6 +17,7 @@ import type {
   SnapshotTableIndex,
   SnapshotTableIndexColumn,
 } from "../../migration/snapshot";
+import { renameSqlColumns } from "../../migration/sql-rename";
 import type { Options } from "..";
 import { ensureNoEntityCollisions } from "../checks";
 import { DEFAULT_MIGRATIONS_DIR, POSTGRES_DEFAULT_SCHEMA } from "../consts";
@@ -536,8 +537,7 @@ function assignConstraintNames(
   for (const [key, table] of Object.entries(curr.tables)) {
     const prevTable = prev.tables[prevKeys[key] ?? key];
     const prevConstraints =
-      prevTable &&
-      renameConstraintColumns(prevTable, renamedColumns[key] ?? {});
+      prevTable && renameTableColumns(prevTable, renamedColumns[key] ?? {});
     const prevUniques = Object.values(prevConstraints?.uniqueConstraints ?? {});
     const prevForeignKeys = Object.values(prevConstraints?.foreignKeys ?? {});
 
@@ -1159,39 +1159,51 @@ function sequencesEqual(a: SnapshotSequence, b: SnapshotSequence): boolean {
 }
 
 /**
- * Returns the key constraints and foreign keys of a table as they are after
- * its columns are renamed. PostgreSQL updates them on `RENAME COLUMN`.
+ * Returns the constraints and indexes of a table as they are after its columns
+ * are renamed. PostgreSQL updates them on `RENAME COLUMN`.
  */
-function renameConstraintColumns(
+function renameTableColumns(
   table: SnapshotTable,
   /** Mapping of old to new column names. */
   renames: Record<string, string>,
-): Pick<
-  SnapshotTable,
-  "uniqueConstraints" | "foreignKeys" | "primaryKeyConstraint"
-> {
+): Omit<SnapshotTable, "columns"> {
   const renamed = (name: string) =>
     Object.hasOwn(renames, name) ? renames[name] : name;
-  const rename = <T extends { columns: string[] }>(constraint: T): T => ({
+  const renameKey = <T extends { columns: string[] }>(constraint: T): T => ({
     ...constraint,
     columns: constraint.columns.map(renamed),
   });
+  const mapValues = <T>(record: Record<string, T>, map: (value: T) => T) =>
+    Object.fromEntries(
+      Object.entries(record).map(([name, value]) => [name, map(value)]),
+    );
 
   return {
-    uniqueConstraints: Object.fromEntries(
-      Object.entries(table.uniqueConstraints).map(([name, constraint]) => [
-        name,
-        rename(constraint),
-      ]),
-    ),
-    foreignKeys: Object.fromEntries(
-      Object.entries(table.foreignKeys).map(([name, foreignKey]) => [
-        name,
-        { ...foreignKey, column: renamed(foreignKey.column) },
-      ]),
-    ),
+    schema: table.schema,
+    name: table.name,
+    checkConstraints: mapValues(table.checkConstraints, (check) => ({
+      ...check,
+      sql: renameSqlColumns(check.sql, renames),
+    })),
+    uniqueConstraints: mapValues(table.uniqueConstraints, renameKey),
+    foreignKeys: mapValues(table.foreignKeys, (foreignKey) => ({
+      ...foreignKey,
+      column: renamed(foreignKey.column),
+    })),
     primaryKeyConstraint:
-      table.primaryKeyConstraint && rename(table.primaryKeyConstraint),
+      table.primaryKeyConstraint && renameKey(table.primaryKeyConstraint),
+    indexes: mapValues(table.indexes, (index) => ({
+      ...index,
+      where: index.where && renameSqlColumns(index.where, renames),
+      columns: index.columns.map((column) =>
+        "expression" in column
+          ? {
+              ...column,
+              expression: renameSqlColumns(column.expression, renames),
+            }
+          : { ...column, name: renamed(column.name) },
+      ),
+    })),
   };
 }
 
@@ -1239,21 +1251,21 @@ function renameReferences(
 }
 
 /**
- * Pairs constraints that differ only in their name, as a mapping of old to new
- * names. Expects columns to be compared under their new names.
+ * Pairs constraints or indexes that differ only in their name, as a mapping of
+ * old to new names. Expects columns to be compared under their new names.
  */
-function findConstraintRenames<T>(
+function findNameChanges<T>(
   prev: Record<string, T>,
   curr: Record<string, T>,
-  /** Describes a constraint without its name. */
-  describe: (constraint: T) => string,
+  /** Compares everything but the name. */
+  isEqual: (a: T, b: T) => boolean,
 ): Map<string, string> {
   const renames = new Map<string, string>();
   const added = Object.keys(curr).filter((name) => !(name in prev));
   for (const name in prev) {
     if (name in curr) continue;
-    const index = added.findIndex(
-      (newName) => describe(curr[newName]) === describe(prev[name]),
+    const index = added.findIndex((newName) =>
+      isEqual(prev[name], curr[newName]),
     );
     if (index !== -1) renames.set(name, added.splice(index, 1)[0]);
   }
@@ -1341,33 +1353,8 @@ function generateAlterTableStmts(
     }
   }
 
-  // Drop removed/changed check constraints
-  for (const chkName in prevTable.checkConstraints) {
-    const prevChk = prevTable.checkConstraints[chkName];
-    const currChk = currTable.checkConstraints[chkName];
-
-    if (!currChk || !sqlEqual(prevChk.sql, currChk.sql)) {
-      droppedConstraints.push(`.dropConstraint(${jsString(chkName)})`);
-    }
-  }
-
-  // Create new/changed check constraints
-  for (const chkName in currTable.checkConstraints) {
-    const currChk = currTable.checkConstraints[chkName];
-    const prevChk = prevTable.checkConstraints[chkName];
-
-    if (!prevChk || !sqlEqual(prevChk.sql, currChk.sql)) {
-      alterStatements.push(
-        `.addCheck(${jsString(chkName)}, ${jsTemplate(currChk.sql)})`,
-      );
-    }
-  }
-
-  // Compare constraints as the column renames leave them
-  const prevConstraints = renameConstraintColumns(
-    prevTable,
-    columnRenames ?? {},
-  );
+  // Compare constraints and indexes as the column renames leave them
+  const prevRenamed = renameTableColumns(prevTable, columnRenames ?? {});
 
   // PostgreSQL drops these together with their column
   const isDroppedColumn = (name: string) => !(name in currTable.columns);
@@ -1380,26 +1367,50 @@ function generateAlterTableStmts(
     if (foreignKey) addedWithColumn.add(foreignKey.name);
   }
 
-  const prevUniques = prevConstraints.uniqueConstraints;
+  const prevChecks = prevRenamed.checkConstraints;
+  const currChecks = currTable.checkConstraints;
+  const prevUniques = prevRenamed.uniqueConstraints;
   const currUniques = currTable.uniqueConstraints;
-  const prevForeignKeys = prevConstraints.foreignKeys;
+  const prevForeignKeys = prevRenamed.foreignKeys;
   const currForeignKeys = currTable.foreignKeys;
 
   // Constraints that only got another name
   const constraintRenames = new Map([
-    ...findConstraintRenames(prevUniques, currUniques, ({ columns }) =>
-      columns.join(","),
+    ...findNameChanges(prevChecks, currChecks, (a, b) =>
+      sqlEqual(a.sql, b.sql),
     ),
-    ...findConstraintRenames(
+    ...findNameChanges(
+      prevUniques,
+      currUniques,
+      (a, b) => a.columns.join(",") === b.columns.join(","),
+    ),
+    ...findNameChanges(
       prevForeignKeys,
       currForeignKeys,
-      ({ column, references }) => JSON.stringify([column, references]),
+      (a, b) =>
+        a.column === b.column &&
+        JSON.stringify(a.references) === JSON.stringify(b.references),
     ),
   ]);
   const renamedConstraints = new Set(constraintRenames.values());
   for (const [oldName, newName] of constraintRenames) {
     renames.push(
       `.renameConstraint(${jsString(oldName)}, ${jsString(newName)})`,
+    );
+  }
+
+  // Check constraints
+  const checkUnchanged = (name: string) =>
+    sqlEqual(prevChecks[name]?.sql, currChecks[name]?.sql);
+
+  for (const name in prevChecks) {
+    if (checkUnchanged(name) || constraintRenames.has(name)) continue;
+    droppedConstraints.push(`.dropConstraint(${jsString(name)})`);
+  }
+  for (const name in currChecks) {
+    if (checkUnchanged(name) || renamedConstraints.has(name)) continue;
+    alterStatements.push(
+      `.addCheck(${jsString(name)}, ${jsTemplate(currChecks[name].sql)})`,
     );
   }
 
@@ -1445,7 +1456,7 @@ function generateAlterTableStmts(
   }
 
   // Handle primary key constraint changes
-  const prevPk = prevConstraints.primaryKeyConstraint;
+  const prevPk = prevRenamed.primaryKeyConstraint;
   const currPk = currTable.primaryKeyConstraint;
 
   if (prevPk && !currPk) {
@@ -1467,13 +1478,19 @@ function generateAlterTableStmts(
     }
   }
 
+  const prevIndexes = prevRenamed.indexes;
+  const currIndexes = currTable.indexes;
+  const indexRenames = findNameChanges(prevIndexes, currIndexes, indexesEqual);
+  const renamedIndexes = new Set(indexRenames.values());
+  const indexUnchanged = (name: string) =>
+    name in prevIndexes &&
+    name in currIndexes &&
+    indexesEqual(prevIndexes[name], currIndexes[name]);
+
   // Drop removed or changed indexes (must happen before columns are dropped)
-  for (const idxName in prevTable.indexes) {
-    const prevIdx = prevTable.indexes[idxName];
-    const currIdx = currTable.indexes[idxName];
-    if (!currIdx || !indexesEqual(prevIdx, currIdx)) {
-      statements.push(`ddl.dropIndex(${jsString(idxName)})`);
-    }
+  for (const name in prevIndexes) {
+    if (indexUnchanged(name) || indexRenames.has(name)) continue;
+    statements.push(`ddl.dropIndex(${jsString(name)})`);
   }
 
   alterStatements.unshift(...droppedConstraints, ...renames);
@@ -1483,23 +1500,27 @@ function generateAlterTableStmts(
     );
   }
 
+  for (const [oldName, newName] of indexRenames) {
+    statements.push(
+      `ddl.renameIndex(${jsString(currTable.schema)}, ${jsString(oldName)}, ${jsString(newName)})`,
+    );
+  }
+
   // Create new or changed indexes (must happen after columns are added)
-  for (const idxName in currTable.indexes) {
-    const prevIdx = prevTable.indexes[idxName];
-    const currIdx = currTable.indexes[idxName];
-    if (!prevIdx || !indexesEqual(prevIdx, currIdx)) {
-      statements.push(
-        genCreateIndexStatement(
-          currTable.schema,
-          currTable.name,
-          currIdx,
-          state,
-        ),
-      );
-    }
+  for (const name in currIndexes) {
+    if (indexUnchanged(name) || renamedIndexes.has(name)) continue;
+    statements.push(
+      genCreateIndexStatement(
+        currTable.schema,
+        currTable.name,
+        currIndexes[name],
+        state,
+      ),
+    );
   }
 }
 
+/** Compares everything but the name. */
 function indexesEqual(a: SnapshotTableIndex, b: SnapshotTableIndex): boolean {
   if (a.type !== b.type) return false;
   if (a.unique !== b.unique) return false;

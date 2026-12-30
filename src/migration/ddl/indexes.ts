@@ -184,6 +184,56 @@ export class CreateIndexBuilder extends DDLStatement {
 }
 
 /**
+ * Rename an index.
+ *
+ * @param schema - The schema of the index, which is that of its table.
+ * @param oldName - The current index name.
+ * @param newName - The new index name.
+ * @returns A {@link RenameIndexStatement}.
+ */
+export function renameIndex(
+  schema: string,
+  oldName: string,
+  newName: string,
+): RenameIndexStatement {
+  return new RenameIndexStatement(schema, oldName, newName);
+}
+
+/**
+ * DDL statement builder that renames an existing index.
+ *
+ * Generates: `ALTER INDEX "<schema>".<oldName> RENAME TO <newName>;`
+ */
+export class RenameIndexStatement extends DDLStatement {
+  readonly type = "renameIndex" as const;
+  private readonly schema: string;
+
+  constructor(
+    schema: string,
+    private readonly oldName: string,
+    private readonly newName: string,
+  ) {
+    super();
+    this.schema = camelToSnake(schema);
+  }
+
+  toSQL(): string {
+    return `ALTER INDEX "${this.schema}".${this.oldName} RENAME TO ${this.newName};`;
+  }
+
+  applyToSnapshot(snapshot: Snapshot): void {
+    for (const table of Object.values(snapshot.tables)) {
+      const index = table.indexes[this.oldName];
+      if (table.schema === this.schema && index) {
+        delete table.indexes[this.oldName];
+        table.indexes[this.newName] = { ...index, name: this.newName };
+        break;
+      }
+    }
+  }
+}
+
+/**
  * Drop an index.
  *
  * @param name - The index name.

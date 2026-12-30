@@ -12,6 +12,7 @@ import {
   type SnapshotTablePrimaryKey,
   type SnapshotTableUnique,
 } from "../snapshot";
+import { renameSqlColumns } from "../sql-rename";
 import { DDLStatement } from "./statement";
 
 /**
@@ -245,6 +246,35 @@ function referencesTo(
     .flatMap(({ foreignKeys }) => Object.values(foreignKeys))
     .map(({ references }) => references)
     .filter((ref) => ref.schema === schema && ref.table === table);
+}
+
+/** Renames a column in the checks, indexes, and generated columns of a table. */
+function renameSnapshotExpressions(
+  table: SnapshotTable,
+  oldName: string,
+  newName: string,
+): void {
+  const rename = (sql: string) => renameSqlColumns(sql, { [oldName]: newName });
+
+  for (const check of Object.values(table.checkConstraints)) {
+    check.sql = rename(check.sql);
+  }
+  for (const index of Object.values(table.indexes)) {
+    if (index.where) index.where = rename(index.where);
+    for (const column of index.columns) {
+      if ("expression" in column) {
+        column.expression = rename(column.expression);
+      } else if (column.name === oldName) {
+        column.name = newName;
+      }
+    }
+  }
+  for (const column of Object.values(table.columns)) {
+    // Identity options hold no columns
+    if (column.as && !/^\s*identity\b/i.test(column.as)) {
+      column.as = rename(column.as);
+    }
+  }
 }
 
 /** Renames a constraint of any kind. */
@@ -985,7 +1015,8 @@ export class AlterTableBuilder extends DDLStatement {
           if (col) {
             table.columns[action.newName] = col;
             delete table.columns[action.oldName];
-            // PostgreSQL updates the constraints that use the column
+            // PostgreSQL updates everything that uses the column
+            renameSnapshotExpressions(table, action.oldName, action.newName);
             const constraints = Object.values(table.uniqueConstraints);
             if (table.primaryKeyConstraint) {
               constraints.push(table.primaryKeyConstraint);

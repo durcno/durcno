@@ -20,6 +20,36 @@ export interface SqlToken {
   unterminated?: true;
 }
 
+/**
+ * Keywords that PostgreSQL treats differently when quoted: `"user"` is a column
+ * but `user` is a function, and `"char"` and `char` are different types.
+ */
+export const SQL_KEYWORDS = new Set(
+  (
+    "all analyse analyze and any array as asc asymmetric authorization " +
+    "between bigint binary bit boolean both case cast char character " +
+    "check coalesce collate collation column concurrently constraint " +
+    "create cross current_catalog current_date current_role " +
+    "current_schema current_time current_timestamp current_user dec " +
+    "decimal default deferrable desc distinct do else end except " +
+    "exists extract false fetch float for foreign freeze from full " +
+    "grant greatest group grouping having ilike in initially inner " +
+    "inout int integer intersect interval into is isnull join json " +
+    "json_array json_arrayagg json_exists json_object json_objectagg " +
+    "json_query json_scalar json_serialize json_table json_value " +
+    "lateral leading least left like limit localtime localtimestamp " +
+    "merge_action national natural nchar none normalize not notnull " +
+    "null nullif numeric offset on only or order out outer overlaps " +
+    "overlay placing position precision primary real references " +
+    "returning right row select session_user setof similar smallint " +
+    "some substring symmetric system_user table tablesample then time " +
+    "timestamp to trailing treat trim true union unique user using " +
+    "values varchar variadic verbose when where window with " +
+    "xmlattributes xmlconcat xmlelement xmlexists xmlforest " +
+    "xmlnamespaces xmlparse xmlpi xmlroot xmlserialize xmltable"
+  ).split(" "),
+);
+
 const SPACE = /[ \t\n\r\f\v]+/y;
 const LINE_COMMENT = /--[^\n\r]*/y;
 const STRING_PREFIX = /(?:[eEbBxXnN]|[uU]&)(?=')/y;
@@ -184,4 +214,18 @@ function matchOperator(input: string, index: number): string {
     operator = operator.slice(0, -1);
   }
   return operator;
+}
+
+export function isTrivia(token: SqlToken): boolean {
+  return token.type === "space" || token.type === "comment";
+}
+
+/** Returns `null` for `U&"…"`, whose escapes are not decoded. */
+export function unquoteIdentifier(text: string): string | null {
+  return text.startsWith('"') ? text.slice(1, -1).replaceAll('""', '"') : null;
+}
+
+/** PostgreSQL folds only ASCII letters in multi-byte encodings. */
+export function lowerAscii(text: string): string {
+  return text.replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
 }
