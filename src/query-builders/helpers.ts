@@ -49,7 +49,8 @@ function fromDriverNumber(value: unknown): number | null {
 
 /**
  * Returns the driver-to-JS converter for a single projection item, or null
- * when the value passes through untouched (raw `Sql`, string literals).
+ * when the value passes through untouched (raw `Sql`, string literals, columns
+ * without a conversion).
  */
 export function buildSelectItemConverter(
   item: unknown,
@@ -57,6 +58,7 @@ export function buildSelectItemConverter(
   if (item === null) return toNull;
   if (isTCol(item)) {
     const column = item as unknown as AnyColumn;
+    if (column._readsDriverValueAsIs) return null;
     // Not `resolveFromDriver` — keeping the closure local to this function
     // avoids polymorphism at the call site (~20% faster on mixed projections).
     return (value) => column.fromDriver(value);
@@ -229,7 +231,10 @@ type StarSource = {
  * {@link buildStarRowsPlan}, applied per-row by {@link applyStarRowsPlan}.
  */
 export type StarRowsPlan = {
-  /** Writes one converted driver column into the output row. */
+  /**
+   * Writes one driver column into the output row. In place, columns without a
+   * conversion are left out.
+   */
   readonly converts: readonly ((
     row: Record<string, unknown>,
     out: Record<string, unknown>,
@@ -268,7 +273,7 @@ export function buildStarRowsPlan(
     }
   }
 
-  const converts: StarRowsPlan["converts"][number][] = [];
+  const outputs: { key: string; outKey: string; column: AnyColumn }[] = [];
   let inPlace = true;
   for (const key of sqlKeys) {
     let column = table._.columnsBySql[key] ?? table._.columns[key];
@@ -291,10 +296,21 @@ export function buildStarRowsPlan(
       continue;
     }
     if (outKey !== key) inPlace = false;
+    outputs.push({ key, outKey, column });
+  }
+
+  const converts: StarRowsPlan["converts"][number][] = [];
+  for (const { key, outKey, column } of outputs) {
     const fromDriver = resolveFromDriver(column);
-    converts.push((row, out) => {
-      out[outKey] = fromDriver(row[key]);
-    });
+    if (fromDriver !== null) {
+      converts.push((row, out) => {
+        out[outKey] = fromDriver(row[key]);
+      });
+    } else if (!inPlace) {
+      converts.push((row, out) => {
+        out[outKey] = row[key];
+      });
+    }
   }
   return { converts, inPlace };
 }

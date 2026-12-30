@@ -38,10 +38,6 @@ export class SparsevecColumn<TConfig extends SparsevecConfig> extends Column<
   toSQLScalar(value: string): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
-
-  fromDriverScalar(value: string): string | null {
-    return value;
-  }
 }
 
 /**

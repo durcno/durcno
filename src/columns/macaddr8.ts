@@ -34,10 +34,6 @@ export class Macaddr8Column<TConfig extends Macaddr8Config> extends Column<
   toSQLScalar(value: Macaddr8ValType): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
-
-  fromDriverScalar(value: string): Macaddr8ValType | null {
-    return value;
-  }
 }
 
 /** Creates a `macaddr8` column. Accepts 6- or 8-byte MAC addresses and maps to `string`. */

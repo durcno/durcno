@@ -1112,8 +1112,8 @@ function childConvertLevel(level: ConvertLevel, key: string): ConvertLevel {
 
 /**
  * Builds the conversion plan of a level from the keys of its first row.
- * Keys that resolve to nothing — an unknown column with no matching relation —
- * are left out and pass through untouched.
+ * Keys that need no conversion, or resolve to nothing, are left out and pass
+ * through untouched.
  */
 function buildLevelPlan(
   object: Record<string, unknown>,
@@ -1131,6 +1131,7 @@ function buildLevelPlan(
       if (isTCol(aliased)) {
         const column = aliased as unknown as AnyColumn;
         const fromDriver = resolveFromDriver(column);
+        if (fromDriver === null) continue;
         applies.push((obj) => {
           obj[key] = fromDriver(obj[key]);
         });
@@ -1144,6 +1145,7 @@ function buildLevelPlan(
     const column = table._.columns[key];
     if (column) {
       const fromDriver = resolveFromDriver(column);
+      if (fromDriver === null) continue;
       applies.push((obj) => {
         obj[key] = fromDriver(obj[key]);
       });

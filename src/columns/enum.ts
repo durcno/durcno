@@ -37,10 +37,6 @@ export class EnumedColumn<
     return `'${value.replace(/'/g, "''")}'`;
   }
 
-  fromDriverScalar(value: TValue): TValue | null {
-    return value;
-  }
-
   /**
    * Overrides the base `clone()` because `EnumedColumn` requires both the
    * enum reference and the config to construct a valid instance.

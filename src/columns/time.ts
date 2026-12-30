@@ -57,10 +57,6 @@ export class TimeColumn<TConfig extends TimeConfig> extends Column<
   toSQLScalar(value: string): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
-
-  fromDriverScalar(value: string): TimeValType | null {
-    return value;
-  }
 }
 
 /**

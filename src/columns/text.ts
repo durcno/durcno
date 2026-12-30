@@ -30,10 +30,6 @@ export class TextColumn<TConfig extends TextConfig> extends Column<
   toSQLScalar(value: string): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
-
-  fromDriverScalar(value: string): TextValType | null {
-    return value;
-  }
 }
 
 /** Creates a `text` column. PostgreSQL variable-length string with no length limit, maps to `string`. */

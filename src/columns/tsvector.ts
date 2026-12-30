@@ -30,10 +30,6 @@ export class TsvectorColumn<TConfig extends TsvectorConfig> extends Column<
   toSQLScalar(value: TsvectorValType): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
-
-  fromDriverScalar(value: string): TsvectorValType | null {
-    return value;
-  }
 }
 
 /** Creates a `tsvector` column. PostgreSQL full-text search vector, maps to `string`. */

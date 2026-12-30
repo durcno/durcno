@@ -43,10 +43,6 @@ export class UuidColumn<TConfig extends UuidConfig> extends Column<
     }
     return `'${value}'`;
   }
-
-  fromDriverScalar(value: string): UuidValType | null {
-    return value;
-  }
 }
 
 /**

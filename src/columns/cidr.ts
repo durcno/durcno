@@ -30,10 +30,6 @@ export class CidrColumn<TConfig extends CidrConfig> extends Column<
   toSQLScalar(value: string): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
-
-  fromDriverScalar(value: string): CidrValType | null {
-    return value;
-  }
 }
 
 /** Creates a `cidr` column. PostgreSQL IPv4/IPv6 network address type, maps to `string`. */

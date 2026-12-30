@@ -53,10 +53,6 @@ export class BitColumn<TConfig extends BitConfig> extends Column<
     assertBitString(value);
     return `B'${value}'`;
   }
-
-  fromDriverScalar(value: string): string | null {
-    return value;
-  }
 }
 
 /**

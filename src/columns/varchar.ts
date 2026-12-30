@@ -40,10 +40,6 @@ export class VarcharColumn<TConfig extends VarcharConfig> extends Column<
   toSQLScalar(value: string): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
-
-  fromDriverScalar(value: string): VarcharValType | null {
-    return value;
-  }
 }
 
 /** Creates a `varchar` column. Variable-length string up to `length` characters. */

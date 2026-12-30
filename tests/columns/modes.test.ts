@@ -308,6 +308,19 @@ describe("Column value modes", () => {
     );
     const preparedRows = await prepared.run(db, { label: "mixed" });
     expect(preparedRows).toEqual([{ id: inserted.id }]);
+
+    // Raw SQL skips the mode on write, so only reading converts this value
+    const [raw] = await db
+      .insertInto(schema.CustomModeTests)
+      .values({ label: sql`'raw'` })
+      .returning("*");
+    expect(raw.label).toBe("RAW");
+
+    const [projected] = await db
+      .from(schema.CustomModeTests)
+      .select(() => ({ label: schema.CustomModeTests.label }))
+      .where(() => eq(schema.CustomModeTests.id, raw.id));
+    expect(projected.label).toBe("RAW");
   });
 
   it("passes null array elements through custom modes", async () => {

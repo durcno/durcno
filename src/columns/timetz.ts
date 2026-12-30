@@ -50,10 +50,6 @@ export class TimetzColumn<TConfig extends TimetzConfig> extends Column<
   toSQLScalar(value: string): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
-
-  fromDriverScalar(value: string): TimetzValType | null {
-    return value;
-  }
 }
 
 /**

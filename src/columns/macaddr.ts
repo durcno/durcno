@@ -30,10 +30,6 @@ export class MacaddrColumn<TConfig extends MacaddrConfig> extends Column<
   toSQLScalar(value: string): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
-
-  fromDriverScalar(value: string): MacaddrValType | null {
-    return value;
-  }
 }
 
 /** Creates a `macaddr` column. PostgreSQL MAC address type, maps to `string`. */

@@ -113,7 +113,7 @@ Durcno's `Column` now exposes _scalar_ abstract methods and helpers. The `Column
   - Convert a single scalar value to a SQL literal.
 
 - `fromDriverScalar(value: unknown): TColVal | null`
-  - Parse a single scalar value from the driver result. Return `null` if it cannot be decoded.
+  - Optional. Parse a single scalar value from the driver result. Return `null` if it cannot be decoded. Leave it out when the driver value needs no conversion, which makes reading rows faster.
 
 Additional helpers available on every `Column` instance:
 

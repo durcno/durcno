@@ -4,6 +4,10 @@
  * difference, which is the whole reason this exists: swapping `dist` between
  * separate runs reported a real 20% regression as noise.
  *
+ * Every sample gets new rows, built outside the timed region: two of the three
+ * paths convert rows in place, so reused rows would time values that are
+ * already converted.
+ *
  * Usage (from the repo root):
  *
  *   pnpm build && cp -r dist .ab-old
@@ -173,11 +177,6 @@ function relationalUser(i: number): Row {
   };
 }
 
-const starRows = Array.from({ length: ROWS }, (_, i) => driverUser(i));
-const relationalRows = Array.from({ length: PARENTS }, (_, i) =>
-  relationalUser(i),
-);
-
 /** Driver-shaped aliased row for an explicit `.select({...})`. */
 function aliasedUser(i: number): Row {
   return {
@@ -192,41 +191,54 @@ function aliasedUser(i: number): Row {
   };
 }
 
-const aliasedRows = Array.from({ length: ROWS }, (_, i) => aliasedUser(i));
+/** Builds `length` driver rows. */
+function buildRows(length: number, build: (i: number) => Row): Row[] {
+  return Array.from({ length }, (_, i) => build(i));
+}
 
 /**
- * One benchmark per conversion path. Each factory receives the build's own
- * `db`, schema and module namespace, and returns the timed closure. `db` stays
- * loosely typed on purpose: it is constructed from two different builds, so
- * there is no single concrete type to name.
+ * `db` stays loosely typed on purpose: it is constructed from two different
+ * builds, so there is no single concrete type to name.
  */
 // biome-ignore lint/suspicious/noExplicitAny: per-build db, no shared type
 type Db = any;
 
-const cases: Record<
-  string,
-  (db: Db, schema: Schema, idx: Durcno) => () => unknown
-> = {
-  star: (db, s) => () => db.from(s.Users).select("*").handleRows(starRows),
-  relational: (db, s) => () =>
-    db
-      .query(s.Users)
-      .findMany({ with: { posts: { with: { comments: {} } } } })
-      .handleRows(relationalRows),
-  mixed: (db, s, idx) => () =>
-    db
-      .from(s.Users)
-      .select(() => ({
-        id: s.Users.id,
-        userName: s.Users.userName,
-        emailName: idx.lower(s.Users.email),
-        doubledAge: idx.sql`${s.Users.age} * 2`,
-        points: s.Users.points,
-        isActive: s.Users.isActive,
-        literal: 7,
-        constant: idx.sql`1`,
-      }))
-      .handleRows(aliasedRows),
+/** One conversion path: its driver rows, and the timed conversion of them. */
+type Case = {
+  rows: () => Row[];
+  run: (db: Db, schema: Schema, idx: Durcno) => (rows: Row[]) => unknown;
+};
+
+const cases: Record<string, Case> = {
+  star: {
+    rows: () => buildRows(ROWS, driverUser),
+    run: (db, s) => (rows) => db.from(s.Users).select("*").handleRows(rows),
+  },
+  relational: {
+    rows: () => buildRows(PARENTS, relationalUser),
+    run: (db, s) => (rows) =>
+      db
+        .query(s.Users)
+        .findMany({ with: { posts: { with: { comments: {} } } } })
+        .handleRows(rows),
+  },
+  mixed: {
+    rows: () => buildRows(ROWS, aliasedUser),
+    run: (db, s, idx) => (rows) =>
+      db
+        .from(s.Users)
+        .select(() => ({
+          id: s.Users.id,
+          userName: s.Users.userName,
+          emailName: idx.lower(s.Users.email),
+          doubledAge: idx.sql`${s.Users.age} * 2`,
+          points: s.Users.points,
+          isActive: s.Users.isActive,
+          literal: 7,
+          constant: idx.sql`1`,
+        }))
+        .handleRows(rows),
+  },
 };
 
 const WARMUP = 30;
@@ -252,24 +264,33 @@ async function main(): Promise<void> {
   const newDb = buildDb(newBuild.idx, newBuild.pgMod, newSchema);
 
   for (const name of Object.keys(cases)) {
-    const oldFn = cases[name](oldDb, oldSchema, oldBuild.idx);
-    const newFn = cases[name](newDb, newSchema, newBuild.idx);
-
-    for (let i = 0; i < WARMUP; i++) {
-      oldFn();
-      newFn();
-    }
-
+    const { rows, run } = cases[name];
+    const oldFn = run(oldDb, oldSchema, oldBuild.idx);
+    const newFn = run(newDb, newSchema, newBuild.idx);
     const oldSamples: number[] = [];
     const newSamples: number[] = [];
-    for (let i = 0; i < SAMPLES; i++) {
-      // Alternate inside the sample loop: drift hits both sides equally.
-      let t = process.hrtime.bigint();
-      oldFn();
-      oldSamples.push(Number(process.hrtime.bigint() - t) / 1e6);
-      t = process.hrtime.bigint();
-      newFn();
-      newSamples.push(Number(process.hrtime.bigint() - t) / 1e6);
+
+    const sample = (fn: (rows: Row[]) => unknown, samples: number[]) => {
+      const input = rows();
+      const start = process.hrtime.bigint();
+      fn(input);
+      samples.push(Number(process.hrtime.bigint() - start) / 1e6);
+    };
+
+    for (let i = 0; i < WARMUP + SAMPLES; i++) {
+      if (i === WARMUP) {
+        oldSamples.length = 0;
+        newSamples.length = 0;
+      }
+      // Alternate inside the loop, so drift hits both sides equally, and flip
+      // the order, so neither side always runs last.
+      if (i % 2 === 0) {
+        sample(oldFn, oldSamples);
+        sample(newFn, newSamples);
+      } else {
+        sample(newFn, newSamples);
+        sample(oldFn, oldSamples);
+      }
     }
 
     const a = stats(oldSamples);

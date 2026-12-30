@@ -29,10 +29,6 @@ export class BooleanColumn<TConfig extends BooleanConfig> extends Column<
   toSQLScalar(value: boolean): string {
     return `${value ? "'t'" : "'f'"}`;
   }
-
-  fromDriverScalar(value: boolean): BooleanValType | null {
-    return value;
-  }
 }
 
 /** Creates a `boolean` column. PostgreSQL true/false type, maps to `boolean`. */

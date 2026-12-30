@@ -572,7 +572,11 @@ export abstract class Column<
   // Abstract methods for scalar (single-value) conversions - to be implemented by each column type.
   abstract toDriverScalar(value: TColVal): string | number | null;
   abstract toSQLScalar(value: TColVal): string;
-  abstract fromDriverScalar(value: unknown): TColVal | null;
+
+  /** Converts a driver value. Override it when the value needs a conversion. */
+  fromDriverScalar(value: unknown): TColVal | null {
+    return value as TColVal;
+  }
 
   #scalarToDriver(
     value: unknown,
@@ -611,6 +615,18 @@ export abstract class Column<
   /** @internal */
   _fromDriverScalar(value: unknown): unknown {
     return this.#scalarFromDriver(value, this.#customMode);
+  }
+
+  /**
+   * True when values from the driver are used as they are.
+   * @internal
+   */
+  get _readsDriverValueAsIs(): boolean {
+    return (
+      this.#dimensions === undefined &&
+      this.#customMode === undefined &&
+      this.fromDriverScalar === Column.prototype.fromDriverScalar
+    );
   }
 
   /** @internal */
@@ -1063,13 +1079,15 @@ export abstract class Column<
 }
 
 /**
- * Returns a converter closure that avoids per-value null/dimension checks.
+ * Returns a converter closure that avoids per-value null/dimension checks, or
+ * null when driver values are used as they are.
  * Scalar columns inline the null guard and call the mode-aware scalar
  * converter; array-dimension columns fall back to the full `fromDriver`.
  */
 export function resolveFromDriver(
   column: AnyColumn,
-): (value: unknown) => unknown {
+): ((value: unknown) => unknown) | null {
+  if (column._readsDriverValueAsIs) return null;
   if (column.dimensions !== undefined) {
     return (value: unknown) => column.fromDriver(value);
   }

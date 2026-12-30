@@ -30,10 +30,6 @@ export class XmlColumn<TConfig extends XmlConfig> extends Column<
   toSQLScalar(value: XmlValType): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
-
-  fromDriverScalar(value: string): XmlValType | null {
-    return value;
-  }
 }
 
 /** Creates an `xml` column. PostgreSQL XML value with server-side well-formedness checks, maps to `string`. */

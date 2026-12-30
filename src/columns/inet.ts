@@ -30,10 +30,6 @@ export class InetColumn<TConfig extends InetConfig> extends Column<
   toSQLScalar(value: InetValType): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
-
-  fromDriverScalar(value: string): InetValType | null {
-    return value;
-  }
 }
 
 /** Creates an `inet` column. PostgreSQL IPv4/IPv6 host address type, maps to `string`. */

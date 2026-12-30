@@ -30,10 +30,6 @@ export class TsqueryColumn<TConfig extends TsqueryConfig> extends Column<
   toSQLScalar(value: TsqueryValType): string {
     return `'${value.replace(/'/g, "''")}'`;
   }
-
-  fromDriverScalar(value: string): TsqueryValType | null {
-    return value;
-  }
 }
 
 /** Creates a `tsquery` column. PostgreSQL full-text search query, maps to `string`. */
