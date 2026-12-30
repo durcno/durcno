@@ -56,6 +56,16 @@ This creates a sequence that:
 - Cycles back to 100 when it reaches 10000
 - Caches 10 values for better performance
 
+## Changing a Sequence
+
+Edit the options and run `durcno generate`. The migration alters the sequence in place, and an option you remove goes back to its PostgreSQL default:
+
+```typescript
+ddl.alterSequence("public", "order_seq", { increment: 2, maxValue: 5000 });
+```
+
+The current value is kept, so a new `startWith` only applies the next time the sequence is restarted. PostgreSQL rejects the change if the current value is outside the new `minValue` and `maxValue`; move it first with [`setval()`](#setvalvalue).
+
 ## Using Sequences as Column Defaults
 
 The most common use case for sequences is as column defaults. Use the `nextval()` method to generate the next value:

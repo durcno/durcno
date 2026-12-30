@@ -49,6 +49,8 @@ npm exec durcno generate --yes
 
 Rename flags also work in an interactive terminal; only the remaining ambiguous pairs are prompted.
 
+A rename also [renames the default-named constraints](../Schema/constraints#constraint-naming) of the table or column.
+
 ## What it produces
 
 After running the command you should see a new folder in your configured `out` directory (commonly `migrations/`) that contains:
@@ -68,6 +70,10 @@ npm exec durcno generate
 ```
 
 3. Review the generated `up.ts` and `down.ts` in the new migration folder. Edit the generated DDL statements if you need to tweak or add data migrations.
+
+## Changes to SQL expressions
+
+Formatting-only edits to SQL expressions, such as whitespace, letter case of keywords or redundant parentheses, do not create a migration. Any other edit does, even when the new expression means the same.
 
 ## Checking migrations in CI
 
