@@ -27,3 +27,14 @@ export function getConnectorMigrationOptions(
 ): MigrationOptions | undefined {
   return (config.connector.constructor as typeof Connector).migrationOptions;
 }
+
+export type PackageManager = "npm" | "yarn" | "pnpm" | "bun";
+
+/** Package manager that launched the CLI, falling back to npm. */
+export const pm: PackageManager = (() => {
+  const userAgent = process.env.npm_config_user_agent ?? "";
+  if (userAgent.startsWith("pnpm")) return "pnpm";
+  if (userAgent.startsWith("yarn")) return "yarn";
+  if (userAgent.startsWith("bun")) return "bun";
+  return "npm";
+})();

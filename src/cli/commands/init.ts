@@ -4,7 +4,7 @@ import { dirname, relative, resolve } from "node:path";
 import chalk from "chalk";
 import prompts from "prompts";
 import { DURCNO_CONFIG_NAME } from "../consts";
-import { pm } from "../package-manager";
+import { pm } from "../helpers";
 
 const { bold, dim, magenta, green, yellow, cyan, gray } = chalk;
 

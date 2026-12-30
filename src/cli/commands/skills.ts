@@ -1,13 +1,24 @@
 import { spawnSync } from "node:child_process";
 import chalk from "chalk";
 import { REPO_URL } from "../consts";
-import { PACKAGE_RUNNERS, pm } from "../package-manager";
+import { type PackageManager, pm } from "../helpers";
 
 const { cyan, dim, green, red } = chalk;
 
 // `latest` rather than a range: runners can reuse a cached older release, and
 // those skip the symlinked docs.
 const SKILLS_PACKAGE = "skills@latest";
+
+/** Commands that run a package without installing it. Yarn 1 has no `dlx`, so yarn uses npx. */
+const PACKAGE_RUNNERS: Record<
+  PackageManager,
+  readonly [command: string, ...args: string[]]
+> = {
+  npm: ["npx", "-y"],
+  yarn: ["npx", "-y"],
+  pnpm: ["pnpm", "dlx"],
+  bun: ["bunx"],
+};
 
 export interface SkillsOptions {
   /** Install for the user instead of the project */
