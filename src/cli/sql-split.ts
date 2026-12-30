@@ -1,12 +1,15 @@
+import { lexSql } from "../migration/sql-lexer";
+
 export type SqlPart =
   { type: "sql"; sql: string } | { type: "meta"; command: string };
 
 /**
  * Splits a SQL script into executable statements.
  *
- * Semicolons inside strings, quoted identifiers, dollar-quoted bodies, and
- * comments do not terminate a statement. A script made only of meta commands
- * (one per line) is returned as meta parts.
+ * Semicolons inside strings, quoted identifiers, dollar-quoted bodies,
+ * comments, parentheses, and `BEGIN ATOMIC` function bodies do not terminate a
+ * statement. A script made only of meta commands (one per line) is returned as
+ * meta parts.
  */
 export function splitSqlScript(input: string): SqlPart[] {
   const meta = parseMetaScript(input);
@@ -15,129 +18,40 @@ export function splitSqlScript(input: string): SqlPart[] {
   const parts: SqlPart[] = [];
   let buffer = "";
   let hasContent = false;
-  let i = 0;
+  let parenDepth = 0;
+  /** Open `BEGIN ATOMIC` and `CASE` blocks, which both close with `END`. */
+  let blockDepth = 0;
+  let previous = "";
 
   const pushStatement = () => {
-    if (hasContent) {
-      const sql = buffer.trim();
-      if (sql.length > 0) parts.push({ type: "sql", sql });
-    }
+    if (hasContent) parts.push({ type: "sql", sql: buffer.trim() });
     buffer = "";
     hasContent = false;
+    parenDepth = 0;
+    blockDepth = 0;
+    previous = "";
   };
 
-  while (i < input.length) {
-    const ch = input[i];
-
-    if (ch === "-" && input[i + 1] === "-") {
-      const end = input.indexOf("\n", i);
-      if (end === -1) {
-        buffer += input.slice(i);
-        i = input.length;
-      } else {
-        buffer += input.slice(i, end + 1);
-        i = end + 1;
-      }
-      continue;
-    }
-
-    if (ch === "/" && input[i + 1] === "*") {
-      let depth = 1;
-      let j = i + 2;
-      while (j < input.length && depth > 0) {
-        if (input[j] === "/" && input[j + 1] === "*") {
-          depth++;
-          j += 2;
-        } else if (input[j] === "*" && input[j + 1] === "/") {
-          depth--;
-          j += 2;
-        } else {
-          j++;
-        }
-      }
-      buffer += input.slice(i, j);
-      i = j;
-      continue;
-    }
-
-    if (ch === "'") {
-      hasContent = true;
-      const escapeString = isEscapeString(input, i);
-      let j = i + 1;
-      while (j < input.length) {
-        if (escapeString && input[j] === "\\") {
-          j += 2;
-          continue;
-        }
-        if (input[j] === "'") {
-          if (input[j + 1] === "'") {
-            j += 2;
-            continue;
-          }
-          j++;
-          break;
-        }
-        j++;
-      }
-      buffer += input.slice(i, j);
-      i = j;
-      continue;
-    }
-
-    if (ch === '"') {
-      hasContent = true;
-      let j = i + 1;
-      while (j < input.length) {
-        if (input[j] === '"') {
-          if (input[j + 1] === '"') {
-            j += 2;
-            continue;
-          }
-          j++;
-          break;
-        }
-        j++;
-      }
-      buffer += input.slice(i, j);
-      i = j;
-      continue;
-    }
-
-    if (ch === "$") {
-      const match = /^\$([A-Za-z_][A-Za-z0-9_]*)?\$/.exec(input.slice(i));
-      if (match) {
-        hasContent = true;
-        const tag = match[0];
-        const end = input.indexOf(tag, i + tag.length);
-        const stop = end === -1 ? input.length : end + tag.length;
-        buffer += input.slice(i, stop);
-        i = stop;
-        continue;
-      }
-    }
-
-    if (ch === ";") {
+  for (const { type, text } of lexSql(input)) {
+    if (text === ";" && parenDepth === 0 && blockDepth === 0) {
       pushStatement();
-      i++;
       continue;
     }
+    buffer += text;
+    if (type === "space" || type === "comment") continue;
+    hasContent = true;
 
-    buffer += ch;
-    if (ch !== " " && ch !== "\n" && ch !== "\r" && ch !== "\t") {
-      hasContent = true;
-    }
-    i++;
+    const token = type === "word" ? text.toLowerCase() : text;
+    if (token === "(") parenDepth++;
+    else if (token === ")") parenDepth = Math.max(0, parenDepth - 1);
+    else if (token === "atomic" && previous === "begin") blockDepth = 1;
+    else if (token === "case" && blockDepth > 0) blockDepth++;
+    else if (token === "end" && blockDepth > 0) blockDepth--;
+    previous = token;
   }
 
   pushStatement();
   return parts;
-}
-
-function isEscapeString(input: string, quoteIndex: number): boolean {
-  const prefix = input[quoteIndex - 1];
-  if (prefix !== "E" && prefix !== "e") return false;
-  const before = input[quoteIndex - 2];
-  return before === undefined || !/[A-Za-z0-9_$]/.test(before);
 }
 
 function parseMetaScript(input: string): SqlPart[] | null {

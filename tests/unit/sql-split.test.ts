@@ -41,6 +41,37 @@ describe("splitSqlScript", () => {
     expect(splitSqlScript(`${sql};`)).toEqual([{ type: "sql", sql }]);
   });
 
+  it.each([
+    [
+      "a BEGIN ATOMIC body",
+      "create function f() returns int begin atomic select 1; select 2; end",
+    ],
+    [
+      "CASE inside a BEGIN ATOMIC body",
+      "CREATE FUNCTION f(a int) RETURNS int BEGIN /* ; */ ATOMIC SELECT 1; SELECT CASE WHEN a > 0 THEN (CASE a WHEN 1 THEN 2 END) END; SELECT 3; END",
+    ],
+    [
+      "a rule with several commands",
+      "create rule r as on insert to t do also (select 1; select (2); select 3)",
+    ],
+  ])("keeps %s intact", (_name, sql) => {
+    expect(splitSqlScript(`${sql}; select 4;`)).toEqual([
+      { type: "sql", sql },
+      { type: "sql", sql: "select 4" },
+    ]);
+  });
+
+  it.each([
+    "begin; select 1; end; select 2",
+    "select case when true then 1 end; select 2",
+    `select 1 as "begin", 2 as atomic; select 2`,
+    "select 1); select 2",
+  ])("still splits %s", (sql) => {
+    expect(splitSqlScript(sql)).toEqual(
+      sql.split("; ").map((part) => ({ type: "sql", sql: part })),
+    );
+  });
+
   it("ignores semicolons in comments", () => {
     expect(splitSqlScript("select 1 -- ; comment\n; select 2;")).toEqual([
       { type: "sql", sql: "select 1 -- ; comment" },

@@ -55,6 +55,37 @@ describe("durcno exec command", () => {
     ]);
   }, 30000);
 
+  it("runs statements that contain semicolons of their own", () => {
+    const result = runExec([
+      "-c",
+      `
+          create table exec_log (note text);
+          create table exec_source (id int);
+          create function exec_add(n int) returns int language sql
+          begin atomic
+            insert into exec_log values ('called');
+            select case when n > 0 then n + 1 else 0 end;
+          end;
+          create rule exec_rule as on insert to exec_source do also (
+            insert into exec_log values ('first');
+            insert into exec_log values ('second')
+          );
+          insert into exec_source values (1);
+          select exec_add(1) as value;
+          select note from exec_log order by note;
+        `,
+      "--json",
+    ]);
+
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout)).toEqual([
+      { value: 2 },
+      { note: "called" },
+      { note: "first" },
+      { note: "second" },
+    ]);
+  }, 30000);
+
   it("merges rows from multiple result statements", () => {
     const result = runExec(["-c", "select 1 as n; select 2 as n;", "--json"]);
 
