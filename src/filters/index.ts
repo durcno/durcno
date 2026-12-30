@@ -681,10 +681,10 @@ export function isNotNull<TCol extends AnyColumn>(field: TCol) {
   return new IsNotNullCondition(field);
 }
 
-/** @internal Filter shape `and()`/`or()` accept, aggregate flag open. */
+/** Filter shape `and()`/`or()` accept, aggregate flag open. */
 type AnySqlFilter = Filter<AnyColumn, boolean, boolean>;
 
-/** @internal Union of conditions `and()`/`or()` accept. */
+/** Union of conditions `and()`/`or()` accept. */
 type Filters = AnySqlFilter | boolean | null | Sql;
 
 type NonEmptyFilters = [Filters, ...Filters[]];
@@ -693,7 +693,7 @@ type ExtractCols<T extends Filters> = T extends { $: { Columns: infer C } }
   ? C
   : never;
 
-/** @internal `true` when at least one Filter condition in the array carries an Arg placeholder. */
+/** `true` when at least one Filter condition in the array carries an Arg placeholder. */
 type HasArgOf<T extends Filters[]> = [CondHasArg<T[number]>] extends [false]
   ? false
   : true;

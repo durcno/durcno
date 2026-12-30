@@ -19,10 +19,10 @@ import {
  * @see https://bun.sh/docs/api/sql
  */
 export class BunConnector extends Connector {
-  getClient() {
+  getClient(): $Client {
     return new BunClient(this.options);
   }
-  getPool() {
+  getPool(): $Pool {
     return new BunPool(this.options);
   }
 }

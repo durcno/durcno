@@ -13,6 +13,7 @@
     "paths": {
       "durcno": ["../src/"],
       "durcno/connectors/pg": ["../src/connectors/pg"],
+      "durcno/connectors/pglite": ["../src/connectors/pglite"],
       "durcno/connectors/postgres": ["../src/connectors/postgres"],
       "durcno/ext/postgis": ["../src/ext/postgis"],
       "durcno/ext/pgvector": ["../src/ext/pgvector"],

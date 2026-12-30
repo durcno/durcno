@@ -25,10 +25,10 @@ const zonelessTypes = {
  * @see https://www.npmjs.com/package/postgres
  */
 export class PostgresConnector extends Connector {
-  getClient() {
+  getClient(): $Client {
     return new PostgresClient(this.options);
   }
-  getPool() {
+  getPool(): $Pool {
     return new PostgresPool(this.options);
   }
 }

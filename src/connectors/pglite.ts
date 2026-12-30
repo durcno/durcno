@@ -40,11 +40,11 @@ export class PgLiteConnector extends Connector {
     this.#driverOptions = driverOptions;
   }
 
-  getClient() {
+  getClient(): $Client {
     const { instance, release } = this.#acquire();
     return new PgLiteClient(this.options, instance, release);
   }
-  getPool() {
+  getPool(): $Pool {
     const { instance, release } = this.#acquire();
     return new PgLitePool(this.options, instance, release);
   }

@@ -19,10 +19,10 @@ import {
  * @see https://www.npmjs.com/package/pg
  */
 export class PgConnector extends Connector {
-  getClient() {
+  getClient(): $Client {
     return new PgClient(this.options);
   }
-  getPool() {
+  getPool(): $Pool {
     return new PgPool(this.options);
   }
 }
