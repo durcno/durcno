@@ -1,11 +1,10 @@
-import type { QueryExecutor } from "../connectors/common";
 import {
   appendFilterExpression,
   type FilterExpression,
 } from "../filters/index";
 import type { AnyTableWithColumns, StdTableColumn } from "../table";
 import type { RawRow, Valueof } from "../types";
-import { Query } from "./query";
+import { type BuilderContext, Query } from "./query";
 import { QueryPromise } from "./query-promise";
 
 export class DistinctQuery<
@@ -19,8 +18,7 @@ export class DistinctQuery<
   readonly #$where:
     | FilterExpression<Valueof<TTableWC["_"]["columns"]>, TPrepare>
     | undefined;
-  readonly #$executor: QueryExecutor;
-  readonly #$prepare: TPrepare;
+  readonly #$context: BuilderContext<TPrepare>;
 
   constructor(
     table: TTableWC,
@@ -28,15 +26,13 @@ export class DistinctQuery<
     where:
       | FilterExpression<Valueof<TTableWC["_"]["columns"]>, TPrepare>
       | undefined,
-    executor: QueryExecutor,
-    prepare: TPrepare = false as TPrepare,
+    context: BuilderContext<TPrepare>,
   ) {
     super();
     this.#$table = table;
     this.#$column = column;
     this.#$where = where;
-    this.#$executor = executor;
-    this.#$prepare = prepare;
+    this.#$context = context;
   }
 
   toQuery() {
@@ -56,8 +52,8 @@ export class DistinctQuery<
 
   async execute(): Promise<TReturn> {
     const query = this.toQuery();
-    const res = await this.#$executor.execQuery(query);
-    const rows = this.#$executor.getRows(res);
+    const res = await this.#$context.executor.execQuery(query);
+    const rows = this.#$context.executor.getRows(res);
     return this.handleRows(rows);
   }
 

@@ -1,5 +1,4 @@
 import type { Column, SetValueType } from "../columns/common";
-import type { QueryExecutor } from "../connectors/common";
 import type { AnyCteWithColumns } from "../cte";
 import { is, isTCol } from "../entity";
 import {
@@ -60,7 +59,7 @@ import {
 } from "./helpers";
 import type { OrderExpression } from "./orderby-clause";
 import { type AnyArg, Arg } from "./prepare";
-import { type AnyQuery, Query } from "./query";
+import { type AnyQuery, type BuilderContext, Query } from "./query";
 import { QueryPromise } from "./query-promise";
 import {
   type UnionEntry,
@@ -466,8 +465,7 @@ export class SelectBuilder<
   TJoins extends null | [JoinEntry, ...JoinEntry[]],
 > {
   readonly #table: TableWithColumns<TTSchema, TTName, TColumns>;
-  readonly #executor: QueryExecutor;
-  readonly #prepare: TPrepare;
+  readonly #context: BuilderContext<TPrepare>;
   readonly #$joins: TJoins;
   readonly #$distinctOn: StdTableColumn[] | undefined;
   readonly #$ctes: readonly AnyCteWithColumns[] | null;
@@ -482,16 +480,14 @@ export class SelectBuilder<
     table: TableWithColumns<TTSchema, TTName, TColumns>,
     joins: TJoins,
     distinctOn: StdTableColumn[] | undefined,
-    executor: QueryExecutor,
-    prepare: TPrepare,
+    context: BuilderContext<TPrepare>,
     ctes: readonly AnyCteWithColumns[] | null = null,
     cachedView: ColumnsViewRecord | null = null,
   ) {
     this.#table = table;
     this.#$joins = joins;
     this.#$distinctOn = distinctOn;
-    this.#executor = executor;
-    this.#prepare = prepare;
+    this.#context = context;
     this.#$ctes = ctes;
     this.#cachedView = cachedView;
   }
@@ -543,8 +539,7 @@ export class SelectBuilder<
       >,
       // DISTINCT ON was resolved against the previous projection.
       undefined,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
       // `joins` changed, so the parent's cached view no longer matches.
       null,
@@ -683,8 +678,7 @@ export class SelectBuilder<
       this.#table,
       this.#$joins,
       (Array.isArray(columns) ? columns : [columns]) as StdTableColumn[],
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
       this.#cachedView,
     );
@@ -759,8 +753,7 @@ export class SelectBuilder<
       undefined,
       undefined,
       undefined,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
       this.#cachedView,
     );
@@ -948,8 +941,7 @@ export class SelectQuery<
   #$limit: number | bigint | AnyArg | undefined;
   #$offset: number | bigint | AnyArg | undefined;
   readonly #$lock: RowLockState | undefined;
-  readonly #executor: QueryExecutor;
-  readonly #prepare: TPrepare;
+  readonly #context: BuilderContext<TPrepare>;
   readonly #$ctes: readonly AnyCteWithColumns[] | null;
   #cachedView: ColumnsViewRecord | null;
   #cachedSelectAliases: Record<string, string> | null = null;
@@ -973,8 +965,7 @@ export class SelectQuery<
     limit: number | bigint | AnyArg | undefined,
     offset: number | bigint | AnyArg | undefined,
     lock: RowLockState | undefined,
-    executor: QueryExecutor,
-    prepare: TPrepare,
+    context: BuilderContext<TPrepare>,
     ctes: readonly AnyCteWithColumns[] | null = null,
     cachedView: ColumnsViewRecord | null = null,
   ) {
@@ -990,8 +981,7 @@ export class SelectQuery<
     this.#$limit = limit;
     this.#$offset = offset;
     this.#$lock = lock;
-    this.#executor = executor;
-    this.#prepare = prepare;
+    this.#context = context;
     this.#$ctes = ctes;
     this.#cachedView = cachedView;
   }
@@ -1063,8 +1053,7 @@ export class SelectQuery<
       this.#$limit,
       this.#$offset,
       this.#$lock,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
       this.#cachedView,
     );
@@ -1109,8 +1098,7 @@ export class SelectQuery<
       this.#$limit,
       this.#$offset,
       this.#$lock,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
       this.#cachedView,
     );
@@ -1152,8 +1140,7 @@ export class SelectQuery<
       this.#$limit,
       this.#$offset,
       this.#$lock,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
       this.#cachedView,
     ) as unknown as Omit<this, "groupBy" | LockMethods>;
@@ -1189,8 +1176,7 @@ export class SelectQuery<
       this.#$limit,
       this.#$offset,
       this.#$lock,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
       this.#cachedView,
     ) as unknown as Omit<this, "having" | LockMethods>;
@@ -1242,8 +1228,7 @@ export class SelectQuery<
       limit,
       this.#$offset,
       this.#$lock,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
       this.#cachedView,
     );
@@ -1295,8 +1280,7 @@ export class SelectQuery<
       this.#$limit,
       offset,
       this.#$lock,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
       this.#cachedView,
     );
@@ -1365,8 +1349,7 @@ export class SelectQuery<
       undefined,
       undefined,
       undefined,
-      this.#executor,
-      this.#prepare,
+      this.#context,
     );
   }
 
@@ -1423,8 +1406,7 @@ export class SelectQuery<
               ? "skip"
               : undefined,
       },
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
       this.#cachedView,
     ) as unknown as Omit<this, LockMethods>;
@@ -1620,8 +1602,8 @@ export class SelectQuery<
   async execute(): Promise<TReturn> {
     const query = this.toQuery();
     query.sql += ";";
-    const res = await this.#executor.execQuery(query);
-    const rows = this.#executor.getRows(res);
+    const res = await this.#context.executor.execQuery(query);
+    const rows = this.#context.executor.getRows(res);
     return this.handleRows(rows);
   }
 

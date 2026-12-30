@@ -1,4 +1,3 @@
-import type { QueryExecutor } from "../connectors/common";
 import type { AnyCteWithColumns } from "../cte";
 import { is, isCol } from "../entity";
 import {
@@ -37,7 +36,7 @@ import {
   validateReturning,
 } from "./helpers";
 import { Arg } from "./prepare";
-import { type AnyQuery, Query } from "./query";
+import { type AnyQuery, type BuilderContext, Query } from "./query";
 import { QueryPromise } from "./query-promise";
 
 /** Internal state for a DO NOTHING or DO UPDATE SET conflict clause. */
@@ -290,18 +289,15 @@ export class InsertBuilder<
   TPrepare extends boolean,
 > {
   readonly #table: TTableWC;
-  readonly #executor: QueryExecutor;
-  readonly #prepare: TPrepare;
+  readonly #context: BuilderContext<TPrepare>;
   readonly #$ctes: readonly AnyCteWithColumns[] | null;
   constructor(
     table: TTableWC,
-    executor: QueryExecutor,
-    prepare: TPrepare,
+    context: BuilderContext<TPrepare>,
     ctes: readonly AnyCteWithColumns[] | null = null,
   ) {
     this.#table = table;
-    this.#executor = executor;
-    this.#prepare = prepare;
+    this.#context = context;
     this.#$ctes = ctes;
   }
 
@@ -316,8 +312,7 @@ export class InsertBuilder<
       this.#table,
       normalizeInsertRows(values),
       undefined,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
     );
   }
@@ -341,8 +336,7 @@ export class InsertQuery<
   readonly #table: TTableWC;
   readonly #values: Record<string, unknown> | Record<string, unknown>[];
   readonly #$returning: TReturning;
-  readonly #executor: QueryExecutor;
-  readonly #prepare: TPrepare;
+  readonly #context: BuilderContext<TPrepare>;
   readonly #$ctes: readonly AnyCteWithColumns[] | null;
   readonly #$conflict: ConflictClause | undefined;
   readonly #returningRows: ReturningRowsCache = { plan: null };
@@ -351,8 +345,7 @@ export class InsertQuery<
     table: TTableWC,
     values: Record<string, unknown> | Record<string, unknown>[],
     returnings: TReturning,
-    executor: QueryExecutor,
-    prepare: TPrepare,
+    context: BuilderContext<TPrepare>,
     ctes: readonly AnyCteWithColumns[] | null = null,
     conflict?: ConflictClause,
   ) {
@@ -360,8 +353,7 @@ export class InsertQuery<
     this.#table = table;
     this.#values = values;
     this.#$returning = returnings;
-    this.#executor = executor;
-    this.#prepare = prepare;
+    this.#context = context;
     this.#$ctes = ctes;
     this.#$conflict = conflict;
   }
@@ -395,8 +387,7 @@ export class InsertQuery<
       this.#table,
       this.#values,
       returnings,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
       this.#$conflict,
     );
@@ -421,8 +412,7 @@ export class InsertQuery<
         table,
         this.#values,
         this.#$returning,
-        this.#executor,
-        this.#prepare,
+        this.#context,
         this.#$ctes,
         clause,
       );
@@ -447,7 +437,7 @@ export class InsertQuery<
     const valuesArray = Array.isArray(this.#values)
       ? this.#values
       : [this.#values];
-    const prepare = this.#prepare;
+    const prepare = this.#context.prepare;
 
     const tableColumns = this.#table._.columns;
     const { fields, list } = insertColumnsOf(
@@ -546,8 +536,8 @@ export class InsertQuery<
   async execute(): Promise<TReturn> {
     const query = this.toQuery();
     query.sql += ";";
-    const res = await this.#executor.execQuery(query);
-    const rows = this.#executor.getRows(res);
+    const res = await this.#context.executor.execQuery(query);
+    const rows = this.#context.executor.getRows(res);
     return this.handleRows(rows);
   }
 

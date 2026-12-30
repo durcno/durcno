@@ -1,4 +1,3 @@
-import type { QueryExecutor } from "../connectors/common";
 import { is } from "../entity";
 import type { RawRow, SelfOrArray } from "../types";
 import type { AnySelectableSource } from "../virtual-table";
@@ -9,7 +8,7 @@ import type {
 } from "./helpers";
 import type { Order } from "./orderby-clause";
 import { type AnyArg, Arg } from "./prepare";
-import { type AnyQuery, Query } from "./query";
+import { type AnyQuery, type BuilderContext, Query } from "./query";
 import { QueryPromise } from "./query-promise";
 
 /** Row type produced by a select query's result. */
@@ -132,8 +131,7 @@ export class UnionQuery<
     | undefined;
   readonly #$limit: number | bigint | AnyArg | undefined;
   readonly #$offset: number | bigint | AnyArg | undefined;
-  readonly #$executor: QueryExecutor;
-  readonly #$prepare: TPrepare;
+  readonly #$context: BuilderContext<TPrepare>;
   #cachedAliases: Record<string, string> | null = null;
 
   /** @internal Build combined queries with `.union()` / `.unionAll()`. */
@@ -146,8 +144,7 @@ export class UnionQuery<
       | undefined,
     limit: number | bigint | AnyArg | undefined,
     offset: number | bigint | AnyArg | undefined,
-    executor: QueryExecutor,
-    prepare: TPrepare,
+    context: BuilderContext<TPrepare>,
   ) {
     super();
     this.#$branches = branches;
@@ -155,8 +152,7 @@ export class UnionQuery<
     this.#$orderBy = orderBy;
     this.#$limit = limit;
     this.#$offset = offset;
-    this.#$executor = executor;
-    this.#$prepare = prepare;
+    this.#$context = context;
     for (let i = 1; i < branches.length; i++) {
       assertUnionCompatible(columns, branches[i].query.getResolvedColumns());
     }
@@ -183,8 +179,7 @@ export class UnionQuery<
       this.#$orderBy,
       this.#$limit,
       this.#$offset,
-      this.#$executor,
-      this.#$prepare,
+      this.#$context,
     ) as this;
   }
 
@@ -216,8 +211,7 @@ export class UnionQuery<
       orderBy as UnionOrderExpression<TRow> | UnionOrderExpression<TRow>[],
       this.#$limit,
       this.#$offset,
-      this.#$executor,
-      this.#$prepare,
+      this.#$context,
     ) as unknown as Omit<this, "orderBy">;
   }
 
@@ -237,8 +231,7 @@ export class UnionQuery<
       this.#$orderBy,
       limit,
       this.#$offset,
-      this.#$executor,
-      this.#$prepare,
+      this.#$context,
     );
   }
 
@@ -258,8 +251,7 @@ export class UnionQuery<
       this.#$orderBy,
       this.#$limit,
       offset,
-      this.#$executor,
-      this.#$prepare,
+      this.#$context,
     );
   }
 
@@ -311,8 +303,8 @@ export class UnionQuery<
   async execute(): Promise<TRow[]> {
     const query = this.toQuery();
     query.sql += ";";
-    const res = await this.#$executor.execQuery(query);
-    const rows = this.#$executor.getRows(res);
+    const res = await this.#$context.executor.execQuery(query);
+    const rows = this.#$context.executor.getRows(res);
     return this.handleRows(rows);
   }
 

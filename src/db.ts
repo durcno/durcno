@@ -10,6 +10,7 @@ import { DistinctQuery } from "./query-builders/distinct";
 import { ExistsQuery } from "./query-builders/exists";
 import { FirstQuery } from "./query-builders/first";
 import { InsertBuilder } from "./query-builders/insert";
+import type { BuilderContext } from "./query-builders/query";
 import { RawQuery } from "./query-builders/raw";
 import { RelationQueryBuilder } from "./query-builders/rq";
 import { SelectBuilder } from "./query-builders/select";
@@ -55,7 +56,8 @@ class Base<
   TPrepare extends boolean,
 > {
   #allRelations: TAllRelations;
-  #executor: QueryExecutor | null;
+  readonly #executor: QueryExecutor | null;
+  #context: BuilderContext<TPrepare> | null = null;
 
   _: {
     getExecutor: () => QueryExecutor;
@@ -93,13 +95,22 @@ class Base<
     return this.#executor;
   }
 
+  /** Returns the context shared by every query of this instance. */
+  #getContext(): BuilderContext<TPrepare> {
+    this.#context ??= {
+      executor: this.#getExecutor(),
+      prepare: this._.pre,
+    };
+    return this.#context;
+  }
+
   /**
    * Start building an INSERT query for the specified table.
    * @param table The table to insert into
    * @returns An InsertBuilder instance to chain `.values()` and execute the insert
    */
   insertInto<TTable extends TTables[keyof TTables]>(table: TTable) {
-    return new InsertBuilder(table, this.#getExecutor(), this._.pre);
+    return new InsertBuilder(table, this.#getContext());
   }
 
   /**
@@ -112,13 +123,7 @@ class Base<
     UTName extends string,
     UTColumns extends Record<string, AnyColumn>,
   >(table: TableWithColumns<UTSchema, UTName, UTColumns>) {
-    return new SelectBuilder(
-      table,
-      null,
-      undefined,
-      this.#getExecutor(),
-      this._.pre,
-    );
+    return new SelectBuilder(table, null, undefined, this.#getContext());
   }
 
   /**
@@ -127,7 +132,7 @@ class Base<
    * @returns An UpdateBuilder instance to chain `.set()` and `.where()` clauses
    */
   update<TTable extends TTables[keyof TTables]>(table: TTable) {
-    return new UpdateBuilder(table, this.#getExecutor(), this._.pre);
+    return new UpdateBuilder(table, this.#getContext());
   }
 
   /**
@@ -136,13 +141,7 @@ class Base<
    * @returns A DeleteQuery instance to chain `.where()` and execute the deletion
    */
   deleteFrom<TTable extends TTables[keyof TTables]>(table: TTable) {
-    return new DeleteQuery(
-      table,
-      undefined,
-      undefined,
-      this.#getExecutor(),
-      this._.pre,
-    );
+    return new DeleteQuery(table, undefined, undefined, this.#getContext());
   }
 
   /**
@@ -162,7 +161,7 @@ class Base<
     table: TTable,
     where?: FilterExpression<Valueof<TTable["_"]["columns"]>, TPrepare>,
   ) {
-    return new CountQuery(table, where, this.#getExecutor(), this._.pre);
+    return new CountQuery(table, where, this.#getContext());
   }
 
   /**
@@ -182,7 +181,7 @@ class Base<
     table: TTable,
     where?: FilterExpression<Valueof<TTable["_"]["columns"]>, TPrepare>,
   ) {
-    return new ExistsQuery(table, where, this.#getExecutor(), this._.pre);
+    return new ExistsQuery(table, where, this.#getContext());
   }
 
   /**
@@ -202,7 +201,7 @@ class Base<
     table: TTable,
     where?: FilterExpression<Valueof<TTable["_"]["columns"]>, TPrepare>,
   ) {
-    return new FirstQuery(table, where, this.#getExecutor(), this._.pre);
+    return new FirstQuery(table, where, this.#getContext());
   }
 
   /**
@@ -236,14 +235,7 @@ class Base<
     column: TColumn,
     where?: FilterExpression<Valueof<TTable["_"]["columns"]>, TPrepare>,
   ) {
-    return new AggregateQuery(
-      table,
-      column,
-      "SUM",
-      where,
-      this.#getExecutor(),
-      this._.pre,
-    );
+    return new AggregateQuery(table, column, "SUM", where, this.#getContext());
   }
 
   /**
@@ -277,14 +269,7 @@ class Base<
     column: TColumn,
     where?: FilterExpression<Valueof<TTable["_"]["columns"]>, TPrepare>,
   ) {
-    return new AggregateQuery(
-      table,
-      column,
-      "AVG",
-      where,
-      this.#getExecutor(),
-      this._.pre,
-    );
+    return new AggregateQuery(table, column, "AVG", where, this.#getContext());
   }
 
   /**
@@ -318,14 +303,7 @@ class Base<
     column: TColumn,
     where?: FilterExpression<Valueof<TTable["_"]["columns"]>, TPrepare>,
   ) {
-    return new AggregateQuery(
-      table,
-      column,
-      "MIN",
-      where,
-      this.#getExecutor(),
-      this._.pre,
-    );
+    return new AggregateQuery(table, column, "MIN", where, this.#getContext());
   }
 
   /**
@@ -359,14 +337,7 @@ class Base<
     column: TColumn,
     where?: FilterExpression<Valueof<TTable["_"]["columns"]>, TPrepare>,
   ) {
-    return new AggregateQuery(
-      table,
-      column,
-      "MAX",
-      where,
-      this.#getExecutor(),
-      this._.pre,
-    );
+    return new AggregateQuery(table, column, "MAX", where, this.#getContext());
   }
 
   /**
@@ -400,13 +371,7 @@ class Base<
     column: TColumn,
     where?: FilterExpression<Valueof<TTable["_"]["columns"]>, TPrepare>,
   ) {
-    return new DistinctQuery(
-      table,
-      column,
-      where,
-      this.#getExecutor(),
-      this._.pre,
-    );
+    return new DistinctQuery(table, column, where, this.#getContext());
   }
 
   /**
@@ -441,10 +406,8 @@ class Base<
   ) {
     return new RelationQueryBuilder(
       table,
-      this.#allRelations[table._.fullName],
       this.#allRelations,
-      this.#getExecutor(),
-      this._.pre,
+      this.#getContext(),
     );
   }
 
@@ -508,8 +471,7 @@ class Base<
     return new WithStatement(
       [nameOrFirstCte, ...restCtes],
       this.#allRelations,
-      this.#getExecutor(),
-      this._.pre,
+      this.#getContext(),
     );
   }
 

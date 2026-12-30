@@ -1,4 +1,3 @@
-import type { QueryExecutor } from "../connectors/common";
 import type { AnyCteWithColumns } from "../cte";
 import {
   appendFilterExpression,
@@ -19,7 +18,7 @@ import {
   resolveReturningColumns,
   validateReturning,
 } from "./helpers";
-import { type AnyQuery, Query } from "./query";
+import { type AnyQuery, type BuilderContext, Query } from "./query";
 import { QueryPromise } from "./query-promise";
 
 export class DeleteQuery<
@@ -38,8 +37,7 @@ export class DeleteQuery<
     | FilterExpression<Valueof<TTableWC["_"]["columns"]>, TPrepare>
     | undefined;
   readonly #$returning: TReturning;
-  readonly #$executor: QueryExecutor;
-  readonly #$prepare: TPrepare;
+  readonly #$context: BuilderContext<TPrepare>;
   readonly #$ctes: readonly AnyCteWithColumns[] | null;
   readonly #returningRows: ReturningRowsCache = { plan: null };
 
@@ -49,16 +47,14 @@ export class DeleteQuery<
       | FilterExpression<Valueof<TTableWC["_"]["columns"]>, TPrepare>
       | undefined,
     returnings: TReturning,
-    executor: QueryExecutor,
-    prepare: TPrepare,
+    context: BuilderContext<TPrepare>,
     ctes: readonly AnyCteWithColumns[] | null = null,
   ) {
     super();
     this.#$table = table;
     this.#$where = where;
     this.#$returning = returnings;
-    this.#$executor = executor;
-    this.#$prepare = prepare;
+    this.#$context = context;
     this.#$ctes = ctes;
   }
 
@@ -72,8 +68,7 @@ export class DeleteQuery<
       this.#$table,
       where,
       this.#$returning,
-      this.#$executor,
-      this.#$prepare,
+      this.#$context,
       this.#$ctes,
     );
   }
@@ -107,8 +102,7 @@ export class DeleteQuery<
       this.#$table,
       this.#$where,
       returnings,
-      this.#$executor,
-      this.#$prepare,
+      this.#$context,
       this.#$ctes,
     );
   }
@@ -138,8 +132,8 @@ export class DeleteQuery<
   async execute(): Promise<TReturn> {
     const query = this.toQuery();
     query.sql += ";";
-    const res = await this.#$executor.execQuery(query);
-    const rows = this.#$executor.getRows(res);
+    const res = await this.#$context.executor.execQuery(query);
+    const rows = this.#$context.executor.getRows(res);
     return this.handleRows(rows);
   }
 

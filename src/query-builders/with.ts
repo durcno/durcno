@@ -1,4 +1,3 @@
-import type { QueryExecutor } from "../connectors/common";
 import type { AnyCteWithColumns } from "../cte";
 import type {
   AnyColumn,
@@ -9,6 +8,7 @@ import type {
 } from "../table";
 import { DeleteQuery } from "./delete";
 import { InsertBuilder } from "./insert";
+import type { BuilderContext } from "./query";
 import { RelationQueryBuilder } from "./rq";
 import { SelectBuilder } from "./select";
 import { UpdateBuilder } from "./update";
@@ -25,19 +25,16 @@ export class WithStatement<
 > {
   readonly #ctes: TCtes;
   readonly #allRelations: TAllRelations;
-  readonly #executor: QueryExecutor;
-  readonly #prepare: TPrepare;
+  readonly #context: BuilderContext<TPrepare>;
 
   constructor(
     ctes: TCtes,
     allRelations: TAllRelations,
-    executor: QueryExecutor,
-    prepare: TPrepare,
+    context: BuilderContext<TPrepare>,
   ) {
     this.#ctes = ctes;
     this.#allRelations = allRelations;
-    this.#executor = executor;
-    this.#prepare = prepare;
+    this.#context = context;
   }
 
   /**
@@ -53,14 +50,7 @@ export class WithStatement<
   >(
     table: TableWithColumns<UTSchema, UTName, UTColumns>,
   ): SelectBuilder<UTSchema, UTName, UTColumns, TPrepare, null> {
-    return new SelectBuilder(
-      table,
-      null,
-      undefined,
-      this.#executor,
-      this.#prepare,
-      this.#ctes,
-    );
+    return new SelectBuilder(table, null, undefined, this.#context, this.#ctes);
   }
 
   /**
@@ -80,10 +70,8 @@ export class WithStatement<
   ) {
     return new RelationQueryBuilder(
       table,
-      this.#allRelations[table._.fullName],
       this.#allRelations,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#ctes,
     );
   }
@@ -95,7 +83,7 @@ export class WithStatement<
   insertInto<TTable extends AnyTableWithColumns & { $isVirtual?: never }>(
     table: TTable,
   ) {
-    return new InsertBuilder(table, this.#executor, this.#prepare, this.#ctes);
+    return new InsertBuilder(table, this.#context, this.#ctes);
   }
 
   /**
@@ -105,7 +93,7 @@ export class WithStatement<
   update<TTable extends AnyTableWithColumns & { $isVirtual?: never }>(
     table: TTable,
   ) {
-    return new UpdateBuilder(table, this.#executor, this.#prepare, this.#ctes);
+    return new UpdateBuilder(table, this.#context, this.#ctes);
   }
 
   /**
@@ -119,8 +107,7 @@ export class WithStatement<
       table,
       undefined,
       undefined,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#ctes,
     );
   }

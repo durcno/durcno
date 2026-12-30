@@ -1,5 +1,4 @@
 import { resolveFromDriver } from "../columns/common";
-import type { QueryExecutor } from "../connectors/common";
 import { fk } from "../constraints/foreign-key";
 import type { AnyCteWithColumns } from "../cte";
 import { is, isTCol } from "../entity";
@@ -30,7 +29,12 @@ import type {
   StdOrderSqlFn,
 } from "./orderby-clause";
 import { type AnyArg, Arg } from "./prepare";
-import { type AnyQuery, Query, type QueryContext } from "./query";
+import {
+  type AnyQuery,
+  type BuilderContext,
+  Query,
+  type QueryContext,
+} from "./query";
 import { QueryPromise } from "./query-promise";
 
 type RelationReturnType<
@@ -259,34 +263,22 @@ export class RelationQueryBuilder<
   TTSchema extends string,
   TTName extends string,
   TTColumns extends Record<string, AnyColumn>,
-  TTRelations extends Relations<
-    TTSchema,
-    TTName,
-    TTColumns,
-    Record<PropertyKey, AnyRelation>
-  >,
   TAllRelations extends Record<string, StdRelations>,
   TPrepare extends boolean = false,
 > {
   readonly #table: TableWithColumns<TTSchema, TTName, TTColumns>;
-  readonly #relations: TTRelations;
   readonly #allRelations: TAllRelations;
-  readonly #executor: QueryExecutor;
-  readonly #prepare: TPrepare;
+  readonly #context: BuilderContext<TPrepare>;
   readonly #ctes: readonly AnyCteWithColumns[] | null;
   constructor(
     table: TableWithColumns<TTSchema, TTName, TTColumns>,
-    relations: TTRelations,
     allRelations: TAllRelations,
-    executor: QueryExecutor,
-    prepare: TPrepare,
+    context: BuilderContext<TPrepare>,
     ctes: readonly AnyCteWithColumns[] | null = null,
   ) {
     this.#table = table;
-    this.#relations = relations;
     this.#allRelations = allRelations;
-    this.#executor = executor;
-    this.#prepare = prepare;
+    this.#context = context;
     this.#ctes = ctes;
   }
 
@@ -301,14 +293,7 @@ export class RelationQueryBuilder<
     > & { select?: never },
   >(
     options: TOptions,
-  ): RelationQuery<
-    TTSchema,
-    TTName,
-    TTColumns,
-    TTRelations,
-    TAllRelations,
-    TOptions
-  >;
+  ): RelationQuery<TTSchema, TTName, TTColumns, TAllRelations, TOptions>;
   findMany<
     TOptions extends Options<
       TTSchema,
@@ -320,14 +305,7 @@ export class RelationQueryBuilder<
     > & { columns?: never },
   >(
     options: TOptions,
-  ): RelationQuery<
-    TTSchema,
-    TTName,
-    TTColumns,
-    TTRelations,
-    TAllRelations,
-    TOptions
-  >;
+  ): RelationQuery<TTSchema, TTName, TTColumns, TAllRelations, TOptions>;
   findMany(
     options: Options<
       TTSchema,
@@ -340,10 +318,9 @@ export class RelationQueryBuilder<
   ) {
     return new RelationQuery(
       this.#table,
-      this.#relations,
       this.#allRelations,
       options,
-      this.#executor,
+      this.#context,
       this.#ctes,
     );
   }
@@ -364,14 +341,7 @@ export class RelationQueryBuilder<
     options: TOptions,
   ): Promise<
     | Awaited<
-        RelationQuery<
-          TTSchema,
-          TTName,
-          TTColumns,
-          TTRelations,
-          TAllRelations,
-          TOptions
-        >
+        RelationQuery<TTSchema, TTName, TTColumns, TAllRelations, TOptions>
       >[number]
     | null
   >;
@@ -391,14 +361,7 @@ export class RelationQueryBuilder<
     options: TOptions,
   ): Promise<
     | Awaited<
-        RelationQuery<
-          TTSchema,
-          TTName,
-          TTColumns,
-          TTRelations,
-          TAllRelations,
-          TOptions
-        >
+        RelationQuery<TTSchema, TTName, TTColumns, TAllRelations, TOptions>
       >[number]
     | null
   >;
@@ -420,7 +383,6 @@ export class RelationQueryBuilder<
           TTSchema,
           TTName,
           TTColumns,
-          TTRelations,
           TAllRelations,
           // biome-ignore lint/suspicious/noExplicitAny: implementation signature
           any
@@ -430,10 +392,9 @@ export class RelationQueryBuilder<
   > {
     const query = new RelationQuery(
       this.#table,
-      this.#relations,
       this.#allRelations,
       { ...options, limit: 1 },
-      this.#executor,
+      this.#context,
       this.#ctes,
     );
     const result = await query;
@@ -446,12 +407,6 @@ class RelationQuery<
   TTSchema extends string,
   TTName extends string,
   TTColumns extends Record<string, AnyColumn>,
-  TTRelations extends Relations<
-    TTSchema,
-    TTName,
-    TTColumns,
-    Record<PropertyKey, AnyRelation>
-  >,
   TAllRelations extends Record<string, StdRelations>,
   // biome-ignore-start lint/suspicious/noExplicitAny: the query builder is widened over every option flag
   TOptions extends Options<
@@ -474,27 +429,24 @@ class RelationQuery<
   }[],
 > extends QueryPromise<TReturn> {
   readonly #table: TableWithColumns<TTSchema, TTName, TTColumns>;
-  readonly #relations: TTRelations;
   readonly #allRelations: TAllRelations;
   readonly #options: TOptions;
-  readonly #executor: QueryExecutor;
+  readonly #context: BuilderContext<boolean>;
   readonly #ctes: readonly AnyCteWithColumns[] | null;
   #convertLevel?: ConvertLevel;
 
   constructor(
     table: TableWithColumns<TTSchema, TTName, TTColumns>,
-    relations: TTRelations,
     allRelations: TAllRelations,
     options: TOptions,
-    executor: QueryExecutor,
+    context: BuilderContext<boolean>,
     ctes: readonly AnyCteWithColumns[] | null = null,
   ) {
     super();
     this.#table = table;
-    this.#relations = relations;
     this.#allRelations = allRelations;
     this.#options = options;
-    this.#executor = executor;
+    this.#context = context;
     this.#ctes = ctes;
   }
 
@@ -597,8 +549,8 @@ class RelationQuery<
 
   async execute() {
     const query = this.toQuery();
-    const res = await this.#executor.execQuery(query);
-    const rows = this.#executor.getRows(res);
+    const res = await this.#context.executor.execQuery(query);
+    const rows = this.#context.executor.getRows(res);
     return this.handleRows(rows);
   }
 

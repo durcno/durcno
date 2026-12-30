@@ -1,5 +1,13 @@
+import type { QueryExecutor } from "../connectors/common";
 import type { RawRow, SqlArgType } from "../types";
 import type { AnyArg } from "./prepare";
+
+/** What a builder needs to run its query. Chained builders share one object. */
+export type BuilderContext<TPrepare extends boolean> = {
+  readonly executor: QueryExecutor;
+  /** True when the query is built by `db.prepare()`. */
+  readonly prepare: TPrepare;
+};
 
 /**
  * Rendering context passed to `toQuery` for alias overrides.

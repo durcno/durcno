@@ -1,4 +1,3 @@
-import type { QueryExecutor } from "../connectors/common";
 import type { AnyCteWithColumns } from "../cte";
 import { is, isCol } from "../entity";
 import {
@@ -36,7 +35,7 @@ import {
   validateReturning,
 } from "./helpers";
 import { Arg } from "./prepare";
-import { type AnyQuery, Query } from "./query";
+import { type AnyQuery, type BuilderContext, Query } from "./query";
 import { QueryPromise } from "./query-promise";
 
 /**
@@ -179,20 +178,17 @@ export class UpdateBuilder<
   TFroms extends readonly UpdateFromSource[] = readonly [],
 > {
   readonly #table: TTableWC;
-  readonly #executor: QueryExecutor;
-  readonly #prepare: TPrepare;
+  readonly #context: BuilderContext<TPrepare>;
   readonly #$ctes: readonly AnyCteWithColumns[] | null;
   readonly #$froms: TFroms;
   constructor(
     table: TTableWC,
-    executor: QueryExecutor,
-    prepare: TPrepare,
+    context: BuilderContext<TPrepare>,
     ctes: readonly AnyCteWithColumns[] | null = null,
     froms: TFroms = [] as unknown as TFroms,
   ) {
     this.#table = table;
-    this.#executor = executor;
-    this.#prepare = prepare;
+    this.#context = context;
     this.#$ctes = ctes;
     this.#$froms = froms;
   }
@@ -207,13 +203,10 @@ export class UpdateBuilder<
   from<TNewFroms extends readonly [UpdateFromSource, ...UpdateFromSource[]]>(
     ...sources: TNewFroms
   ): UpdateBuilder<TTableWC, TPrepare, [...TFroms, ...TNewFroms]> {
-    return new UpdateBuilder(
-      this.#table,
-      this.#executor,
-      this.#prepare,
-      this.#$ctes,
-      [...this.#$froms, ...sources] as [...TFroms, ...TNewFroms],
-    );
+    return new UpdateBuilder(this.#table, this.#context, this.#$ctes, [
+      ...this.#$froms,
+      ...sources,
+    ] as [...TFroms, ...TNewFroms]);
   }
 
   /**
@@ -230,8 +223,7 @@ export class UpdateBuilder<
       normalizeUpdateValues(values) as TValues,
       undefined,
       undefined,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
       this.#$froms,
     );
@@ -266,8 +258,7 @@ export class UpdateQuery<
   readonly #values: TValues;
   readonly #$where: TWhere;
   readonly #$returning: TReturning;
-  readonly #executor: QueryExecutor;
-  readonly #prepare: TPrepare;
+  readonly #context: BuilderContext<TPrepare>;
   readonly #$ctes: readonly AnyCteWithColumns[] | null;
   readonly #$froms: TFroms;
   readonly #returningRows: ReturningRowsCache = { plan: null };
@@ -277,8 +268,7 @@ export class UpdateQuery<
     values: TValues,
     where: TWhere,
     returnings: TReturning,
-    executor: QueryExecutor,
-    prepare: TPrepare,
+    context: BuilderContext<TPrepare>,
     ctes: readonly AnyCteWithColumns[] | null = null,
     froms: TFroms = [] as unknown as TFroms,
   ) {
@@ -287,8 +277,7 @@ export class UpdateQuery<
     this.#values = values;
     this.#$where = where;
     this.#$returning = returnings;
-    this.#executor = executor;
-    this.#prepare = prepare;
+    this.#context = context;
     this.#$ctes = ctes;
     this.#$froms = froms;
   }
@@ -310,8 +299,7 @@ export class UpdateQuery<
       this.#values,
       where,
       this.#$returning,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
       this.#$froms,
     );
@@ -351,8 +339,7 @@ export class UpdateQuery<
       this.#values,
       this.#$where,
       returnings,
-      this.#executor,
-      this.#prepare,
+      this.#context,
       this.#$ctes,
       this.#$froms,
     );
@@ -374,7 +361,7 @@ export class UpdateQuery<
     let hasSet = false;
     const values = this.#values as Record<string, unknown>;
     const columns = this.#table._.columns;
-    const prepare = this.#prepare;
+    const prepare = this.#context.prepare;
 
     // Emit explicitly provided non-undefined values
     for (const field in values) {
@@ -443,8 +430,8 @@ export class UpdateQuery<
   async execute(): Promise<TReturn> {
     const query = this.toQuery();
     query.sql += ";";
-    const res = await this.#executor.execQuery(query);
-    const rows = this.#executor.getRows(res);
+    const res = await this.#context.executor.execQuery(query);
+    const rows = this.#context.executor.getRows(res);
     return this.handleRows(rows);
   }
 
