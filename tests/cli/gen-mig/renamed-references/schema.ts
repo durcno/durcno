@@ -16,7 +16,9 @@ function usersTable(name: string) {
     "public",
     name,
     { id: pk(), parentId: bigint({}) },
-    { foreignKeys: (t, fk) => [fk(t.parentId).references(t.id)] },
+    {
+      foreignKeys: (t, foreignKey) => [foreignKey(t.parentId).references(t.id)],
+    },
   );
 }
 
@@ -24,14 +26,22 @@ const Accounts = table(
   "public",
   "accounts",
   { accountId: pk(), parentId: bigint({}) },
-  { foreignKeys: (t, fk) => [fk(t.parentId).references(t.accountId)] },
+  {
+    foreignKeys: (t, foreignKey) => [
+      foreignKey(t.parentId).references(t.accountId),
+    ],
+  },
 );
 
 const Members = table(
   "public",
   "members",
   { memberId: pk(), parentId: bigint({}) },
-  { foreignKeys: (t, fk) => [fk(t.parentId).references(t.memberId)] },
+  {
+    foreignKeys: (t, foreignKey) => [
+      foreignKey(t.parentId).references(t.memberId),
+    ],
+  },
 );
 
 const UsersById = usersTable(stage === 1 ? "users" : "accounts");

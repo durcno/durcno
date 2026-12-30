@@ -42,7 +42,7 @@ type TableExtra<
   ) => Check[];
   foreignKeys?: (
     table: TableWithColumns<TSchema, TName, TColumns>,
-    fk: ForeignKeyFn,
+    foreignKey: ForeignKeyFn,
   ) => ForeignKey[];
 };
 

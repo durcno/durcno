@@ -131,8 +131,8 @@ export const Comments = table(
     editedAt: timestamptz({}),
   },
   {
-    foreignKeys: (t, fk) => [
-      fk(t.parentId).references(t.id).onDelete("SET NULL"),
+    foreignKeys: (t, foreignKey) => [
+      foreignKey(t.parentId).references(t.id).onDelete("SET NULL"),
     ],
   },
 );

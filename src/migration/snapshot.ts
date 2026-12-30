@@ -1,6 +1,6 @@
 import { IndexOn, type OnDeleteAction } from "../columns/common";
 import { check } from "../constraints/check";
-import { fk } from "../constraints/foreign-key";
+import { foreignKeyConstraint } from "../constraints/foreign-key";
 import { type ConstraintSuffix, chooseFreeName } from "../constraints/helpers";
 import { primaryKeyConstraint } from "../constraints/primary-key";
 import { uniqueConstraint } from "../constraints/unique";
@@ -304,7 +304,10 @@ export function snapshot(entities: unknown[]): Snapshot {
         }
       });
       const tableFks =
-        table._.extra.foreignKeys?.(table as StdTableWithColumns, fk) ?? [];
+        table._.extra.foreignKeys?.(
+          table as StdTableWithColumns,
+          foreignKeyConstraint,
+        ) ?? [];
       for (const foreignKey of tableFks) {
         const srcCol = foreignKey._.getColumn();
         const refCol = foreignKey._.getReference();

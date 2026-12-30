@@ -39,9 +39,9 @@ const Comments = table(
     mergedIntoId: bigint({}),
   },
   {
-    foreignKeys: (t, fk) => [
-      fk(t.parentId).references(t.id),
-      fk(t.mergedIntoId).references(t.id).onDeleteSetNull(),
+    foreignKeys: (t, foreignKey) => [
+      foreignKey(t.parentId).references(t.id),
+      foreignKey(t.mergedIntoId).references(t.id).onDeleteSetNull(),
     ],
   },
 );
@@ -74,7 +74,7 @@ describe("column references", () => {
     );
   });
 
-  it("omits onDelete for the fk() builder by default", () => {
+  it("omits onDelete for the foreignKey() builder by default", () => {
     expect(commentForeignKeys.comments_parent_id_fkey.references).toEqual({
       schema: "public",
       table: "comments",

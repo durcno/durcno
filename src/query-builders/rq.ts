@@ -1,5 +1,5 @@
 import { resolveFromDriver } from "../columns/common";
-import { fk } from "../constraints/foreign-key";
+import { foreignKeyConstraint } from "../constraints/foreign-key";
 import type { AnyCteWithColumns } from "../cte";
 import { is, isTCol } from "../entity";
 import {
@@ -891,7 +891,7 @@ function buildRelationSubquery(
       const tableExtraFks =
         relation.col.table?._.extra.foreignKeys?.(
           relation.col.table as StdTableWithColumns,
-          fk,
+          foreignKeyConstraint,
         ) ?? [];
       const foundFk = tableExtraFks.find(
         (f) => f._.getColumn().name === relation.col.name,
@@ -929,7 +929,7 @@ function buildRelationSubquery(
       const tableExtraFks =
         relation.col.table?._.extra.foreignKeys?.(
           relation.col.table as StdTableWithColumns,
-          fk,
+          foreignKeyConstraint,
         ) ?? [];
       const foundFk = tableExtraFks.find(
         (f) => f._.getColumn().name === relation.col.name,

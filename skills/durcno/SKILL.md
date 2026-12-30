@@ -166,7 +166,7 @@ The fourth argument to `table()` supports these callbacks:
 | `uniqueConstraints`    | Composite unique constraint: `(t, unique) => unique("name", [t.a, t.b])`                                                                                                                                         |
 | `checkConstraints`     | Table-level checks: `(t, check) => check("name", gt(t.price, 0))`                                                                                                                                                |
 | `primaryKeyConstraint` | Composite primary key: `(t, primaryKey) => primaryKey("name", [t.a, t.b])`                                                                                                                                       |
-| `foreignKeys`          | Self-referencing keys: `(t, fk) => fk(t.parentId).references(t.id).onDeleteSetNull()`                                                                                                                            |
+| `foreignKeys`          | Self-referencing keys: `(t, foreignKey) => foreignKey(t.parentId).references(t.id).onDeleteSetNull()`                                                                                                            |
 
 Use the single-column `unique` and `primaryKey` flags for one column; the constraint callbacks are for composites. Expression indexes need an explicit name and an immutable expression. `sequence(...).nextval()` can be used in a column `.default()`.
 

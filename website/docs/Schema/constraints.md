@@ -13,7 +13,7 @@ Durcno supports four types of table-level constraints:
 | **Check**       | Validate column values with expressions              | `check(name, expr)` via callback **or** `.check(fn)` on a column |
 | **Unique**      | Prevent duplicate values across two or more columns  | `unique(name, columns)` via callback                             |
 | **Primary Key** | Define a composite primary key (two or more columns) | `primaryKey(name, columns)` via callback                         |
-| **Foreign Key** | Enforce referential integrity between tables         | `fk(column).references(refColumn)` via callback                  |
+| **Foreign Key** | Enforce referential integrity between tables         | `foreignKey(column).references(refColumn)` via callback          |
 
 :::tip
 
@@ -335,7 +335,7 @@ export const Posts = table("public", "posts", {
 
 Use the `foreignKeys` callback in the fourth argument to `table()` when a column references the **same table** — for example, a `parentId` column on a comments table that points back to the same table's `id`.
 
-Because the table object is fully constructed before the callback is invoked, column references are available directly without lazy arrow-function wrappers. Like column-level `.references()`, the table-level `fk()` builder emits no `ON DELETE` clause unless you chain an action.
+Because the table object is fully constructed before the callback is invoked, column references are available directly without lazy arrow-function wrappers. Like column-level `.references()`, the table-level `foreignKey()` builder emits no `ON DELETE` clause unless you chain an action.
 
 ```typescript
 import { bigint, notNull, pk, table, varchar } from "durcno";
@@ -349,16 +349,16 @@ export const Comments = table(
     body: varchar({ length: 500, notNull }),
   },
   {
-    foreignKeys: (t, fk) => [
-      fk(t.parentId).references(t.id).onDelete("SET NULL"),
+    foreignKeys: (t, foreignKey) => [
+      foreignKey(t.parentId).references(t.id).onDelete("SET NULL"),
     ],
   },
 );
 ```
 
-The `fk` helper is injected by Durcno and works as follows:
+The `foreignKey` helper is injected by Durcno and works as follows:
 
-1. `fk(sourceColumn)` — selects the column that holds the foreign key value.
+1. `foreignKey(sourceColumn)` — selects the column that holds the foreign key value.
 2. `.references(targetColumn)` — specifies the column being referenced (on the same or a different table).
 3. `.onDelete(action)` _(optional)_ — sets the `ON DELETE` action. Accepts any standard PostgreSQL `ON DELETE` action: `"CASCADE"`, `"SET NULL"`, `"SET DEFAULT"`, `"RESTRICT"`, or `"NO ACTION"`. Named shortcuts are also available: `.onDeleteCascade()`, `.onDeleteSetNull()`, `.onDeleteSetDefault()`, `.onDeleteRestrict()`, and `.onDeleteNoAction()`.
 
@@ -377,9 +377,9 @@ The `fk` helper is injected by Durcno and works as follows:
 You can return multiple entries from the callback:
 
 ```typescript
-foreignKeys: (t, fk) => [
-  fk(t.parentId).references(t.id).onDelete("SET NULL"),
-  fk(t.mergedIntoId).references(t.id).onDelete("CASCADE"),
+foreignKeys: (t, foreignKey) => [
+  foreignKey(t.parentId).references(t.id).onDelete("SET NULL"),
+  foreignKey(t.mergedIntoId).references(t.id).onDelete("CASCADE"),
 ],
 ```
 

@@ -6,7 +6,7 @@ import type { AnyColumn, StdTableColumn } from "../table";
 // ============================================================================
 
 /**
- * Intermediate builder returned by `fk(column)`.
+ * Intermediate builder returned by `foreignKey(column)`.
  * Call `.references(refColumn)` to finalise into a `ForeignKey`.
  */
 export class ForeignKeyBuilder<TCol extends AnyColumn> {
@@ -33,7 +33,7 @@ export class ForeignKeyBuilder<TCol extends AnyColumn> {
 
 /**
  * Represents a finalised table-level foreign key constraint.
- * Created via `fk(column).references(refColumn)`.
+ * Created via `foreignKey(column).references(refColumn)`.
  */
 export class ForeignKey {
   readonly #column: StdTableColumn;
@@ -109,17 +109,17 @@ export class ForeignKey {
  * @example
  * ```ts
  * table("public", "comments", { ... }, {
- *   foreignKeys: (t, fk) => [
- *     fk(t.parentId).references(t.id).onDelete("SET NULL"),
+ *   foreignKeys: (t, foreignKey) => [
+ *     foreignKey(t.parentId).references(t.id).onDelete("SET NULL"),
  *   ],
  * });
  * ```
  */
-export function fk<TCol extends AnyColumn>(
+export function foreignKeyConstraint<TCol extends AnyColumn>(
   column: StdTableColumn<TCol>,
 ): ForeignKeyBuilder<TCol> {
   return new ForeignKeyBuilder(column);
 }
 
-/** The type of the `fk` helper injected into the `foreignKeys` callback. */
-export type ForeignKeyFn = typeof fk;
+/** The type of the `foreignKey` helper injected into the `foreignKeys` callback. */
+export type ForeignKeyFn = typeof foreignKeyConstraint;
