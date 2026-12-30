@@ -27,9 +27,9 @@ let _env: TestEnv | null = null;
 
 function getEnv(): TestEnv {
   if (_env) return _env;
-  const globalDbPath = path.resolve(__dirname, "../global-db.json");
+  const globalDbPath = path.resolve(__dirname, "../global-db.json.tmp");
   if (!fs.existsSync(globalDbPath)) {
-    throw new Error("global-db.json missing. Did global setup run?");
+    throw new Error("global-db.json.tmp missing. Did global setup run?");
   }
   _env = JSON.parse(fs.readFileSync(globalDbPath, "utf-8")) as TestEnv;
   return _env;

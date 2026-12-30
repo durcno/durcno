@@ -59,7 +59,7 @@ function shouldStartGlobalDatabase(): boolean {
   });
 }
 
-const globalDbFile = resolve(__dirname, "global-db.json");
+const globalDbFile = resolve(__dirname, "global-db.json.tmp");
 
 function selectedDatabaseEntries(): Array<[string, DatabaseMatrixEntry]> {
   const args = process.argv
