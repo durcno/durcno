@@ -160,12 +160,14 @@ export async function setup() {
     rmSync(migrationsDir);
 
     try {
-      runDurcno(["push", "--config", configPath], {
-        ...process.env,
-        DB_PORT: containerInfo.port.toString(),
-        DB_NAME: containerInfo.dbName,
-        MIGRATIONS_DIR: `./${migrationsDirName}`,
-      });
+      for (const command of ["generate", "migrate"]) {
+        runDurcno([command, "--config", configPath], {
+          ...process.env,
+          DB_PORT: containerInfo.port.toString(),
+          DB_NAME: containerInfo.dbName,
+          MIGRATIONS_DIR: `./${migrationsDirName}`,
+        });
+      }
     } catch (e) {
       console.error("Migration failed:", e);
       await stopPostgresContainer(containerInfo.container);

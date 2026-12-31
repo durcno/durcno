@@ -218,18 +218,20 @@ export async function createQbTemplate(
     `.template-${postgresVersion(image)}-${uuid()}`,
   );
   try {
-    runDurcno(
-      ["push", "--config", path.join(TESTS_DIR, "qb/durcno.config.ts")],
-      {
-        ...process.env,
-        DB_HOST: "localhost",
-        DB_PORT: String(server.port),
-        DB_USER: server.user,
-        DB_PASSWORD: server.password,
-        DB_NAME: template,
-        MIGRATIONS_DIR: migrationsDir,
-      },
-    );
+    for (const command of ["generate", "migrate"]) {
+      runDurcno(
+        [command, "--config", path.join(TESTS_DIR, "qb/durcno.config.ts")],
+        {
+          ...process.env,
+          DB_HOST: "localhost",
+          DB_PORT: String(server.port),
+          DB_USER: server.user,
+          DB_PASSWORD: server.password,
+          DB_NAME: template,
+          MIGRATIONS_DIR: migrationsDir,
+        },
+      );
+    }
   } finally {
     fs.rmSync(migrationsDir, { recursive: true, force: true });
   }

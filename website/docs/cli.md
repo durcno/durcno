@@ -20,13 +20,12 @@ npm exec durcno <command> [options]
 | `exec`                 | Execute SQL non-interactively                |
 | `generate`             | Generate a new migration from schema changes |
 | `migrate`              | Apply pending migrations                     |
-| `push`                 | Generate and apply a migration in one step   |
 | `down <migration>`     | Rollback a specific migration                |
 | `squash <start> <end>` | Squash a range of migrations into one        |
 | `status`               | Show migration status                        |
 | `purge [squash]`       | Delete folders already replaced by squashes  |
 
-Migration commands (`generate`, `migrate`, `push`, `down`, `squash`, `status`, `purge`) are covered in the [Migrations](./Migrations/overview) section.
+Migration commands (`generate`, `migrate`, `down`, `squash`, `status`, `purge`) are covered in the [Migrations](./Migrations/overview) section.
 
 ---
 

@@ -1,4 +1,3 @@
-import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { type $Client, asc, database, defineConfig, eq, lt } from "durcno";
@@ -7,6 +6,7 @@ import { hammingDistance, l2Distance } from "durcno/ext/pgvector";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { cleanTables } from "../docker-utils";
+import { runDurcno } from "../helpers";
 import { createTestDatabase, type TestDatabaseInfo } from "../shared-db";
 import * as schema from "./schema";
 
@@ -31,15 +31,17 @@ describe("pgvector", () => {
     await pgClient.query("CREATE EXTENSION IF NOT EXISTS vector;");
     await pgClient.end();
 
-    execSync(`durcno push --config ${configPath}`, {
-      stdio: ["ignore", "ignore", "pipe"],
-      cwd: __dirname,
-      env: {
-        ...process.env,
-        DATABASE_PORT: String(containerInfo.port),
-        DB_NAME: containerInfo.dbName,
-      },
-    });
+    for (const command of ["generate", "migrate"]) {
+      runDurcno(
+        [command, "--config", configPath],
+        {
+          ...process.env,
+          DATABASE_PORT: String(containerInfo.port),
+          DB_NAME: containerInfo.dbName,
+        },
+        __dirname,
+      );
+    }
 
     db = database(
       schema,

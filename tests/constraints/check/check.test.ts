@@ -34,7 +34,8 @@ describe("check constraints — insert acceptance and rejection", () => {
       fs.rmSync(migrationsDir, { recursive: true, force: true });
     }
 
-    runDurcnoCli("push", containerInfo);
+    runDurcnoCli("generate", containerInfo);
+    runDurcnoCli("migrate", containerInfo);
 
     db = database(
       schema,

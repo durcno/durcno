@@ -10,7 +10,6 @@ Durcno's migration system helps you track, generate, apply and rollback schema c
 
 - `durcno generate` — create a new migration for schema changes. [See more](./generate)
 - `durcno migrate` — apply pending migrations to database. [See more](./migrate)
-- `durcno push` — generate and apply a migration in one step. [See more](./push)
 - `durcno down <migration>` — rollback a specific migration. [See more](./down)
 - `durcno squash <start> <end>` — squash a range of migrations into one. [See more](./squash)
 - `durcno purge` — delete migration folders already replaced by active squashes. [See more](./purge)
@@ -23,7 +22,6 @@ Durcno's migration system helps you track, generate, apply and rollback schema c
 | `generate`             | No                   | Creates a migration folder                       | No                                     |
 | `generate --check`     | No                   | No                                               | No                                     |
 | `migrate`              | Yes                  | No                                               | Applies pending migrations and history |
-| `push`                 | Yes                  | Creates a migration folder when schema changed   | Applies pending migrations and history |
 | `down <migration>`     | Yes                  | No                                               | Runs rollback SQL and updates history  |
 | `squash <start> <end>` | No                   | Creates a squash migration and marks old folders | No                                     |
 | `purge [squash]`       | No                   | Deletes replaced migration folders               | No                                     |

@@ -6,7 +6,6 @@ import { type GenerateOptions, generate } from "./commands/generate";
 import { init } from "./commands/init";
 import { migrate } from "./commands/migrate";
 import { type PurgeOptions, purge } from "./commands/purge";
-import { push } from "./commands/push";
 import { repl } from "./commands/repl";
 import { type SkillsOptions, skills } from "./commands/skills";
 import { type SquashOptions, squash } from "./commands/squash";
@@ -102,27 +101,6 @@ program
   .description("run all the unapplied migrations")
   .action(async (opts: Options) => {
     await migrate(opts);
-  });
-
-program
-  .command("push")
-  .option(...Options.config)
-  .option("-y, --yes", "treat unconfirmed potential renames as drop + create")
-  .option(
-    "--rename-table <mapping>",
-    "declare a table rename as old=new (schema defaults to public); repeatable",
-    collectRename,
-    [],
-  )
-  .option(
-    "--rename-column <mapping>",
-    "declare a column rename as table.old=new (schema defaults to public); repeatable",
-    collectRename,
-    [],
-  )
-  .description("generate migration and migrate all pending migrations")
-  .action(async (opts: GenerateOptions) => {
-    await push(opts);
   });
 
 program

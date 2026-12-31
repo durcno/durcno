@@ -474,14 +474,13 @@ durcno status                # which migrations are applied (--all adds squashed
 durcno generate              # diff the schema and write a new migration
 durcno generate --check      # fail if migrations do not match the schema; no database needed
 durcno migrate               # apply pending migrations
-durcno push                  # generate and apply in one development step
 durcno down <migration>      # roll back one migration
 durcno squash <start> <end>  # squash a range into one
 durcno purge [squash]        # delete folders already replaced by a squash
 durcno skills                # install this skill for the installed version; rerun after upgrading
 ```
 
-Run `generate` after every schema change, review the generated `up.ts` and `down.ts`, then run `migrate`. Each migration is a folder containing those two files. Use `push` for development, and `down`/`squash` to manage history.
+Run `generate` after every schema change, review the generated `up.ts` and `down.ts`, then run `migrate`. Each migration is a folder containing those two files. Use `down` and `squash` to manage history.
 
 When `generate` sees a dropped plus added table or column, it cannot tell a rename from a drop and create. In a non-interactive run (CI, scripts, agents) it exits with code `1` and prints the matching flags. Pass repeatable `--rename-table old=new` / `--rename-column table.old=new` flags, or `--yes` to accept drop and create.
 
@@ -545,7 +544,7 @@ Statements run sequentially and stop at the first error. `--json` prints one JSO
 ### Tooling, migrations, and extensions
 
 - Zod validation, type inference, query logging: `docs/Validation/zod.md`, `docs/Advanced/types.md`, `docs/Advanced/logger.md`.
-- CLI, migrations, concurrent indexing: `docs/cli.md`, `docs/Migrations/overview.md`, `docs/Migrations/generate.md`, `docs/Migrations/migrate.md`, `docs/Migrations/down.md`, `docs/Migrations/squash.md`, `docs/Migrations/purge.md`, `docs/Migrations/status.md`, `docs/Migrations/push.md`, `docs/Guides/concurrent-indexing.md`.
+- CLI, migrations, concurrent indexing: `docs/cli.md`, `docs/Migrations/overview.md`, `docs/Migrations/generate.md`, `docs/Migrations/migrate.md`, `docs/Migrations/down.md`, `docs/Migrations/squash.md`, `docs/Migrations/purge.md`, `docs/Migrations/status.md`, `docs/Guides/concurrent-indexing.md`.
 - Extensions and guides: `docs/Extensions/index.md`, `docs/Extensions/pgvector.md`, `docs/Extensions/postgis.md`, `docs/Extensions/pg_trgm.md`, `docs/Guides/uuidv7-over-v4.md`, `docs/Guides/enum-vs-check.md`.
 
 ## 11. Extras
