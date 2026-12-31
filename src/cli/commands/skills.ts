@@ -29,6 +29,22 @@ export interface SkillsOptions {
   yes?: boolean;
 }
 
+/** Whether the project has the skill committed or staged in Git. */
+function isTrackedByGit(): boolean {
+  // Matches the folder of any agent, or a symlink to it
+  const { stdout } = spawnSync(
+    "git",
+    [
+      "ls-files",
+      "--",
+      ":(glob)**/skills/durcno",
+      ":(glob).*/**/skills/durcno/**",
+    ],
+    { encoding: "utf8" },
+  );
+  return Boolean(stdout);
+}
+
 /** Installs the skill from the release tag of the running version. */
 export function skills(options: SkillsOptions): void {
   const agents = options.agent ?? [];
@@ -49,6 +65,8 @@ export function skills(options: SkillsOptions): void {
   if (options.global) args.push("--global");
   if (agents.length > 0) args.push("--agent", ...agents);
   if (options.yes) args.push("--yes");
+  // Ignoring a committed skill would hide the files that an upgrade adds
+  if (!options.global && !isTrackedByGit()) args.push("--gitignore");
 
   console.log(
     `${green.bold("\n🤖 Installing the Durcno skill")} ${cyan(`v${version}`)}`,

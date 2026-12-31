@@ -110,6 +110,8 @@ The skill and its bundled docs come from the release tag of your installed Durcn
 - `-a, --agent <agents...>` — Install for specific agents, e.g. `claude-code codex`. Use `'*'` for all agents.
 - `-y, --yes` — Skip all prompts. Installs into the project unless `--global` is set.
 
+A skill installed in the project is added to your `.gitignore`. To commit it instead, remove those lines. Once committed, the skill is not added again.
+
 With npm, put `--` before `durcno` when passing options, or npm reads them as its own.
 
 ### Example
