@@ -1,6 +1,6 @@
 import chalk from "chalk";
 
-import type { $Client } from "../connectors/common";
+import type { ConnectorClient } from "../connectors/common";
 
 const { bold, cyan, gray, green } = chalk;
 
@@ -51,7 +51,7 @@ export type MetaCommandResult =
 
 /** Executes a SQL statement and normalizes its rows across connectors. */
 export async function runSqlStatement(
-  client: $Client,
+  client: ConnectorClient,
   sql: string,
 ): Promise<SqlStatementResult> {
   const start = performance.now();
@@ -92,7 +92,7 @@ export function printQueryResult(
 
 /** Runs a psql-style meta command and returns its normalized data. */
 export async function runMetaCommand(
-  client: $Client,
+  client: ConnectorClient,
   command: string,
 ): Promise<MetaCommandResult> {
   switch (command.trim().toLowerCase()) {
@@ -267,7 +267,7 @@ function isMutation(sql: string): boolean {
 }
 
 async function queryRows(
-  client: $Client,
+  client: ConnectorClient,
   sql: string,
 ): Promise<Record<string, unknown>[]> {
   const response = await client.query(sql);

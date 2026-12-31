@@ -1,7 +1,7 @@
 import { dirname, join, resolve } from "node:path";
 import chalk from "chalk";
 
-import type { $Client } from "../../connectors/common";
+import type { ConnectorClient } from "../../connectors/common";
 import type { DDLStatement, MigrationOptions } from "../../migration";
 import type { Options } from "..";
 import {
@@ -189,7 +189,7 @@ export async function migrate(options: Options): Promise<void> {
 export async function runUpMigration(
   migrationDirName: string,
   migrationsDir: string,
-  client: $Client,
+  client: ConnectorClient,
 ) {
   const upPath = join(migrationsDir, migrationDirName, "up.ts");
   const migrationModule = await import(upPath);

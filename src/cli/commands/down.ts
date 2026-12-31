@@ -1,7 +1,7 @@
 import { dirname, join, resolve } from "node:path";
 import chalk from "chalk";
 import type { DDLStatement, MigrationOptions } from "durcno/migration";
-import type { $Client } from "../../connectors/common";
+import type { ConnectorClient } from "../../connectors/common";
 import type { Options } from "..";
 import { ensureMigrationsDirExists, migrationsTableExists } from "../checks";
 import { DEFAULT_MIGRATIONS_DIR } from "../consts";
@@ -120,7 +120,7 @@ export async function down(m: string, options: Options): Promise<void> {
 export async function runDownMigration(
   migrationDirName: string,
   migrationsDirPath: string,
-  client: $Client,
+  client: ConnectorClient,
 ) {
   const downPath = join(migrationsDirPath, migrationDirName, "down.ts");
   const migrationModule = await import(downPath);

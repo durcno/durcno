@@ -1,10 +1,10 @@
 import { Client, Pool, type PoolClient } from "pg";
 import type { RawRow } from "../types";
 import {
-  $Client,
-  $Pool,
   Connector,
+  ConnectorClient,
   type ConnectorOptions,
+  ConnectorPool,
   DEFAULT_POOL_MAX,
   getUrlFromDbCredentials,
 } from "./common";
@@ -19,10 +19,10 @@ import {
  * @see https://www.npmjs.com/package/pg
  */
 export class PgConnector extends Connector {
-  getClient(): $Client {
+  getClient(): ConnectorClient {
     return new PgClient(this.options);
   }
-  getPool(): $Pool {
+  getPool(): ConnectorPool {
     return new PgPool(this.options);
   }
 }
@@ -39,7 +39,7 @@ export function pg(options: ConnectorOptions): PgConnector {
  *
  * @internal
  */
-class PgClient extends $Client {
+class PgClient extends ConnectorClient {
   #client: Client;
   constructor(options: ConnectorOptions) {
     super(options);
@@ -72,7 +72,7 @@ class PgClient extends $Client {
  *
  * @internal
  */
-class PgPool extends $Pool {
+class PgPool extends ConnectorPool {
   #pool: Pool;
   constructor(options: ConnectorOptions) {
     super(options);
@@ -97,7 +97,7 @@ class PgPool extends $Pool {
   async close(): Promise<void> {
     await this.#pool.end();
   }
-  async acquireClient(): Promise<$Client> {
+  async acquireClient(): Promise<ConnectorClient> {
     const client = await this.#pool.connect();
     return new PgPoolClient(client, this.options);
   }
@@ -110,7 +110,7 @@ class PgPool extends $Pool {
  *
  * @internal
  */
-class PgPoolClient extends $Client {
+class PgPoolClient extends ConnectorClient {
   #client: PoolClient;
   constructor(client: PoolClient, options: ConnectorOptions) {
     super(options);

@@ -1,7 +1,7 @@
 import {
-  type $Client,
   abs,
   and,
+  type ConnectorClient,
   ceil,
   contains,
   database,
@@ -39,7 +39,7 @@ import {
 describe("Filters with Functions", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

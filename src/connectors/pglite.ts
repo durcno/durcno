@@ -1,10 +1,10 @@
 import { PGlite, type PGliteOptions } from "@electric-sql/pglite";
 import type { RawRow } from "../types";
 import {
-  $Client,
-  $Pool,
   Connector,
+  ConnectorClient,
   type ConnectorOptions,
+  ConnectorPool,
   getUrlFromDbCredentials,
   parseZoneless,
 } from "./common";
@@ -40,11 +40,11 @@ export class PgLiteConnector extends Connector {
     this.#driverOptions = driverOptions;
   }
 
-  getClient(): $Client {
+  getClient(): ConnectorClient {
     const { instance, release } = this.#acquire();
     return new PgLiteClient(this.options, instance, release);
   }
-  getPool(): $Pool {
+  getPool(): ConnectorPool {
     const { instance, release } = this.#acquire();
     return new PgLitePool(this.options, instance, release);
   }
@@ -92,7 +92,7 @@ export function pglite(
  *
  * @internal
  */
-class PgLiteClient extends $Client {
+class PgLiteClient extends ConnectorClient {
   #client: PGlite;
   #release: () => Promise<void>;
   #closed = false;
@@ -133,7 +133,7 @@ class PgLiteClient extends $Client {
  *
  * @internal
  */
-class PgLitePool extends $Pool {
+class PgLitePool extends ConnectorPool {
   #pool: PGlite;
   #release: () => Promise<void>;
   #closed = false;
@@ -164,7 +164,7 @@ class PgLitePool extends $Pool {
     this.#closed = true;
     await this.#release();
   }
-  async acquireClient(): Promise<$Client> {
+  async acquireClient(): Promise<ConnectorClient> {
     return Promise.resolve(new PgLitePoolClient(this.#pool, this.options));
   }
 }
@@ -176,7 +176,7 @@ class PgLitePool extends $Pool {
  *
  * @internal
  */
-class PgLitePoolClient extends $Client {
+class PgLitePoolClient extends ConnectorClient {
   #client: PGlite;
   constructor(client: PGlite, options: ConnectorOptions) {
     super(options);

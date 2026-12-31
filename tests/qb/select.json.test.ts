@@ -1,6 +1,6 @@
 import {
-  type $Client,
   asc,
+  type ConnectorClient,
   caseWhen,
   coalesce,
   count,
@@ -37,7 +37,7 @@ import {
 describe("SELECT with JSON functions, Aggregate builders, and CASE", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

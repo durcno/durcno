@@ -1,4 +1,11 @@
-import { type $Client, Arg, database, defineConfig, eq, Query } from "durcno";
+import {
+  Arg,
+  type ConnectorClient,
+  database,
+  defineConfig,
+  eq,
+  Query,
+} from "durcno";
 import { pg } from "durcno/connectors/pg";
 import {
   showTrgm,
@@ -20,7 +27,7 @@ import {
 describe("pg_trgm", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

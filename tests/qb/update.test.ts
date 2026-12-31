@@ -1,6 +1,6 @@
 import {
-  type $Client,
   add,
+  type ConnectorClient,
   coalesce,
   concat,
   database,
@@ -26,7 +26,7 @@ import {
 describe("UPDATE queries", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

@@ -1,6 +1,6 @@
 import {
-  type $Client,
   Arg,
+  type ConnectorClient,
   database,
   defineConfig,
   eq,
@@ -31,7 +31,7 @@ import {
 describe("Full-text search", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import chalk from "chalk";
 
-import type { $Client, Connector } from "../../connectors/common";
+import type { Connector, ConnectorClient } from "../../connectors/common";
 import type { Options } from "..";
 import { loadConfig, resolveConfigPath } from "../helpers";
 import {
@@ -92,7 +92,7 @@ export async function exec(options: ExecOptions): Promise<void> {
 }
 
 async function runScript(
-  client: $Client,
+  client: ConnectorClient,
   script: string,
   options: ExecOptions,
 ): Promise<void> {

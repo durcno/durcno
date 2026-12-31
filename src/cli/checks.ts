@@ -3,7 +3,7 @@ import { join } from "node:path";
 import chalk from "chalk";
 import { $, Migrations } from "durcno";
 import { MIGRATION_NAME_REGEX } from "durcno/migration";
-import type { $Client } from "../connectors/common";
+import type { ConnectorClient } from "../connectors/common";
 
 const { bgRed, red, yellow, gray, cyan } = chalk;
 
@@ -54,7 +54,7 @@ export function ensureNoEntityCollisions(exports: Record<string, unknown>) {
  * @param client - The database client instance.
  * @returns `true` if the migrations table exists, `false` otherwise.
  */
-export async function migrationsTableExists(client: $Client) {
+export async function migrationsTableExists(client: ConnectorClient) {
   const checkTableQuery = `SELECT EXISTS (
       SELECT 1 FROM information_schema.tables 
       WHERE table_schema = '${Migrations._.schema}' AND table_name = '${Migrations._.name}'

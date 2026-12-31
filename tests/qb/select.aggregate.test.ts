@@ -1,8 +1,8 @@
 import {
-  type $Client,
   abs,
   asc,
   avg,
+  type ConnectorClient,
   count,
   countDistinct,
   database,
@@ -31,7 +31,7 @@ import {
 describe("SELECT aggregate functions", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

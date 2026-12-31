@@ -1,6 +1,6 @@
 import chalk from "chalk";
 import { Migrations } from "durcno";
-import type { $Client } from "../connectors/common";
+import type { ConnectorClient } from "../connectors/common";
 import type { DDLStatement, MigrationOptions } from "../migration";
 import type { MigrationGraph } from "./migration-graph";
 
@@ -9,7 +9,9 @@ export const MISSING_SQUASH_COLUMN_MESSAGE =
   "Tracking table is missing the squashed_into column. Check out the revision before the squash, run durcno migrate, then return to this revision and migrate again. If no migration adds the column yet, run durcno generate there first.";
 
 /** Takes the session lock shared by `migrate` and `down`, saying so when it has to wait. */
-export async function acquireMigrationLock(client: $Client): Promise<void> {
+export async function acquireMigrationLock(
+  client: ConnectorClient,
+): Promise<void> {
   const key = "hashtextextended(current_database() || ':' || $1, 0)";
   const args = [`${Migrations._.schema}.${Migrations._.name}`];
   const res = await client.query(
@@ -37,7 +39,7 @@ function coerceDate(value: unknown): Date {
 }
 
 export async function getMigrationTableColumns(
-  client: $Client,
+  client: ConnectorClient,
 ): Promise<Set<string>> {
   const res = await client.query(
     `SELECT column_name
@@ -54,7 +56,7 @@ export async function getMigrationTableColumns(
 }
 
 export async function readMigrationRecords(
-  client: $Client,
+  client: ConnectorClient,
 ): Promise<MigrationRecord[]> {
   const columns = await getMigrationTableColumns(client);
   const hasPointers = columns.has("squashed_into");
@@ -90,7 +92,7 @@ export function getActiveAppliedNames(records: MigrationRecord[]): Set<string> {
  * tables have no `squashed_into` column to clear.
  */
 export async function insertMigrationRecord(
-  client: $Client,
+  client: ConnectorClient,
   name: string,
 ): Promise<void> {
   await deleteMigrationRecord(client, name);
@@ -101,7 +103,7 @@ export async function insertMigrationRecord(
 }
 
 export async function deleteMigrationRecord(
-  client: $Client,
+  client: ConnectorClient,
   name: string,
 ): Promise<void> {
   await client.query(`DELETE FROM ${Migrations._.fullName} WHERE "name" = $1`, [
@@ -110,7 +112,7 @@ export async function deleteMigrationRecord(
 }
 
 export async function adoptMigration(
-  client: $Client,
+  client: ConnectorClient,
   graph: MigrationGraph,
   name: string,
 ): Promise<void> {
@@ -158,7 +160,7 @@ export async function adoptMigration(
 }
 
 export async function revertAdoption(
-  client: $Client,
+  client: ConnectorClient,
   graph: MigrationGraph,
   name: string,
 ): Promise<void> {
@@ -197,7 +199,7 @@ export async function revertAdoption(
 export async function executeMigrationStatements(
   statements: DDLStatement[],
   options: MigrationOptions,
-  client: $Client,
+  client: ConnectorClient,
   updateHistory: () => Promise<void>,
 ): Promise<void> {
   const useTransaction = options.transaction ?? true;

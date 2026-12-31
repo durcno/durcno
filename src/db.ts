@@ -1,4 +1,4 @@
-import type { $Pool, QueryExecutor } from "./connectors/common";
+import type { ConnectorPool, QueryExecutor } from "./connectors/common";
 import { type AnyCteWithColumns, Cte, type CteWithColumns } from "./cte";
 import { is } from "./entity";
 import type { FilterExpression } from "./filters/index";
@@ -515,12 +515,12 @@ class DB<
   >,
   TAllRelations extends Record<StdTableFullName, AnyRelations>,
 > extends Base<TTName, TTables, TAllRelations, false> {
-  #pool: $Pool;
+  #pool: ConnectorPool;
 
   constructor(
     tables: TTables,
     allRelations: TAllRelations,
-    pool: $Pool,
+    pool: ConnectorPool,
     config: Config,
   ) {
     super(tables, allRelations, pool, config, false);

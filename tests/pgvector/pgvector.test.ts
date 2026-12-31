@@ -1,6 +1,13 @@
 import fs from "node:fs";
 import path from "node:path";
-import { type $Client, asc, database, defineConfig, eq, lt } from "durcno";
+import {
+  asc,
+  type ConnectorClient,
+  database,
+  defineConfig,
+  eq,
+  lt,
+} from "durcno";
 import { pg as pgConnector } from "durcno/connectors/pg";
 import { hammingDistance, l2Distance } from "durcno/ext/pgvector";
 import pg from "pg";
@@ -16,7 +23,7 @@ describe("pgvector", () => {
 
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     if (fs.existsSync(migrationsDir)) {

@@ -1,6 +1,6 @@
 import {
-  type $Client,
   array,
+  type ConnectorClient,
   database,
   date,
   defineConfig,
@@ -33,7 +33,7 @@ describe("pglite connector", () => {
     { Events },
     defineConfig({ schema: "./schema.ts", connector }),
   );
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     client = connector.getClient();

@@ -1,10 +1,10 @@
 import Bun from "bun";
 import type { RawRow } from "../types";
 import {
-  $Client,
-  $Pool,
   Connector,
+  ConnectorClient,
   type ConnectorOptions,
+  ConnectorPool,
   DEFAULT_POOL_MAX,
   getUrlFromDbCredentials,
 } from "./common";
@@ -19,10 +19,10 @@ import {
  * @see https://bun.sh/docs/api/sql
  */
 export class BunConnector extends Connector {
-  getClient(): $Client {
+  getClient(): ConnectorClient {
     return new BunClient(this.options);
   }
-  getPool(): $Pool {
+  getPool(): ConnectorPool {
     return new BunPool(this.options);
   }
 }
@@ -40,7 +40,7 @@ export function bun(options: ConnectorOptions): BunConnector {
  *
  * @internal
  */
-class BunClient extends $Client {
+class BunClient extends ConnectorClient {
   #client: Bun.SQL;
   constructor(options: ConnectorOptions) {
     super(options);
@@ -74,7 +74,7 @@ class BunClient extends $Client {
  *
  * @internal
  */
-class BunPool extends $Pool {
+class BunPool extends ConnectorPool {
   #pool: Bun.SQL;
   constructor(options: ConnectorOptions) {
     super(options);
@@ -98,7 +98,7 @@ class BunPool extends $Pool {
   async close(): Promise<void> {
     await this.#pool.end();
   }
-  async acquireClient(): Promise<$Client> {
+  async acquireClient(): Promise<ConnectorClient> {
     const reserved = await this.#pool.reserve();
     return new BunPoolClient(reserved, this.options);
   }
@@ -111,7 +111,7 @@ class BunPool extends $Pool {
  *
  * @internal
  */
-class BunPoolClient extends $Client {
+class BunPoolClient extends ConnectorClient {
   #sql: Bun.ReservedSQL;
   constructor(sql: Bun.ReservedSQL, options: ConnectorOptions) {
     super(options);

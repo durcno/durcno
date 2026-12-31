@@ -1,4 +1,10 @@
-import { type $Client, database, defineConfig, eq, lower } from "durcno";
+import {
+  type ConnectorClient,
+  database,
+  defineConfig,
+  eq,
+  lower,
+} from "durcno";
 import { pg } from "durcno/connectors/pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "./schema";
@@ -12,7 +18,7 @@ import {
 describe("DELETE queries", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

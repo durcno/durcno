@@ -1,10 +1,10 @@
 import {
-  type $Client,
   abs,
   add,
   age,
   arrayToString,
   atTimeZone,
+  type ConnectorClient,
   caseWhen,
   ceil,
   clockTimestamp,
@@ -68,7 +68,7 @@ import {
 describe("String and Numeric Functions", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

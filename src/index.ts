@@ -45,10 +45,10 @@ export { type UuidVersion, uuid } from "./columns/uuid";
 export { varchar } from "./columns/varchar";
 export { xml } from "./columns/xml";
 export {
-  $Client,
-  $Pool,
   Connector,
+  ConnectorClient,
   type ConnectorOptions,
+  ConnectorPool,
 } from "./connectors/common";
 export {
   PrimaryKeyConstraint,

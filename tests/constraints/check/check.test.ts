@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { type $Client, database, defineConfig } from "durcno";
+import { type ConnectorClient, database, defineConfig } from "durcno";
 import { pg } from "durcno/connectors/pg";
 import { snapshot } from "durcno/migration";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -24,7 +24,7 @@ function runDurcnoCli(command: string, containerInfo: TestDatabaseInfo): void {
 describe("check constraints — insert acceptance and rejection", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

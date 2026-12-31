@@ -1,11 +1,11 @@
 import type { QueryContext } from "durcno";
 import {
-  type $Client,
   Arg,
   add,
   and,
   arrayToString,
   asc,
+  type ConnectorClient,
   database,
   defineConfig,
   eq,
@@ -40,7 +40,7 @@ import {
 describe("prepare", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

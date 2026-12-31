@@ -1,7 +1,7 @@
 import {
-  type $Client,
   and,
   asc,
+  type ConnectorClient,
   count,
   database,
   defineConfig,
@@ -25,7 +25,7 @@ import {
 describe("Relational queries", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

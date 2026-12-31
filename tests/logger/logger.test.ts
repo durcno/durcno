@@ -1,5 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { $Client, $Pool, Query, type QueryLogger, type RawRow } from "durcno";
+import {
+  ConnectorClient,
+  ConnectorPool,
+  Query,
+  type QueryLogger,
+  type RawRow,
+} from "durcno";
 import {
   createDurcnoLogger,
   createLogger,
@@ -10,8 +16,8 @@ import { describe, expect, it, vi } from "vitest";
 
 const minimalOptions = { dbCredentials: { url: "postgres://localhost/test" } };
 
-/** Minimal concrete $Client for testing. */
-class TestClient extends $Client {
+/** Minimal concrete ConnectorClient for testing. */
+class TestClient extends ConnectorClient {
   constructor() {
     super(minimalOptions);
   }
@@ -27,8 +33,8 @@ class TestClient extends $Client {
   }
   async close() {}
 }
-/** Minimal concrete $Pool for testing. */
-class TestPool extends $Pool {
+/** Minimal concrete ConnectorPool for testing. */
+class TestPool extends ConnectorPool {
   constructor() {
     super(minimalOptions);
   }
@@ -116,7 +122,7 @@ describe("Logger", () => {
     });
   });
 
-  describe("$Client.execQuery with logger", () => {
+  describe("ConnectorClient.execQuery with logger", () => {
     it("calls logger.info with structured query metadata", async () => {
       const mockLogger: QueryLogger = { info: vi.fn(), error: vi.fn() };
       const client = new TestClient();
@@ -170,7 +176,7 @@ describe("Logger", () => {
     });
   });
 
-  describe("$Pool.execQuery with logger", () => {
+  describe("ConnectorPool.execQuery with logger", () => {
     it("calls logger.info with structured query metadata", async () => {
       const mockLogger: QueryLogger = { info: vi.fn(), error: vi.fn() };
       const pool = new TestPool();
@@ -224,7 +230,7 @@ describe("Logger", () => {
     });
   });
 
-  describe("$Pool.execQuery logs multiple arguments correctly", () => {
+  describe("ConnectorPool.execQuery logs multiple arguments correctly", () => {
     it("passes all arguments in the metadata", async () => {
       const mockLogger: QueryLogger = { info: vi.fn(), error: vi.fn() };
       const pool = new TestPool();
@@ -250,7 +256,7 @@ describe("Logger", () => {
     });
   });
 
-  describe("$Client.execQuery logs query with null arguments", () => {
+  describe("ConnectorClient.execQuery logs query with null arguments", () => {
     it("includes null in arguments array", async () => {
       const mockLogger: QueryLogger = { info: vi.fn(), error: vi.fn() };
       const client = new TestClient();

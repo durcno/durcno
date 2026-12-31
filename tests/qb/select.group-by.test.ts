@@ -1,11 +1,11 @@
 import {
-  type $Client,
   type AnyColumn,
   abs,
   add,
   and,
   asc,
   avg,
+  type ConnectorClient,
   caseWhen,
   coalesce,
   concat,
@@ -46,7 +46,7 @@ import {
 describe("SELECT .groupBy() and .having()", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

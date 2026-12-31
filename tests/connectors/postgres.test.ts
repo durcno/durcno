@@ -1,10 +1,10 @@
 import {
-  type $Client,
   array,
   asc,
   bigint,
   boolean,
   bytea,
+  type ConnectorClient,
   database,
   date,
   defineConfig,
@@ -55,7 +55,7 @@ function localParts(value: Date) {
 describe("postgres connector (postgres.js v4)", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

@@ -1,7 +1,7 @@
 import {
-  type $Client,
   asc,
   type Connector,
+  type ConnectorClient,
   type ConnectorOptions,
   count,
   database,
@@ -29,7 +29,7 @@ export function runCompatSuite(
   describe(`PostgreSQL ${version} core compatibility`, () => {
     let containerInfo: TestDatabaseInfo;
     let db: ReturnType<typeof database<typeof schema>>;
-    let client: $Client;
+    let client: ConnectorClient;
 
     beforeAll(async () => {
       containerInfo = await createTestDatabase(file);

@@ -1,6 +1,6 @@
 import {
-  type $Client,
   asc,
+  type ConnectorClient,
   count,
   database,
   defineConfig,
@@ -24,7 +24,7 @@ import {
 describe("CTE queries", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

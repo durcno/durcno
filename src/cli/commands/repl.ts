@@ -1,7 +1,7 @@
 import { createInterface } from "node:readline";
 import chalk from "chalk";
 
-import type { $Client } from "../../connectors/common";
+import type { ConnectorClient } from "../../connectors/common";
 import type { Options } from "..";
 import { loadConfig, resolveConfigPath } from "../helpers";
 import {
@@ -116,7 +116,10 @@ export async function repl(options: Options): Promise<void> {
 /**
  * Execute a SQL query and display results.
  */
-async function executeQuery(query: string, client: $Client): Promise<void> {
+async function executeQuery(
+  query: string,
+  client: ConnectorClient,
+): Promise<void> {
   try {
     const result = await runSqlStatement(client, query);
     printQueryResult(query, result);
@@ -130,7 +133,7 @@ async function executeQuery(query: string, client: $Client): Promise<void> {
  */
 async function handleMetaCommand(
   command: string,
-  client: $Client,
+  client: ConnectorClient,
 ): Promise<void> {
   try {
     const result = await runMetaCommand(client, command);

@@ -1,10 +1,10 @@
 import postgresLib, { type ReservedSql } from "postgres";
 import type { RawRow } from "../types";
 import {
-  $Client,
-  $Pool,
   Connector,
+  ConnectorClient,
   type ConnectorOptions,
+  ConnectorPool,
   DEFAULT_POOL_MAX,
   getUrlFromDbCredentials,
   parseZoneless,
@@ -25,10 +25,10 @@ const zonelessTypes = {
  * @see https://www.npmjs.com/package/postgres
  */
 export class PostgresConnector extends Connector {
-  getClient(): $Client {
+  getClient(): ConnectorClient {
     return new PostgresClient(this.options);
   }
-  getPool(): $Pool {
+  getPool(): ConnectorPool {
     return new PostgresPool(this.options);
   }
 }
@@ -46,7 +46,7 @@ export function postgres(options: ConnectorOptions): PostgresConnector {
  *
  * @internal
  */
-class PostgresClient extends $Client {
+class PostgresClient extends ConnectorClient {
   #sql: ReturnType<typeof postgresLib>;
   constructor(options: ConnectorOptions) {
     super(options);
@@ -84,7 +84,7 @@ class PostgresClient extends $Client {
  *
  * @internal
  */
-class PostgresPool extends $Pool {
+class PostgresPool extends ConnectorPool {
   #sql: ReturnType<typeof postgresLib>;
   constructor(options: ConnectorOptions) {
     super(options);
@@ -112,7 +112,7 @@ class PostgresPool extends $Pool {
   async close(): Promise<void> {
     await this.#sql.end();
   }
-  async acquireClient(): Promise<$Client> {
+  async acquireClient(): Promise<ConnectorClient> {
     const reserved = await this.#sql.reserve();
     return new PostgresPoolClient(reserved, this.options);
   }
@@ -125,7 +125,7 @@ class PostgresPool extends $Pool {
  *
  * @internal
  */
-class PostgresPoolClient extends $Client {
+class PostgresPoolClient extends ConnectorClient {
   #sql: ReservedSql;
   constructor(sql: ReservedSql, options: ConnectorOptions) {
     super(options);

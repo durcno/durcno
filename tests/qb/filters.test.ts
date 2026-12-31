@@ -1,8 +1,8 @@
 import {
-  type $Client,
   Arg,
   and,
   asc,
+  type ConnectorClient,
   caseWhen,
   contains,
   count,
@@ -41,7 +41,7 @@ import {
 describe("Filters", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);

@@ -192,7 +192,7 @@ export abstract class Connector {
    *
    * @returns A client instance for executing queries.
    */
-  abstract getClient(): $Client;
+  abstract getClient(): ConnectorClient;
 
   /**
    * Creates a connection pool.
@@ -202,18 +202,18 @@ export abstract class Connector {
    *
    * @returns A pool instance for executing queries with connection reuse.
    */
-  abstract getPool(): $Pool;
+  abstract getPool(): ConnectorPool;
 }
 
 /**
- * Abstract base class shared by {@link $Client} and {@link $Pool}.
+ * Abstract base class shared by {@link ConnectorClient} and {@link ConnectorPool}.
  *
  * Holds the common `options`, `logger`, `query`, and `execQuery` members so
  * they only need to be defined once.
  *
  * @abstract
  */
-abstract class $QueryExecutor {
+abstract class ConnectorExecutor {
   /** The connector options used to create this executor. */
   options: ConnectorOptions;
   /** Optional logger instance for query and lifecycle logging. */
@@ -301,7 +301,7 @@ abstract class $QueryExecutor {
  *
  * @abstract
  */
-export abstract class $Client extends $QueryExecutor {
+export abstract class ConnectorClient extends ConnectorExecutor {
   /**
    * Establishes a connection to the database.
    *
@@ -337,7 +337,7 @@ export abstract class $Client extends $QueryExecutor {
  *
  * @abstract
  */
-export abstract class $Pool extends $QueryExecutor {
+export abstract class ConnectorPool extends ConnectorExecutor {
   /**
    * Initializes the connection pool.
    *
@@ -378,7 +378,7 @@ export abstract class $Pool extends $QueryExecutor {
    *
    * @returns A promise that resolves with a client instance.
    */
-  abstract acquireClient(): Promise<$Client>;
+  abstract acquireClient(): Promise<ConnectorClient>;
 }
 
 /**
@@ -387,4 +387,4 @@ export abstract class $Pool extends $QueryExecutor {
  * This type is used in contexts where either a single client or a
  * connection pool can be used interchangeably for query execution.
  */
-export type QueryExecutor = $Client | $Pool;
+export type QueryExecutor = ConnectorClient | ConnectorPool;

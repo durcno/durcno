@@ -1,6 +1,6 @@
 import {
-  type $Client,
   asc,
+  type ConnectorClient,
   count,
   database,
   defineConfig,
@@ -23,7 +23,7 @@ import {
 
 let containerInfo: TestDatabaseInfo;
 let db: ReturnType<typeof database<typeof schema>>;
-let client: $Client;
+let client: ConnectorClient;
 
 beforeAll(async () => {
   containerInfo = await createTestDatabase(__filename);

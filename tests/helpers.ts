@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import type { $Client } from "durcno";
+import type { ConnectorClient } from "durcno";
 
 export const cliBin = path.resolve(__dirname, "../dist/bin.cjs");
 
@@ -58,7 +58,7 @@ type CleanupPlan = {
   truncateSql: string;
 };
 
-const cleanupPlans = new WeakMap<$Client, CleanupPlan>();
+const cleanupPlans = new WeakMap<ConnectorClient, CleanupPlan>();
 
 function quoteIdent(identifier: string): string {
   return `"${identifier.replace(/"/g, '""')}"`;
@@ -106,7 +106,7 @@ function orderTables(
   return hasCycle ? null : ordered;
 }
 
-async function buildCleanupPlan(client: $Client): Promise<CleanupPlan> {
+async function buildCleanupPlan(client: ConnectorClient): Promise<CleanupPlan> {
   const tablesResult = await client.query(`
     SELECT tablename
     FROM pg_tables
@@ -163,7 +163,7 @@ async function buildCleanupPlan(client: $Client): Promise<CleanupPlan> {
   };
 }
 
-async function getCleanupPlan(client: $Client): Promise<CleanupPlan> {
+async function getCleanupPlan(client: ConnectorClient): Promise<CleanupPlan> {
   const cached = cleanupPlans.get(client);
   if (cached) return cached;
   const plan = await buildCleanupPlan(client);
@@ -175,9 +175,9 @@ async function getCleanupPlan(client: $Client): Promise<CleanupPlan> {
  * Delete all rows from public tables, children before parents, and restart
  * owned sequences. Cheaper than TRUNCATE for the small fixtures query tests use.
  * Falls back to TRUNCATE when the schema has a foreign-key cycle.
- * Expects an already-connected $Client instance.
+ * Expects an already-connected ConnectorClient instance.
  */
-export async function cleanTables(client: $Client): Promise<void> {
+export async function cleanTables(client: ConnectorClient): Promise<void> {
   const plan = await getCleanupPlan(client);
   if (plan.deleteSql) await client.query(plan.deleteSql);
   else if (plan.truncateSql) await client.query(plan.truncateSql);

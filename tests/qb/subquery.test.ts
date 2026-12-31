@@ -1,8 +1,8 @@
 import {
-  type $Client,
   add,
   and,
   asc,
+  type ConnectorClient,
   caseWhen,
   coalesce,
   count,
@@ -31,7 +31,7 @@ import {
 describe("Subquery Functions (exists, notExists, isIn, notIn)", () => {
   let containerInfo: TestDatabaseInfo;
   let db: ReturnType<typeof database<typeof schema>>;
-  let client: $Client;
+  let client: ConnectorClient;
 
   beforeAll(async () => {
     containerInfo = await createTestDatabase(__filename);
