@@ -141,7 +141,7 @@ if (result.success) {
 
 Both `createInsertSchema` and `createUpdateSchema` accept an optional `refine` parameter that allows you to customize the generated Zod schema for specific columns.
 
-The refine object maps column names to functions that receive the column's base Zod type and return a modified Zod type:
+The refine object maps column names to functions that receive the column's Zod schema and return a modified one:
 
 ```typescript
 import { createInsertSchema } from "durcno/validators/zod";
@@ -149,14 +149,13 @@ import { Users } from "./schema.ts";
 
 const insertSchema = createInsertSchema(Users, {
   // Add email validation
-  email: (zodType) => zodType.email("Invalid email address"),
+  email: (s) => s.email("Invalid email address"),
 
   // Add minimum length validation
-  username: (zodType) =>
-    zodType.min(3, "Username must be at least 3 characters"),
+  username: (s) => s.min(3, "Username must be at least 3 characters"),
 
   // Add custom regex validation
-  bio: (zodType) => zodType.max(500, "Bio cannot exceed 500 characters"),
+  bio: (s) => s.max(500, "Bio cannot exceed 500 characters"),
 });
 
 const result = insertSchema.safeParse({
@@ -287,13 +286,13 @@ import type { z } from "zod";
 import { Users } from "../db/schema";
 
 export const insertUserSchema = createInsertSchema(Users, {
-  email: (z) => z.email(),
-  username: (z) => z.min(3).max(50),
+  email: (s) => s.email(),
+  username: (s) => s.min(3).max(50),
 });
 
 export const updateUserSchema = createUpdateSchema(Users, {
-  email: (z) => z.email(),
-  username: (z) => z.min(3).max(50),
+  email: (s) => s.email(),
+  username: (s) => s.min(3).max(50),
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;

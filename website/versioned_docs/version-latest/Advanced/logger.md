@@ -31,18 +31,18 @@ interface DurcnoLogger {
 
 Durcno also exports `QueryLogger` as an alias for `DurcnoLogger`.
 
-This interface is intentionally minimal so that any logger — Winston, Pino, a custom object — can be used without additional adapters.
+This interface is intentionally minimal, so any logger can be used directly or with a small wrapper. See [Custom Logger](#custom-logger) for examples.
 
-## Built-in Winston Logger
+## Built-in Pino Logger
 
-Durcno ships a pre-configured [Winston](https://github.com/winstonjs/winston) logger via the `durcno/logger` sub-path export. It uses a `[durcno]` label, an ISO timestamp, and a box-drawing format that renders SQL, arguments, duration, and error details in a readable style.
+Durcno ships a pre-configured [Pino](https://github.com/pinojs/pino) logger via the `durcno/logger` sub-path export. It writes one line of JSON per event, or readable text with the `pretty` option.
 
 ### Installation
 
-Winston is an optional peer dependency, so install it only if you use the built-in logger:
+Pino is an optional peer dependency, so install it only if you use the built-in logger:
 
 ```bash npm2yarn
-npm install winston@^3
+npm install pino@^10
 ```
 
 ### Usage
@@ -71,7 +71,33 @@ export default defineConfig({
 
 ### Output Format
 
-Each logged event is printed in a box-drawing style:
+Each event is one line of JSON. It is formatted here for reading:
+
+```json
+{
+  "level": 30,
+  "time": "2026-04-23T10:00:00.000Z",
+  "pid": 12345,
+  "hostname": "server",
+  "name": "durcno",
+  "query": {
+    "sql": "SELECT \"id\", \"name\" FROM \"public\".\"users\" WHERE \"id\" = $1;",
+    "arguments": [42],
+    "durationMs": 3.21
+  },
+  "msg": "Query executed"
+}
+```
+
+The level is `30` for `info` and `50` for `error`. Failed queries and lifecycle failures also have an `error` object with the error's `type`, `message`, and `stack`.
+
+### Pretty Output
+
+For development, pass `pretty: true` to print readable text instead of JSON:
+
+```typescript
+logger: createLogger({ pretty: true }),
+```
 
 ```
 2026-04-23T10:00:00.000Z [durcno] INFO: Query executed
@@ -166,20 +192,48 @@ export default defineConfig({
 });
 ```
 
-### Using Pino
+### Using Winston
 
-```javascript
-import pino from "pino";
+A Winston logger already has compatible `info()` and `error()` methods, so pass it directly. The replacer keeps the message and stack of errors:
 
-const log = pino();
+```typescript
+import winston from "winston";
+
+const log = winston.createLogger({
+  format: winston.format.json({
+    replacer: (_key, value) =>
+      value instanceof Error
+        ? { message: value.message, stack: value.stack }
+        : value,
+  }),
+  transports: [new winston.transports.Console()],
+});
+
+export default defineConfig({
+  schema: "db/schema.ts",
+  connector: pg({
+    dbCredentials: { url: process.env.DATABASE_URL! },
+    logger: log,
+  }),
+});
+```
+
+### Using Your Own Pino Instance
+
+Pino takes the metadata before the message, so wrap it. The serializer keeps the message and stack of errors:
+
+```typescript
+import { pino, stdSerializers } from "pino";
+
+const log = pino({ serializers: { error: stdSerializers.err } });
 
 export default defineConfig({
   schema: "db/schema.ts",
   connector: pg({
     dbCredentials: { url: process.env.DATABASE_URL! },
     logger: {
-      info: (message, meta) => log.info(meta ?? {}, message),
-      error: (message, meta) => log.error(meta ?? {}, message),
+      info: (message, meta) => log.info(meta, message),
+      error: (message, meta) => log.error(meta, message),
     },
   }),
 });
