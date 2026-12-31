@@ -765,6 +765,71 @@ export async function generate(options: GenerateOptions) {
 interface GenerateState {
   usesCol: boolean;
   usesSql: boolean;
+  /** Keys of the tables that new foreign keys can already point to. */
+  readyTables: Set<string>;
+  foreignKeys: ForeignKeyStatements;
+  /** Foreign keys that go away with their column, under their old names. */
+  droppedWithColumn: {
+    table: SnapshotTable;
+    foreignKey: SnapshotTableForeignKey;
+  }[];
+}
+
+/** Collects foreign key changes, which run before and after all others. */
+class ForeignKeyStatements {
+  readonly #drops = new Map<string, string[]>();
+  readonly #adds = new Map<string, string[]>();
+
+  /** Drops a foreign key before any other change, so it needs its old names. */
+  drop(table: SnapshotTable, { name, column }: SnapshotTableForeignKey): void {
+    this.#push(
+      this.#drops,
+      table,
+      `.dropForeignKey(${jsString(name)}, ${jsString(column)})`,
+    );
+  }
+
+  /** Adds a foreign key after all tables are created and changed. */
+  add(
+    table: SnapshotTable,
+    foreignKey: SnapshotTableForeignKey,
+    state: GenerateState,
+  ): void {
+    const { name, column, references } = foreignKey;
+    this.#push(
+      this.#adds,
+      table,
+      `.addForeignKey(${jsString(name)}, ${jsString(column)}, ${genColumnReference(references, state)})`,
+    );
+  }
+
+  get drops(): string[] {
+    return [...this.#drops].map(([table, actions]) =>
+      [table, ...actions].join("\n"),
+    );
+  }
+
+  get adds(): string[] {
+    return [...this.#adds].map(([table, actions]) =>
+      [table, ...actions].join("\n"),
+    );
+  }
+
+  #push(
+    statements: Map<string, string[]>,
+    table: SnapshotTable,
+    action: string,
+  ): void {
+    const key = `ddl.alterTable(${jsString(table.schema)}, ${jsString(table.name)})`;
+    const actions = statements.get(key);
+    if (actions) actions.push(action);
+    else statements.set(key, [action]);
+  }
+}
+
+/** The `"schema.name"` key of the table that a foreign key points to. */
+function referencedTable({ references }: SnapshotTableForeignKey): string {
+  return `${references.schema}.${references.table}`;
 }
 
 /** Serializes a string as a double-quoted JavaScript literal for generated code. */
@@ -835,11 +900,20 @@ export function generateMigration(
   defaultOptions?: MigrationOptions,
 ): string | null {
   const statements: string[] = [];
-  const state: GenerateState = { usesCol: false, usesSql: false };
+  const foreignKeys = new ForeignKeyStatements();
+  const state: GenerateState = {
+    usesCol: false,
+    usesSql: false,
+    readyTables: new Set(),
+    foreignKeys,
+    droppedWithColumn: [],
+  };
 
-  // Build a set of table keys that are rename targets (should not be dropped/created)
+  // Renamed tables should not be dropped or created
   const renamedFromKeys = new Set(Object.keys(renamedTables));
-  const renamedToKeys = new Set(Object.values(renamedTables));
+  const prevKeys = Object.fromEntries(
+    Object.entries(renamedTables).map(([from, to]) => [to, from]),
+  );
 
   const prevSchemas = new Set(
     Object.keys(prev.tables).map((tableName) => tableName.split(".")[0]),
@@ -870,13 +944,21 @@ export function generateMigration(
   }
 
   // Drop tables (excluding renamed ones)
-  for (const tableName of Object.keys(orderTables(prev.tables, "depsLast"))) {
-    if (!(tableName in curr.tables) && !renamedFromKeys.has(tableName)) {
-      const table = prev.tables[tableName];
-      statements.push(
-        `ddl.dropTable(${jsString(table.schema)}, ${jsString(table.name)})`,
-      );
+  const droppedTables = Object.keys(
+    orderTables(prev.tables, "depsLast"),
+  ).filter((name) => !(name in curr.tables) && !renamedFromKeys.has(name));
+  for (const [index, tableName] of droppedTables.entries()) {
+    const table = prev.tables[tableName];
+    // In a cycle, a table that is dropped earlier is still referenced
+    const earlier = droppedTables.slice(0, index);
+    for (const foreignKey of Object.values(table.foreignKeys)) {
+      if (earlier.includes(referencedTable(foreignKey))) {
+        foreignKeys.drop(table, foreignKey);
+      }
     }
+    statements.push(
+      `ddl.dropTable(${jsString(table.schema)}, ${jsString(table.name)})`,
+    );
   }
 
   // Drop enums
@@ -1018,8 +1100,10 @@ export function generateMigration(
     prevTables,
     curr.tables,
     renamedTables,
-    statements,
+    foreignKeys,
   );
+  // Tables whose changes a foreign key could block
+  const changedTables = new Set(droppedTables);
   const recreatedIn = (tableName: string) =>
     new Set(
       recreatedColumns
@@ -1029,30 +1113,11 @@ export function generateMigration(
   for (const tableName of Object.keys(orderTables(curr.tables, "depsFirst"))) {
     const currTable = curr.tables[tableName];
 
-    // Skip tables that are rename targets (already handled by renameTable)
-    if (renamedToKeys.has(tableName)) {
-      // Find the prev table key for this renamed table
-      const prevKey = Object.entries(renamedTables).find(
-        ([, v]) => v === tableName,
-      )?.[0];
-      if (prevKey) {
-        // Still need to handle column changes within the renamed table
-        generateAlterTableStmts(
-          prevTables[prevKey],
-          currTable,
-          statements,
-          renamedColumns[tableName] ?? {},
-          recreatedIn(tableName),
-          state,
-        );
-      }
-      continue;
-    }
-
-    const prevTable = prevTables[tableName];
+    const prevTable = prevTables[prevKeys[tableName] ?? tableName];
 
     if (!prevTable) {
-      // Create new table
+      // Create new table, which can reference itself
+      state.readyTables.add(tableName);
       const tableBuilder: string[] = [
         `ddl.createTable(${jsString(currTable.schema)}, ${jsString(currTable.name)})`,
       ];
@@ -1081,15 +1146,10 @@ export function generateMigration(
       }
       statements.push(tableBuilder.join("\n"));
 
-      // Foreign keys that need an explicit name
-      const foreignKeys = Object.values(currTable.foreignKeys).filter(
-        (fk) => columnConstraints(currTable, fk.column).foreignKey !== fk,
-      );
-      if (foreignKeys.length > 0) {
-        const added = foreignKeys.map((fk) => genAddForeignKey(fk, state));
-        statements.push(
-          `ddl.alterTable(${jsString(currTable.schema)}, ${jsString(currTable.name)})\n${added.join("\n")}`,
-        );
+      for (const foreignKey of Object.values(currTable.foreignKeys)) {
+        if (!isInlineForeignKey(currTable, foreignKey, state)) {
+          foreignKeys.add(currTable, foreignKey, state);
+        }
       }
 
       // Create indexes
@@ -1102,6 +1162,7 @@ export function generateMigration(
     }
 
     // Existing table: generate ALTER statements
+    const statementCount = statements.length;
     generateAlterTableStmts(
       prevTable,
       currTable,
@@ -1110,7 +1171,18 @@ export function generateMigration(
       recreatedIn(tableName),
       state,
     );
+    if (statements.length > statementCount) changedTables.add(tableName);
+    state.readyTables.add(tableName);
   }
+
+  // PostgreSQL drops a foreign key with its column, but that can be too late
+  for (const { table, foreignKey } of state.droppedWithColumn) {
+    if (changedTables.has(referencedTable(foreignKey))) {
+      foreignKeys.drop(table, foreignKey);
+    }
+  }
+  statements.unshift(...foreignKeys.drops);
+  statements.push(...foreignKeys.adds);
 
   // Drop schemas
   for (const prevSchema of prevSchemas.values()) {
@@ -1389,30 +1461,22 @@ function dropReferencesTo(
   prevTables: Snapshot["tables"],
   currTables: Snapshot["tables"],
   renamedTables: RenamedTables,
-  statements: string[],
+  foreignKeys: ForeignKeyStatements,
 ): void {
   for (const [prevKey, prevTable] of Object.entries(prevTables)) {
-    const table = currTables[renamedTables[prevKey] ?? prevKey];
     // A dropped table is already gone
-    if (!table) continue;
-    const dropped = Object.values(prevTable.foreignKeys).filter(
-      ({ references }) =>
-        recreatedColumns.some(
-          ({ table, column }) =>
-            table === `${references.schema}.${references.table}` &&
-            column === references.column,
-        ),
+    if (!((renamedTables[prevKey] ?? prevKey) in currTables)) continue;
+    const dropped = Object.values(prevTable.foreignKeys).filter((foreignKey) =>
+      recreatedColumns.some(
+        ({ table, column }) =>
+          table === referencedTable(foreignKey) &&
+          column === foreignKey.references.column,
+      ),
     );
-    if (dropped.length === 0) continue;
-    statements.push(
-      `ddl.alterTable(${jsString(table.schema)}, ${jsString(table.name)})\n${dropped
-        .map(
-          ({ name, column }) =>
-            `.dropForeignKey(${jsString(name)}, ${jsString(column)})`,
-        )
-        .join("\n")}`,
-    );
-    for (const { name } of dropped) delete prevTable.foreignKeys[name];
+    for (const foreignKey of dropped) {
+      foreignKeys.drop(prevTable, foreignKey);
+      delete prevTable.foreignKeys[foreignKey.name];
+    }
   }
 }
 
@@ -1482,7 +1546,9 @@ function generateAlterTableStmts(
   for (const colName of Object.keys(currTable.columns).filter(isAddedColumn)) {
     const { unique, foreignKey } = columnConstraints(currTable, colName);
     if (unique) addedWithColumn.add(unique.name);
-    if (foreignKey) addedWithColumn.add(foreignKey.name);
+    if (foreignKey && isInlineForeignKey(currTable, foreignKey, state)) {
+      addedWithColumn.add(foreignKey.name);
+    }
   }
 
   const prevChecks = prevRenamed.checkConstraints;
@@ -1568,17 +1634,17 @@ function generateAlterTableStmts(
 
   for (const name in prevForeignKeys) {
     if (foreignKeyUnchanged(name) || constraintRenames.has(name)) continue;
-    if (isDroppedColumn(prevForeignKeys[name].column)) continue;
-    // Runs before column renames, so it needs the previous column name
-    const { column } = prevTable.foreignKeys[name];
-    droppedConstraints.push(
-      `.dropForeignKey(${jsString(name)}, ${jsString(column)})`,
-    );
+    const foreignKey = prevTable.foreignKeys[name];
+    if (isDroppedColumn(prevForeignKeys[name].column)) {
+      state.droppedWithColumn.push({ table: prevTable, foreignKey });
+    } else {
+      state.foreignKeys.drop(prevTable, foreignKey);
+    }
   }
   for (const name in currForeignKeys) {
     if (foreignKeyUnchanged(name) || addedWithColumn.has(name)) continue;
     if (renamedConstraints.has(name)) continue;
-    alterStatements.push(genAddForeignKey(currForeignKeys[name], state));
+    state.foreignKeys.add(currTable, currForeignKeys[name], state);
   }
 
   // Handle primary key constraint changes
@@ -1792,11 +1858,16 @@ function columnConstraints(table: SnapshotTable, column: string) {
   };
 }
 
-function genAddForeignKey(
-  { name, column, references }: SnapshotTableForeignKey,
+/** Whether a new column can create its foreign key itself. */
+function isInlineForeignKey(
+  table: SnapshotTable,
+  foreignKey: SnapshotTableForeignKey,
   state: GenerateState,
-): string {
-  return `.addForeignKey(${jsString(name)}, ${jsString(column)}, ${genColumnReference(references, state)})`;
+): boolean {
+  return (
+    hasDefaultName(table, foreignKey.name, foreignKey.column, "fkey") &&
+    state.readyTables.has(referencedTable(foreignKey))
+  );
 }
 
 function genDdlColumnOptions(
@@ -1814,7 +1885,7 @@ function genDdlColumnOptions(
     opts.push(`default: ${jsTemplate(col.default)}`);
   if (col.generated) opts.push(`generated: ${jsString(col.generated)}`);
   if (col.as) opts.push(`as: ${jsTemplate(col.as)}`);
-  if (foreignKey) {
+  if (foreignKey && isInlineForeignKey(table, foreignKey, state)) {
     opts.push(
       `references: ${genColumnReference(foreignKey.references, state)}`,
     );

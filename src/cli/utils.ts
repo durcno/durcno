@@ -13,10 +13,7 @@ export function getOrderedDependencies(
 
   function dfs(item: string) {
     if (visiting.has(item)) {
-      // Cycle detected! You might want to throw an error or handle this case.
-      console.warn(
-        `Cycle detected involving: ${item}. Some dependencies might not be ordered correctly.`,
-      );
+      // A cycle has no valid order, so the caller must handle it
       return;
     }
     if (visited.has(item)) {

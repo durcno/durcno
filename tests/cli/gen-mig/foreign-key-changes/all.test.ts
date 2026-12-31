@@ -1,4 +1,4 @@
-/** Foreign keys are generated as `col(...)` and applied, changed and dropped. */
+/** Foreign keys are added, changed and dropped, in an order that can run. */
 import fs from "node:fs";
 import path from "node:path";
 import { MIGRATION_NAME_REGEX } from "durcno/migration";
@@ -15,11 +15,20 @@ describe("durcno generate - foreign key changes", () => {
   let client: pg.Client;
 
   function run(stage: number, ...args: string[]): string {
+    return runScenario("", stage, ...args);
+  }
+
+  function runScenario(
+    scenario: string,
+    stage: number,
+    ...args: string[]
+  ): string {
     return runDurcno(
       [...args, "--config", configPath],
       {
         ...process.env,
         STAGE: String(stage),
+        SCENARIO: scenario,
         DATABASE_PORT: String(containerInfo.port),
         DB_NAME: containerInfo.dbName,
       },
@@ -53,6 +62,16 @@ describe("durcno generate - foreign key changes", () => {
     return Object.fromEntries(
       result.rows.map((row) => [row.conname, row.action]),
     );
+  }
+
+  /** The names of the foreign keys on all tables. */
+  async function getForeignKeyNames(): Promise<string[]> {
+    const { rows } = await client.query(
+      `SELECT conname FROM pg_constraint
+       WHERE contype = 'f' AND connamespace = 'public'::regnamespace
+       ORDER BY conname`,
+    );
+    return rows.map(({ conname }) => conname);
   }
 
   beforeAll(async () => {
@@ -114,6 +133,38 @@ describe("durcno generate - foreign key changes", () => {
       run(stage, "migrate");
       expect(await getForeignKeys()).toEqual(foreignKeys);
       expect(run(stage, "generate")).toContain("No changes detected");
+    },
+  );
+
+  it.each([
+    {
+      scenario: "cycle",
+      added: ["players_team_id_fkey", "teams_leader_id_fkey"],
+    },
+    { scenario: "column", removed: "towns_country_code_fkey" },
+    { scenario: "table", removed: "books_author_id_fkey" },
+    { scenario: "self", added: ["folders_parent_code_fkey"] },
+    { scenario: "generated" },
+  ])(
+    "should apply and roll back the $scenario scenario",
+    async ({ scenario, added = [], removed }) => {
+      const before = await getForeignKeyNames();
+      runScenario(scenario, 4, "generate", "--yes");
+      const name = latestMigration();
+      try {
+        runScenario(scenario, 4, "migrate");
+        try {
+          runScenario(scenario, 4, "generate", "--check");
+          expect(await getForeignKeyNames()).toEqual(
+            [...before.filter((key) => key !== removed), ...added].sort(),
+          );
+        } finally {
+          runScenario(scenario, 4, "down", name);
+        }
+        expect(await getForeignKeyNames()).toEqual(before);
+      } finally {
+        rmSync(path.join(migrationsDir, name));
+      }
     },
   );
 
