@@ -551,5 +551,5 @@ Statements run sequentially and stop at the first error. `--json` prints one JSO
 ## 11. Extras
 
 - **Extensions:** pgvector, PostGIS, and pg_trgm need their PostgreSQL extensions enabled. Durcno provides typed columns and helpers such as `cosineDistance`, `l2Distance`, `innerProduct`, `stDistance`, and `similarity`, imported from `durcno/ext/pgvector`, `durcno/ext/postgis`, and `durcno/ext/pgtrgm` respectively. PostGIS columns also require the `geobyte` package; see the extension docs above.
-- **Logging:** pass `logger: createLogger()` from `durcno/logger` to a connector. Any object with `info(message, meta?)` and `error(message, meta?)` works as a `QueryLogger`.
+- **Logging:** pass `logger: createLogger()` from `durcno/logger` to a connector. It writes JSON through the `pino` package; use `createLogger({ pretty: true })` for readable output. Any object with `info(message, meta?)` and `error(message, meta?)` works as a `QueryLogger`.
 - **Requirements:** PostgreSQL 15+ and Node.js 26.13+. Let the type system reject invalid SQL rather than casting around it.

@@ -1,10 +1,4 @@
-import {
-  createLogger as createWinstonLogger,
-  format,
-  transports,
-} from "winston";
-
-const { combine, label, timestamp, printf } = format;
+import { pino, stdSerializers, stdTimeFunctions } from "pino";
 
 /**
  * Structured query execution details.
@@ -25,7 +19,7 @@ export type LogMetadata = {
 };
 
 /**
- * Minimal logger interface compatible with Winston's Logger.
+ * Minimal logger interface.
  *
  * Any object satisfying this contract can be used as a Durcno logger.
  */
@@ -141,19 +135,31 @@ export function formatDurcnoLog(info: Record<string, unknown>): string {
   return lines.join("\n");
 }
 
-/**
- * Custom Winston printf format for Durcno query and lifecycle logging.
- *
- * Reads `query` (`sql`, `arguments`, `durationMs`) and `error` from the info
- * object metadata and renders them in a box-drawing style.
- */
-const durcnoFormat = printf((info) => formatDurcnoLog(info));
+/** Options for {@link createLogger}. */
+export type LoggerOptions = {
+  /**
+   * Print each event as readable multi-line text instead of JSON.
+   * @default false
+   */
+  pretty?: boolean;
+};
+
+/** Creates a logger that prints events with {@link formatDurcnoLog}. */
+function createPrettyLogger(): DurcnoLogger {
+  const print = (level: string, message: string, meta?: LogMetadata) => {
+    const timestamp = new Date().toISOString();
+    console.log(
+      formatDurcnoLog({ ...meta, level, message, label: "durcno", timestamp }),
+    );
+  };
+  return {
+    info: (message, meta) => print("info", message, meta),
+    error: (message, meta) => print("error", message, meta),
+  };
+}
 
 /**
- * Creates a pre-configured Winston logger for Durcno.
- *
- * Uses a `[durcno]` label, ISO timestamp, and a box-drawing format
- * that renders SQL, arguments, duration, and error details in a readable style.
+ * Creates a Pino logger for Durcno that writes one JSON line per event.
  *
  * @example
  * ```ts
@@ -171,11 +177,19 @@ const durcnoFormat = printf((info) => formatDurcnoLog(info));
  * });
  * ```
  */
-export function createLogger(): DurcnoLogger {
-  return createWinstonLogger({
-    format: combine(label({ label: "durcno" }), timestamp(), durcnoFormat),
-    transports: [new transports.Console()],
+export function createLogger(options?: LoggerOptions): DurcnoLogger {
+  if (options?.pretty) return createPrettyLogger();
+
+  const logger = pino({
+    name: "durcno",
+    timestamp: stdTimeFunctions.isoTime,
+    // Pino only serializes errors under the `err` key by default
+    serializers: { error: stdSerializers.err },
   });
+  return {
+    info: (message, meta) => logger.info(meta, message),
+    error: (message, meta) => logger.error(meta, message),
+  };
 }
 
 /**

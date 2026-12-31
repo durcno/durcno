@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { $Client, $Pool, Query, type QueryLogger, type RawRow } from "durcno";
 import {
   createDurcnoLogger,
@@ -58,6 +59,60 @@ describe("Logger", () => {
     it("aliases createQueryLogger and createDurcnoLogger", () => {
       expect(createQueryLogger).toBe(createLogger);
       expect(createDurcnoLogger).toBe(createLogger);
+    });
+
+    it("writes one JSON line per event", () => {
+      // Pino writes to the stdout file descriptor, so capture a child process
+      const output = execFileSync(
+        process.execPath,
+        [
+          "--input-type=module",
+          "--eval",
+          `import { createLogger } from "durcno/logger";
+           const logger = createLogger();
+           const query = { sql: "SELECT $1", arguments: [42], durationMs: 1.5 };
+           logger.info("Connected");
+           logger.info("Query executed", { query });
+           logger.error("Query failed", { query, error: new Error("boom") });`,
+        ],
+        { cwd: import.meta.dirname, encoding: "utf8" },
+      );
+      const events = output
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line));
+      const query = { sql: "SELECT $1", arguments: [42], durationMs: 1.5 };
+
+      expect(events).toMatchObject([
+        { level: 30, name: "durcno", msg: "Connected" },
+        { level: 30, msg: "Query executed", query },
+        {
+          level: 50,
+          msg: "Query failed",
+          query,
+          error: {
+            message: "boom",
+            stack: expect.stringContaining("Error: boom"),
+          },
+        },
+      ]);
+      expect(new Date(events[0].time).toISOString()).toBe(events[0].time);
+    });
+
+    it("prints readable text with the pretty option", () => {
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      const logger = createLogger({ pretty: true });
+      logger.info("Connected");
+      logger.error("Transaction ROLLBACK failed", { error: "boom" });
+      const printed = log.mock.calls.map(([text]) => text);
+      log.mockRestore();
+
+      expect(printed).toEqual([
+        expect.stringMatching(/^\S+Z \[durcno\] INFO: Connected$/),
+        expect.stringMatching(
+          /^\S+Z \[durcno\] ERROR: Transaction ROLLBACK failed\n {2}┌ Error\n {2}│ boom\n {2}└$/,
+        ),
+      ]);
     });
   });
 

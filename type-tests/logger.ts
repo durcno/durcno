@@ -41,7 +41,9 @@ Expect<
 const _logger: DurcnoLogger = createLogger();
 const _legacyLogger: DurcnoLogger = createQueryLogger();
 const _durcnoLogger: DurcnoLogger = createDurcnoLogger();
+const _prettyLogger: DurcnoLogger = createLogger({ pretty: true });
 void _logger;
+void _prettyLogger;
 void _legacyLogger;
 void _durcnoLogger;
 

@@ -29,7 +29,7 @@ export default defineConfig({
       "postgres",
       "@electric-sql/pglite",
       "zod",
-      "winston",
+      "pino",
     ],
   },
 });
