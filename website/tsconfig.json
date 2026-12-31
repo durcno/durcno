@@ -2,7 +2,6 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
     "allowJs": true,
-    "esModuleInterop": true,
     "jsx": "preserve",
     "target": "ES2022",
     "lib": ["ES2022", "DOM"],
